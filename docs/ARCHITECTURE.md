@@ -43,8 +43,11 @@ Noema 保留差异化与数据主权：个体身份与记忆、房间与成员�
 - `main/host/catalog.ts`：按能力挑宿主（`pickHosts`/`availableHosts`）；产品代码只问能力，不问名字。
 
 约束：`main/host/` 里除 `dialects/` 外出现宿主名字，`npm run source:check` 直接拒绝。换宿主不改产品代码，
-新增宿主只加方言。当前登记 `dsh`（它自带 `dsh-acp` 标准 ACP 服务端，用 `dsh --profile acp` 启动）；
-执行路径尚未切换，仍在 `integrations/`。
+新增宿主只加方言。当前登记 `dsh`（它自带 `dsh-acp` 标准 ACP 服务端，用 `dsh --profile acp` 启动）。
+
+现状：**主聊对话已经走宿主端口**（`runtime/dsh-chat-runtime.ts` 按 `open`/`resume` + `prompt` 工作，
+模型只在宿主列出的值里设，列不出来就用宿主默认）；**工单执行仍走 `integrations/`** 的既有适配器，
+切换是下一步。宿主自报的配置项（`HostSession.options`）是对外契约的一部分：不在列表里的值不许设。
 
 ## 3. 组织对象与会话拓扑
 

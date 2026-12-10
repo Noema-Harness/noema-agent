@@ -19,6 +19,7 @@ import type {
   McpServer,
   RequestPermissionRequest,
   RequestPermissionResponse,
+  SessionConfigOption,
   SessionNotification,
   SessionUpdate,
   StopReason,
@@ -28,6 +29,7 @@ import { decidePermission } from '../permission-policy.ts';
 import type {
   HostAdapter,
   HostCapabilities,
+  HostConfigOption,
   HostEvent,
   HostOpenOptions,
   HostPermissionRequest,
@@ -161,6 +163,36 @@ export function turnFrom(stopReason: StopReason): HostTurn {
   return { status, stopReason };
 }
 
+/** 宿主自报的配置项 → 端口形状；只有列出来的值才能设。 */
+export function flattenConfigOptions(
+  options: readonly SessionConfigOption[] | null | undefined,
+): readonly HostConfigOption[] {
+  return (options ?? []).map((option) => {
+    if (option.type === 'boolean') {
+      return {
+        id: option.id,
+        name: option.name,
+        currentValue: option.currentValue,
+        choices: [],
+      };
+    }
+    const choices = option.options.flatMap((entry) =>
+      'group' in entry
+        ? entry.options.map((choice) => ({
+            value: choice.value,
+            label: choice.name,
+          }))
+        : [{ value: entry.value, label: entry.name }],
+    );
+    return {
+      id: option.id,
+      name: option.name,
+      currentValue: option.currentValue,
+      choices,
+    };
+  });
+}
+
 function permissionRequest(
   params: RequestPermissionRequest,
   noemaSessionId: string,
@@ -285,8 +317,10 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
     options: HostOpenOptions,
     link: Connection,
     providerSessionId: string,
+    initialOptions: readonly SessionConfigOption[] | null | undefined = [],
   ): HostSession {
     const queue = link.queue(providerSessionId);
+    let currentOptions = flattenConfigOptions(initialOptions);
 
     const prompt = async (
       text: string,
@@ -328,13 +362,20 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
       id: options.sessionId,
       capabilities: link.capabilities,
       providerSessionId,
+      get options() {
+        return currentOptions;
+      },
       prompt,
       async setOption(configId, value) {
-        await link.agent.request('session/set_config_option', {
-          sessionId: providerSessionId,
-          configId,
-          value,
-        });
+        const response = (await link.agent.request(
+          'session/set_config_option',
+          {
+            sessionId: providerSessionId,
+            configId,
+            value,
+          },
+        )) as { configOptions?: SessionConfigOption[] | null };
+        currentOptions = flattenConfigOptions(response.configOptions);
       },
       async cancel() {
         try {
@@ -376,7 +417,12 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
           cwd: options.workspace,
           mcpServers: link.mcpServers,
         });
-        return sessionHandle(options, link, created.sessionId);
+        return sessionHandle(
+          options,
+          link,
+          created.sessionId,
+          created.configOptions,
+        );
       } catch (error) {
         await link.close();
         throw error;
@@ -393,12 +439,17 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
         throw new Error(`${dialect.label} 不支持恢复会话`);
       }
       try {
-        await link.agent.request('session/resume', {
+        const resumed = await link.agent.request('session/resume', {
           sessionId: providerSessionId,
           cwd: options.workspace,
           mcpServers: link.mcpServers,
         });
-        return sessionHandle(options, link, providerSessionId);
+        return sessionHandle(
+          options,
+          link,
+          providerSessionId,
+          resumed.configOptions,
+        );
       } catch (error) {
         await link.close();
         throw error;

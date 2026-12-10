@@ -21,12 +21,43 @@ const app = new AgentApp({
       promptCapabilities: { image: false },
     },
   }))
-  .onRequest('session/new', () => ({ sessionId: 'fake-session' }))
+  .onRequest('session/new', () => ({
+    sessionId: 'fake-session',
+    configOptions: [
+      {
+        id: 'model',
+        name: 'Model',
+        type: 'select',
+        currentValue: 'plain',
+        options: [
+          { value: 'plain', name: 'Plain' },
+          {
+            group: 'gateway',
+            name: 'Gateway',
+            options: [{ value: '["gateway","deepseek-flash"]', name: 'flash' }],
+          },
+        ],
+      },
+    ],
+  }))
   .onRequest('session/resume', () => ({}))
   .onRequest('session/list', () => ({
     sessions: [{ sessionId: 'fake-session', cwd: process.cwd() }],
   }))
-  .onRequest('session/set_config_option', () => ({ configOptions: [] }))
+  .onRequest('session/set_config_option', ({ params }) => ({
+    configOptions: [
+      {
+        id: 'model',
+        name: 'Model',
+        type: 'select',
+        currentValue: String(params.value),
+        options: [
+          { value: 'plain', name: 'Plain' },
+          { value: '["gateway","deepseek-flash"]', name: 'flash' },
+        ],
+      },
+    ],
+  }))
   .onRequest('session/prompt', async ({ params, client }) => {
     await client.notify('session/update', {
       sessionId: params.sessionId,

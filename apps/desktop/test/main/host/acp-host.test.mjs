@@ -124,6 +124,34 @@ test("turn status only trusts the agent's stop reason", () => {
   assert.equal(turnFrom('max_turn_requests').status, 'unknown');
 });
 
+test('a session reports the host config options and updates them after a set', async () => {
+  const root = workspace();
+  const host = createAcpHost(fakeDialect());
+  const session = await host.open({
+    workspace: root,
+    sessionId: 'noema-session-5',
+  });
+  try {
+    const model = session.options.find((option) => option.id === 'model');
+    assert.ok(model, 'model option should be advertised');
+    assert.deepEqual(
+      model.choices.map((choice) => choice.value),
+      ['plain', '["gateway","deepseek-flash"]'],
+    );
+    await session.setOption('model', '["gateway","deepseek-flash"]');
+    const updated = session.options.find((option) => option.id === 'model');
+    assert.equal(updated.currentValue, '["gateway","deepseek-flash"]');
+  } finally {
+    await session.close();
+    fs.rmSync(root, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 100,
+    });
+  }
+});
+
 test('a session can set host options, resume by id and list what the host kept', async () => {
   const root = workspace();
   const host = createAcpHost(fakeDialect());

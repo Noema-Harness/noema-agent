@@ -14,30 +14,31 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 ## 今天能用到哪
 
 - Noema 桌面端 0.7.6 可安装、可运行；Windows 安装包未签名；macOS/Linux 未做真机验收。
-- 宿主层已立起：`main/host` 的端口、ACP 实现与 `dsh` 方言；对话式场景已有测试覆盖（会话、事件、
-  权限请求、回合结算、能力协商）。**执行路径尚未切换**，仍走 `integrations/` 的既有适配器。
+- 宿主层已立起：`main/host` 的端口、ACP 实现与 `dsh` 方言；**主聊对话已经改走宿主端口**（流式文本、
+  会话恢复、MCP 工具、三档权限、只在宿主列出的值里设模型）。**工单执行尚未切换**，仍走 `integrations/`。
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
   会话状态机、任务/发现/签收记录、治理台与治理图已移除，开发直接改、`npm run check` 过门即可。
 
-## 最后一次验证（2026-12-10，宿主层立起）
+## 最后一次验证（2026-12-10，主聊改走宿主端口）
 
-**改了什么**：新增 `main/host`（端口、ACP 实现、`dsh` 方言、按能力选宿主的注册表），
-`source:check` 增加"宿主名字只能出现在方言里"的门；产品执行路径未动。
+**改了什么**：`runtime/dsh-chat-runtime.ts` 不再用 headless 适配器，改成走 `main/host` 端口
+（`open`/`resume` + `prompt` + 结构化事件）；模型只在宿主列出的配置项里设，列不出来就用宿主默认，
+不再把 Noema 的模型名硬塞给宿主；`main.ts` 通过 `firstHost()` 拿默认宿主，产品代码不写宿主名字。
 
 **证据**：
 
-- `node --test test/main/host/*.test.mjs` **12/12**：真 ACP 子进程（假 agent）跑通握手与会话、
-  文本事件、权限请求（有处理器 → allow；没有 → fail closed）、能力自报优先于方言底牌、
-  回合状态只认 `stopReason`、注册表按能力过滤、三档权限到宿主选项的翻译、
-  设置配置项 / 按 id 恢复会话 / 列宿主会话。
-- `npm run host:smoke`：真 DSH（`dsh --profile acp`）握手成功，拿到 provider 会话
-  （最近一次 `5f2334ac-…`），协商结果 `mcp` stdio+http、`sessionResume`、`sessionList`；不发 prompt，不花额度。
-- `npm run typecheck`、`npm run source:check` 通过；`npm run check` 见「最后一次全量」。
+- `node --test test/main/runtime/dsh-chat-runtime.test.mjs` **8/8**：开会话、流式文本、按 id 恢复、
+  只发下一轮用户话、MCP 工具以 http 形态递入、宿主未完成时 fail closed、无模型拒绝启动、
+  模型匹配宿主值才设（不匹配不设）。
+- `node --test test/main/host/*.test.mjs` **13/13**：含会话自报配置项与设置后的回读。
+- `npm run host:smoke`：真 DSH 握手 OK；真 DSH 的 `session/new` 确实自报 `model`
+  （`["deepseek-official","deepseek-v4-flash"]`）与 `reasoning_effort` 两个配置项。
+- `npm run check`：见「最后一次全量」。
 
 **未验证**：
 
-- 真 DSH 的完整回合（prompt 与工具调用）没跑：需要 provider/model 配置与额度。
-- 执行路径仍走 `integrations/`；切换（让工单和根对话都经宿主端口）是下一步。
+- 真 DSH 的完整回合（prompt 与工具调用）没有实跑：会消耗用户额度，等用户决定何时花这笔。
+- 工单执行仍走 `integrations/`；切换是下一步。
 - 界面方向仍待用户定（用户已明确此项要与模型分开讨论）。
 
 ## 最后一次全量

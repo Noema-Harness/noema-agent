@@ -64,6 +64,7 @@ import { backupBeforeSocialChatMigration } from './chat/social-chat-migration-ba
 import { resolveNoemaDatabasePath } from './platform/runtime-paths.ts';
 import { createAgentRuntime } from './app/agent-runtime';
 import { DshChatRuntime } from './runtime/dsh-chat-runtime.ts';
+import { firstHost } from './host/catalog.ts';
 import { createNativeChatRuntime } from './runtime/chat-runtime.ts';
 import { createChatRuntimeRegistry } from './runtime/chat-runtime-registry.ts';
 import { createWorkRuntimeRegistry } from './runtime/work-runtime-registry.ts';
@@ -848,13 +849,17 @@ async function startNoema() {
         });
         await chatToolSession.start();
         const dshChatRuntime = new DshChatRuntime({
-          adapter: dshProjectExecutor,
+          host: firstHost({ userDataPath: app.getPath('userData') }),
           workspacePath: chatWorkspacePath,
           sessionId: rootStore?.getAgentChatSession('noema') ?? null,
           onSessionId: (sessionId: string) =>
             rootStore?.setAgentChatSession('noema', sessionId),
           toolSession: chatToolSession,
-          profile: 'noema',
+          getPermissionMode: () =>
+            (rootStore?.getExecutionPermissions()?.externalFiles ?? 'ask') as
+              | 'read-only'
+              | 'ask'
+              | 'allow',
         });
         chatRuntimes = createChatRuntimeRegistry({
           nativeRuntime: nativeChatRuntime,

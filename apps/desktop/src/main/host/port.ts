@@ -63,6 +63,14 @@ export type HostPermissionRequest = Readonly<{
 /** `optionId` 为空表示拒绝；没有处理器时一律按拒绝处理（fail closed）。 */
 export type HostPermissionDecision = Readonly<{ optionId: string | null }>;
 
+/** 宿主自报的配置项（模型、推理强度等）；只有列出来的值才能设。 */
+export type HostConfigOption = Readonly<{
+  id: string;
+  name: string;
+  currentValue: string | boolean | null;
+  choices: readonly Readonly<{ value: string; label: string }>[];
+}>;
+
 export type HostSession = Readonly<{
   /** Noema 侧会话 id：宿主会话 id 变了它也不变 */
   id: string;
@@ -70,6 +78,8 @@ export type HostSession = Readonly<{
   capabilities: HostCapabilities;
   /** 宿主自己的会话 id，只用于和宿主对话 */
   providerSessionId: string;
+  /** 宿主自报的配置项；不在列表里的值不许设 */
+  options: readonly HostConfigOption[];
   prompt(
     text: string,
     onEvent: (event: HostEvent) => void,

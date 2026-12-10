@@ -69,3 +69,10 @@ export function hostById(
 ): HostAdapter | undefined {
   return hosts(options).find((host) => host.id === id);
 }
+
+/** 默认宿主：产品只需要"有一个能用的宿主"，不需要知道它是谁。 */
+export function firstHost(options: { userDataPath: string }): HostAdapter {
+  const [host] = hosts(options);
+  if (!host) throw new Error('没有登记任何宿主：宿主层为空');
+  return host;
+}

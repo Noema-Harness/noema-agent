@@ -1,6 +1,13 @@
 import { DshHeadlessError } from '../integrations/dsh-headless-adapter.mjs';
+import type {
+  HostAdapter,
+  HostConfigOption,
+  HostEvent,
+  HostSession,
+} from '../host/port.ts';
 
 const MAX_RENDERED_TASK_LENGTH = 40_000;
+const DEFAULT_TIMEOUT_MS = 30 * 60 * 1000;
 
 type McpServerDescriptor = {
   serverName: string;
@@ -53,62 +60,94 @@ function renderChatTask(messages: ChatMessage[] | undefined) {
   return task.slice(0, MAX_RENDERED_TASK_LENGTH);
 }
 
+/** Noema 的会话描述符 → 宿主认得的 MCP 声明（HTTP 形态）。 */
+export function toHostMcpServer(descriptor: McpServerDescriptor) {
+  return {
+    type: 'http' as const,
+    name: descriptor.serverName,
+    url: descriptor.url,
+    ...(descriptor.headers ? { headers: descriptor.headers } : {}),
+  };
+}
+
 /**
- * DSH-backed chat runtime. DSH owns the agent loop; Noema supplies the
- * conversation record and receives the final text. Tool calls are executed by
- * DSH through the MCP session attached to the adapter.
+ * 只有宿主自己列出来的值才能设；找不到就不设，让宿主用自己的默认。
+ * 宿主的值可能是复合标识（例如 `["provider","model"]`），所以先按原值比，再按数组包含比。
+ */
+export function findModelChoice(
+  options: readonly HostConfigOption[],
+  model: string,
+): string | null {
+  const selector = options.find((option) => option.id === 'model');
+  if (!selector) return null;
+  for (const choice of selector.choices) {
+    if (choice.value === model) return choice.value;
+    try {
+      const parsed: unknown = JSON.parse(choice.value);
+      if (Array.isArray(parsed) && parsed.includes(model)) return choice.value;
+    } catch {
+      // 不是 JSON 的值就只按原值比。
+    }
+  }
+  return null;
+}
+
+/**
+ * Host-backed chat runtime：宿主拥有 agent 循环，Noema 提供对话记录、工具与权限档。
+ *
+ * 名字里的 DSH 是历史：它现在是"默认宿主"，产物由 `host/catalog` 决定。
  */
 export class DshChatRuntime {
   declare kind: 'dsh';
-  declare adapter: import('../integrations/dsh-headless-adapter.mjs').DshHeadlessAdapter;
+  declare host: HostAdapter;
   declare workspacePath: string;
   declare model: string | null;
   declare sessionId: string | null;
   declare mcpServers: McpServerDescriptor[];
   declare toolSession: { descriptor: ToolSessionDescriptor | null } | null;
-  declare profile: string;
+  declare getPermissionMode: () => 'read-only' | 'ask' | 'allow';
   declare onSessionId: ((sessionId: string) => void) | null;
-  declare onEvent: ((event: object) => void) | null;
+  declare onEvent: ((event: HostEvent) => void) | null;
   declare timeoutMs: number;
   declare freshSession: boolean;
 
   constructor({
-    adapter,
+    host,
     workspacePath,
     model = null,
     sessionId = null,
     mcpServers = [],
     toolSession = null,
-    profile = 'noema',
+    getPermissionMode = () => 'ask',
     onSessionId = null,
     onEvent = null,
-    timeoutMs = 30 * 60 * 1000,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
   }: {
-    adapter: import('../integrations/dsh-headless-adapter.mjs').DshHeadlessAdapter;
+    host: HostAdapter;
     workspacePath: string;
     model?: string | null;
     sessionId?: string | null;
     mcpServers?: McpServerDescriptor[];
     toolSession?: { descriptor: ToolSessionDescriptor | null } | null;
-    profile?: string;
+    getPermissionMode?: () => 'read-only' | 'ask' | 'allow';
     onSessionId?: ((sessionId: string) => void) | null;
-    onEvent?: ((event: object) => void) | null;
+    onEvent?: ((event: HostEvent) => void) | null;
     timeoutMs?: number;
   }) {
-    if (!adapter || typeof adapter.startTask !== 'function') {
-      throw new TypeError('DSH chat runtime requires an adapter');
+    if (!host || typeof host.open !== 'function') {
+      throw new TypeError('chat runtime requires a host adapter');
     }
     if (typeof workspacePath !== 'string' || !workspacePath.trim()) {
-      throw new TypeError('DSH chat runtime requires a workspace path');
+      throw new TypeError('chat runtime requires a workspace path');
     }
     this.kind = 'dsh';
-    this.adapter = adapter;
+    this.host = host;
     this.workspacePath = workspacePath;
     this.model = model;
     this.sessionId = sessionId;
     this.mcpServers = Array.isArray(mcpServers) ? mcpServers : [];
     this.toolSession = toolSession;
-    this.profile = profile;
+    this.getPermissionMode = getPermissionMode;
     this.onSessionId = typeof onSessionId === 'function' ? onSessionId : null;
     this.onEvent = typeof onEvent === 'function' ? onEvent : null;
     this.timeoutMs = timeoutMs;
@@ -134,7 +173,7 @@ export class DshChatRuntime {
     messages?: ChatMessage[];
     model?: string | null;
     signal?: AbortSignal;
-    onEvent?: ((event: object) => void) | null;
+    onEvent?: ((event: HostEvent) => void) | null;
   } = {}) {
     if (!model) {
       throw new DshHeadlessError(
@@ -153,50 +192,95 @@ export class DshChatRuntime {
     if (!task) {
       throw new DshHeadlessError('chat_empty', '本轮没有可发送的内容。');
     }
-    const mcpServers = this.toolSession?.descriptor
-      ? [this.toolSession.descriptor as McpServerDescriptor]
-      : this.mcpServers;
-    const handle = await this.adapter.startTask({
-      workspacePath: this.workspacePath,
-      task,
-      model,
-      sessionId: this.sessionId,
-      mcpServers,
-      profile: this.profile,
-      onEvent: (event) => {
-        this.onEvent?.(event);
-        onEvent?.(event);
-      },
-      timeoutMs: this.timeoutMs,
-    });
-    const onAbort = () => handle.stop();
+
+    const descriptor = this.toolSession?.descriptor;
+    const servers = descriptor?.url
+      ? [toHostMcpServer({ ...descriptor, url: descriptor.url })]
+      : this.mcpServers.map(toHostMcpServer);
+    const options = {
+      workspace: this.workspacePath,
+      sessionId: `noema-chat-${this.sessionId ?? 'new'}`,
+      mcpServers: servers,
+      permissionMode: this.getPermissionMode(),
+    };
+
+    const session: HostSession =
+      resumed && this.host.resume
+        ? await this.host.resume(options, this.sessionId as string)
+        : await this.host.open(options);
+
+    const seen: string[] = [];
+    const wake: (() => void)[] = [];
+    let produced = '';
+    let ended = false;
+    const notify = () => {
+      for (const resolve of wake.splice(0)) resolve();
+    };
+
+    /** 只有宿主列出的值才能设；匹配不到就让宿主用自己的默认。 */
+    if (session.capabilities.configOptions) {
+      const value = findModelChoice(session.options, model);
+      if (value) await session.setOption('model', value);
+    }
+
+    const forward = (event: HostEvent) => {
+      this.onEvent?.(event);
+      onEvent?.(event);
+      if (event.kind !== 'text') return;
+      produced += event.text;
+      seen.push(event.text);
+      notify();
+    };
+
+    const turn = session
+      .prompt(task, forward, signal ? { signal } : undefined)
+      .finally(() => {
+        ended = true;
+        notify();
+      });
+
+    const onAbort = () => {
+      void session.cancel();
+    };
     signal?.addEventListener('abort', onAbort, { once: true });
+    const timer = setTimeout(() => {
+      void session.cancel();
+    }, this.timeoutMs);
+    timer.unref?.();
+
     try {
-      const started = await handle.started;
-      this.freshSession = false;
-      if (
-        typeof started?.sessionId === 'string' &&
-        started.sessionId !== this.sessionId
-      ) {
-        this.sessionId = started.sessionId;
-        this.onSessionId?.(started.sessionId);
+      for (;;) {
+        if (seen.length) {
+          yield seen.shift() as string;
+          continue;
+        }
+        if (ended) break;
+        await new Promise<void>((resolve) => wake.push(resolve));
       }
-      const result = await handle.done;
-      if (result?.status !== 'completed') {
+      const settled = await turn;
+      if (settled.status !== 'accepted') {
         throw new DshHeadlessError(
-          result?.errorCode ?? 'dsh_chat_failed',
-          result?.errorMessage ?? 'DSH 对话没有完成。',
+          'dsh_chat_failed',
+          settled.message ??
+            `宿主没有完成这一轮（${settled.stopReason ?? settled.status}）。`,
         );
       }
-      if (typeof result.result !== 'string' || !result.result) {
+      if (!produced.trim()) {
         throw new DshHeadlessError(
           'dsh_chat_empty_result',
-          'DSH 没有返回可显示的内容。',
+          '宿主没有返回可显示的内容。',
         );
       }
-      yield result.result;
     } finally {
+      clearTimeout(timer);
       signal?.removeEventListener('abort', onAbort);
+      const providerSessionId = session.providerSessionId;
+      if (providerSessionId && providerSessionId !== this.sessionId) {
+        this.sessionId = providerSessionId;
+        this.onSessionId?.(providerSessionId);
+      }
+      this.freshSession = false;
+      await session.close();
     }
   }
 }

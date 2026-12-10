@@ -3,11 +3,11 @@
   "purpose": "Noema 用户向架构图：已实现与计划分层。改 docs/ARCHITECTURE.md 后运行 npm run figure:build 重出图。",
   "source": {
     "doc": "docs/ARCHITECTURE.md",
-    "sha256": "e490eac08d961771f5655980ab90790a9ec155476f024741b6e7a304c732036d",
+    "sha256": "d29c03cd81c01044fd37c106b298f1fad1c18a911fb2126e411c5d5e0d56d596",
     "sections": [
       {
         "title": "2. 进程与依赖方向",
-        "sha256": "795067ff43942dc62a4917323352d992bb02fd031a338018b5fae52b7a7c3f6e"
+        "sha256": "aff050275972b32800b2591d471c272e951674bdbe724d823b544aca053760d4"
       },
       {
         "title": "3.1 AgentRuntime 核心",
@@ -22,7 +22,11 @@
         "sha256": "ca5eda4ab4df589e078f90c8a1919b539ff9f8dc1c77f981a9eef1d859ab2eba"
       }
     ],
-    "candidateSha256": "df8326c2910e99660a7f8e64bb365c2cc15994c107cae7dbb199e1aa7dedae26"
+    "candidateSha256": "df8326c2910e99660a7f8e64bb365c2cc15994c107cae7dbb199e1aa7dedae26",
+    "rationale": {
+      "text": "宿主层节点已在图中，本次只补『主聊已走端口、工单未切换』的文字说明，图不需要改",
+      "sectionsDigest": "14ae87a8563fe1d1e8b45e1a536873474aa11d68960496693e10cf9ecb73c647"
+    }
   },
   "assets": {
     "html": {
@@ -36,7 +40,7 @@
       "bytes": 187281
     }
   },
-  "updatedAt": "2026-12-10T13:16:28.639Z",
+  "updatedAt": "2026-12-10T13:42:15.218Z",
   "candidate": {
     "schema_version": 1,
     "diagram_type": "architecture",
