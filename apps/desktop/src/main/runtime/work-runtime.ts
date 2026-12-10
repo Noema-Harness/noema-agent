@@ -73,6 +73,8 @@ export interface WorkTaskOutcome {
   toolCallCount?: number;
   errorCode?: string;
   retryAfterSeconds?: number;
+  /** 宿主报告的本轮 token 用量；不报告就没有这个字段 */
+  usage?: import('../host/port.ts').HostUsage | null;
 }
 
 export interface WorkTaskHandle {

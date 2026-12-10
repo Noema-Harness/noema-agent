@@ -418,6 +418,7 @@ export interface SocialWorkServiceRuntimeOptions {
   socialWorkE2eValid: boolean;
   testSocialWorkChecksJson: string | null;
   recordDiagnosticEvent: (event: Record<string, unknown>) => void;
+  recordModelUsage?: (record: Record<string, unknown>) => void;
   currentApplicationExecutionId: string | null;
   emit: (event: object) => void;
 }
@@ -437,6 +438,7 @@ export function createSocialWorkServiceRuntime(
     socialWorkE2eValid,
     testSocialWorkChecksJson,
     recordDiagnosticEvent,
+    recordModelUsage,
     currentApplicationExecutionId,
     emit,
   } = options;
@@ -449,6 +451,7 @@ export function createSocialWorkServiceRuntime(
     adapter,
     secretStore,
     practiceProvider,
+    recordModelUsage,
     recordDiagnosticEvent: (event) =>
       recordDiagnosticEvent({
         ...event,

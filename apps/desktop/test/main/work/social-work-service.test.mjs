@@ -2991,3 +2991,55 @@ test('continuing a completed DSH ticket starts a new turn in the same session', 
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('host-reported work usage lands in model usage records once', async () => {
+  const workspace = mkdtempSync(path.join(tmpdir(), 'noema-work-usage-'));
+  const { db, store } = makeStore();
+  const usageRecords = [];
+  const base = makeAdapter();
+  const adapter = {
+    async startTask(input) {
+      const handle = await base.startTask(input);
+      return {
+        ...handle,
+        done: handle.done.then((outcome) => ({
+          ...outcome,
+          usage: {
+            inputTokens: 40,
+            outputTokens: 12,
+            totalTokens: 52,
+            thoughtTokens: 3,
+          },
+        })),
+      };
+    },
+  };
+  const service = createWorkService({
+    store,
+    adapter,
+    secretStore: { isConfigured: () => true },
+    chooseWorkspace: async () => workspace,
+    recordModelUsage: (record) => usageRecords.push(record),
+  });
+  try {
+    const started = await service.startTask({
+      roomId: 'room-engineering-partner',
+      agentId: 'engineering-partner',
+      prompt: '写一个文件。',
+    });
+    await service.waitForTask(started.taskId);
+    assert.equal(usageRecords.length, 1);
+    const [record] = usageRecords;
+    assert.equal(record.interactionId, started.taskId);
+    assert.equal(record.operation, 'work_ticket');
+    assert.equal(record.inputTokens, 40);
+    assert.equal(record.outputTokens, 12);
+    assert.equal(record.reasoningTokens, 3);
+    assert.equal(record.usageReceived, true);
+    assert.equal(record.requestStatus, 'completed');
+  } finally {
+    await service.shutdown();
+    db.close();
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});

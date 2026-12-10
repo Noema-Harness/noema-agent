@@ -7,6 +7,7 @@ import {
   screen,
   shell,
 } from 'electron';
+import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { redactSensitiveText } from '../../shared/text/sensitive-text.ts';
@@ -76,6 +77,34 @@ export function createMainWindow(options: MainWindowOptions): void {
     ),
   });
   options.setMainWindow(window);
+  // 验收用：渲染完成后截一张图再退出。窗口起不起得来、长什么样，都写进这张图。
+  const captureDir = process.env.NOEMA_CAPTURE_SCREENSHOT;
+  if (captureDir) {
+    window.webContents.once('did-finish-load', () => {
+      const delay = Number(process.env.NOEMA_CAPTURE_DELAY_MS) || 6_000;
+      setTimeout(() => {
+        void (async () => {
+          try {
+            const image = await window.webContents.capturePage();
+            fs.mkdirSync(captureDir, { recursive: true });
+            fs.writeFileSync(
+              path.join(captureDir, 'screenshot.png'),
+              image.toPNG(),
+            );
+            options.writeRendererHealthLog('renderer-screenshot', {
+              dir: captureDir,
+            });
+          } catch (error) {
+            options.writeRendererHealthLog('renderer-screenshot-failed', {
+              error: error instanceof Error ? error.message : String(error),
+            });
+          } finally {
+            app.quit();
+          }
+        })();
+      }, delay).unref?.();
+    });
+  }
   let rendererLoadRetryCount = 0;
   let rendererLoadRetryTimer: NodeJS.Timeout | undefined;
   let rendererMountCheckTimer: NodeJS.Timeout | undefined;

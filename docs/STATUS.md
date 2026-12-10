@@ -72,14 +72,15 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 **未验证 / 已知缺口**：
 
 - token usage：宿主在 `session/prompt` 响应里报告 usage 时（ACP 实验字段），端口带出
-  `HostTurn.usage`，主聊把它记进 `model_usage_records`（`providerHost` 记宿主 id 或 `host`，
-  缓存/思考字段各自映射）。宿主不报告就没有行，不补数字。后台任务（work 适配器）仍不记：
-  一次 run 可能跨多回合，尚未按回合拆。
+  `HostTurn.usage`。主聊把它记进 `model_usage_records`（`providerHost` 记宿主 id 或 `host`，
+  缓存/思考字段各自映射）；工单执行也记（`operation: 'work_ticket'`，`interactionId` 是 taskId）。
+  宿主不报告就没有行，不补数字；一次 run 跨多回合时按回合各记一条，不合并成总数。
 - `tool-result` 的 `effectStatus` 只在收到 diff 时是 `applied`，否则 `unknown`（不再按参数猜）。
 - 真宿主下的完整模型回合并未在工单路径实跑（会花额度）；假模型 e2e 已覆盖执行与沙箱。
 - `execution/` 已拆空：Windows Runner 归 `platform/windows-runner/`，命令镜像/文件服务/git 审查归
   `workspace/`，工单编排归 `work/`，内置引擎归 `host/native/`；死模块 `project-command-sandbox` 已删除。
-- 界面方向仍待用户定（用户已明确此项要与模型分开讨论）。
+- 界面观感可复现验证：
+pm run ui:capture 启动真实 Electron、渲染完成后写 screenshot.png。本机首屏（未配置模型）已确认布局、侧栏与输入区正常；其余界面（设置、诊断、工单检查器）尚未逐屏看过。- 界面方向仍待用户定（用户已明确此项要与模型分开讨论）。
 
 ## 最后一次全量
 

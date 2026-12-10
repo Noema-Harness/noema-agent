@@ -257,3 +257,24 @@ test('tool titles map to categories when the host reports no kind', () => {
   assert.equal(toolCategoryOf('grep', 'other'), 'search');
   assert.equal(toolCategoryOf('whatever', 'other'), 'other');
 });
+
+test('a host-reported usage rides out with the work outcome', async () => {
+  const usage = { inputTokens: 7, outputTokens: 3, totalTokens: 10 };
+  const host = hostWith({
+    events: [{ kind: 'text', text: 'done' }],
+    turn: { status: 'accepted', stopReason: 'end_turn', usage },
+  });
+  const adapter = createHostWorkAdapter({
+    host,
+    providerBaseUrl: 'http://127.0.0.1:11434/v1',
+    getApiKey: () => 'test-key',
+  });
+  const handle = await adapter.startTask({
+    workspacePath: 'C:\\workspace',
+    task: 'do work',
+    model: 'test-model',
+  });
+  const outcome = await handle.done;
+  assert.equal(outcome.status, 'completed');
+  assert.deepEqual(outcome.usage, usage);
+});

@@ -8,7 +8,13 @@
 import { randomUUID } from 'node:crypto';
 
 import { HostRuntimeError } from './errors.ts';
-import type { HostAdapter, HostEvent, HostSession, HostTurn } from './port.ts';
+import type {
+  HostAdapter,
+  HostEvent,
+  HostSession,
+  HostTurn,
+  HostUsage,
+} from './port.ts';
 import { HOST_ENGINE } from '../runtime/work-runtime.ts';
 import type { WorkRuntimeEvent } from '../runtime/work-runtime.ts';
 
@@ -255,6 +261,7 @@ export function createHostWorkAdapter(options: {
       let session: HostSession | null = null;
       let stopped = false;
       let timedOut = false;
+      let turnUsage: HostUsage | null = null;
       let finalText = '';
       let toolCallCount = 0;
       let mutation: 'none' | 'unknown' | 'mutation_succeeded' = 'none';
@@ -370,6 +377,7 @@ export function createHostWorkAdapter(options: {
           turn = await opened.prompt(input.task, onPortEvent, {
             signal: undefined,
           });
+          turnUsage = turn.usage ?? null;
         } finally {
           clearTimeout(timer);
           await opened.close();
@@ -445,7 +453,10 @@ export function createHostWorkAdapter(options: {
 
       return {
         started,
-        done,
+        // 用量在回合结束后才有，所以在 resolve 时读，不要在返回 handle 时读。
+        done: done.then((outcome) =>
+          turnUsage ? { ...outcome, usage: turnUsage } : outcome,
+        ),
         stop() {
           stopped = true;
           void session?.cancel();

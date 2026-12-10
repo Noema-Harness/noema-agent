@@ -322,7 +322,7 @@ function buildTaskPrompt({
  */
 export class SocialWorkService {
   /**
-   * @param {{store:import('../chat/social-chat-store.mjs').SocialChatStore,projectStore?:import('../projects/social-project-store.mjs').SocialProjectStore|null,adapter:{executionEngine?:string,startTask:(input:any)=>any}|null,secretStore:{isConfigured:()=>boolean},getSelectedModel?:()=>string|null,practiceProvider?:import('../providers/openai-compatible-client.mjs').OpenAICompatibleClient|null,chooseWorkspace:(options?:{reuseCase?:boolean,prompt?:string,projectId?:string|null,agentId?:string|null,roomId?:string|null})=>Promise<string|null>,confirmWorkspaceRebind?:(input:{projectId:string,oldPath:string,newPath:string})=>Promise<'rebind'|'cancel'>,confirmPracticeCandidate?:(input:{candidate:{sourceTaskId:string,basisTaskId:string,basisRoomTitle:string,basisTaskPrompt:string,roomTitle:string,trigger:string,action:string,limits:string},taskPrompt:string,caseSnapshot:{taskId:string,taskPrompt:string}|null})=>Promise<'trial'|'case'|'cancel'>,defaultVerificationChecks?:unknown,delayImpl?:(milliseconds:number,signal:AbortSignal)=>Promise<boolean>,assertWorkAllowed?:(roomId:string)=>void,emit?:(event:object)=>void,recordDiagnosticEvent?:(event:Record<string,unknown>)=>void}} options
+   * @param {{store:import('../chat/social-chat-store.mjs').SocialChatStore,projectStore?:import('../projects/social-project-store.mjs').SocialProjectStore|null,adapter:{executionEngine?:string,startTask:(input:any)=>any}|null,secretStore:{isConfigured:()=>boolean},getSelectedModel?:()=>string|null,practiceProvider?:import('../providers/openai-compatible-client.mjs').OpenAICompatibleClient|null,chooseWorkspace:(options?:{reuseCase?:boolean,prompt?:string,projectId?:string|null,agentId?:string|null,roomId?:string|null})=>Promise<string|null>,confirmWorkspaceRebind?:(input:{projectId:string,oldPath:string,newPath:string})=>Promise<'rebind'|'cancel'>,confirmPracticeCandidate?:(input:{candidate:{sourceTaskId:string,basisTaskId:string,basisRoomTitle:string,basisTaskPrompt:string,roomTitle:string,trigger:string,action:string,limits:string},taskPrompt:string,caseSnapshot:{taskId:string,taskPrompt:string}|null})=>Promise<'trial'|'case'|'cancel'>,defaultVerificationChecks?:unknown,delayImpl?:(milliseconds:number,signal:AbortSignal)=>Promise<boolean>,assertWorkAllowed?:(roomId:string)=>void,emit?:(event:object)=>void,recordModelUsage?:(record:Record<string,unknown>)=>void,recordDiagnosticEvent?:(event:Record<string,unknown>)=>void}} options
    */
   constructor({
     store,
@@ -340,6 +340,7 @@ export class SocialWorkService {
     assertWorkAllowed = (_roomId) => {},
     emit = () => {},
     recordDiagnosticEvent = () => {},
+    recordModelUsage = () => {},
   }) {
     this.store = store;
     this.projectStore = projectStore;
@@ -357,6 +358,7 @@ export class SocialWorkService {
     this.delayImpl = delayImpl;
     this.assertWorkAllowed = assertWorkAllowed;
     this.emit = emit;
+    this.recordModelUsage = recordModelUsage;
     this.recordDiagnosticEvent = (event) => {
       try {
         recordDiagnosticEvent(event);
@@ -1197,6 +1199,28 @@ export class SocialWorkService {
 
         outcome = await handle.done;
         run.handle = null;
+        if (outcome?.usage) {
+          this.recordModelUsage({
+            providerHost: 'host',
+            model,
+            operation: 'work_ticket',
+            interactionId: taskId,
+            executionId,
+            turnId: sourceTurnId,
+            requestStatus:
+              outcome.status === 'completed'
+                ? 'completed'
+                : outcome.status === 'interrupted'
+                  ? 'interrupted'
+                  : 'failed',
+            usageReceived: true,
+            inputTokens: outcome.usage.inputTokens,
+            outputTokens: outcome.usage.outputTokens,
+            cachedInputTokens: outcome.usage.cachedReadTokens ?? null,
+            cacheWriteTokens: outcome.usage.cachedWriteTokens ?? null,
+            reasoningTokens: outcome.usage.thoughtTokens ?? null,
+          });
+        }
         runtimeSessionId = outcome.sessionId ?? runtimeSessionId;
         const persistedCheckpoint =
           typeof this.store.getSocialWorkRuntimeCheckpoint === 'function'
