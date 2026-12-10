@@ -313,3 +313,30 @@ test('an MCP descriptor without a resolved URL is not handed to the host', () =>
     },
   );
 });
+
+test('a host permission request reaches the caller handler', async () => {
+  const calls = [];
+  const runtime = new DshChatRuntime({
+    host: hostWith({ text: 'ok' }, calls),
+    workspacePath: 'C:\\workspace',
+    model: 'deepseek-flash',
+  });
+  const seen = [];
+  await drain(runtime, {
+    messages: [{ role: 'user', content: 'hello' }],
+    onPermission: async (request) => {
+      seen.push(request.title);
+      return { optionId: 'allow-once' };
+    },
+  });
+  const open = calls.find((call) => call.mode === 'open');
+  assert.equal(typeof open.onPermission, 'function');
+  const decision = await open.onPermission({
+    requestId: 'session-1:call-1',
+    sessionId: 'noema-chat-new',
+    title: 'run npm test',
+    options: [{ id: 'allow-once', label: '允许', kind: 'allow_once' }],
+  });
+  assert.deepEqual(seen, ['run npm test']);
+  assert.deepEqual(decision, { optionId: 'allow-once' });
+});
