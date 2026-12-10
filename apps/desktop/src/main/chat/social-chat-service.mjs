@@ -225,6 +225,20 @@ function localTimeContext() {
   return `安排回访时使用当前本地时间：${now.toLocaleString('zh-CN')}；时区 ${zone}，当前偏移 ${offset}。`;
 }
 
+/** 文件改动的可见差异：只留增删行，超长截断，界面展开时按前缀着色。 */
+function traceDiffFor(oldText, newText) {
+  const lines = [];
+  if (typeof oldText === 'string') {
+    for (const line of oldText.split('\n').slice(0, 200))
+      lines.push(`- ${line}`);
+  }
+  if (typeof newText === 'string') {
+    for (const line of newText.split('\n').slice(0, 200))
+      lines.push(`+ ${line}`);
+  }
+  return lines.join('\n').slice(0, 8_000);
+}
+
 function traceDetailForTool(tool, argumentsText) {
   if (typeof tool !== 'string' || typeof argumentsText !== 'string') {
     return null;
@@ -952,6 +966,7 @@ export class SocialChatService {
           name: event.path,
           status: 'completed',
           detail,
+          diff: traceDiffFor(event.oldText, event.newText),
         });
         this.emitRunEvent(run, 'chat-trace', {
           event: {

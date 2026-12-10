@@ -341,6 +341,8 @@ export interface NoemaMessageTrace {
   name: string;
   status: 'running' | 'completed' | 'failed';
   detail: string | null;
+  /** 文件改动的增删行（已截断）；只有 kind 为 file 时可能有。 */
+  diff?: string | null;
   createdAt: string;
   updatedAt: string;
 }

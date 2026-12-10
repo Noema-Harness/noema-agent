@@ -4633,7 +4633,15 @@ export class SocialChatStore {
    * 记录回复的执行轨迹（工具、文件改动、计划）。`key` 相同的写入会原地更新，
    * 这样"开始/完成"是同一行，界面不必自己去配对。
    */
-  recordMessageTrace({ messageId, key, kind, name, status, detail = null }) {
+  recordMessageTrace({
+    messageId,
+    key,
+    kind,
+    name,
+    status,
+    detail = null,
+    diff = null,
+  }) {
     const normalizedMessageId = requireText(messageId, 'message ID', 200);
     const normalizedKey = requireText(key, 'trace key', 200);
     const normalizedKind = requireText(kind, 'trace kind', 20);
@@ -4649,16 +4657,17 @@ export class SocialChatStore {
     this.db
       .prepare(`
         INSERT INTO social_message_traces
-          (id, message_id, seq, kind, name, status, detail, created_at, updated_at)
+          (id, message_id, seq, kind, name, status, detail, diff, created_at, updated_at)
         VALUES (
           ?, ?,
           COALESCE((SELECT MAX(seq) FROM social_message_traces WHERE message_id = ?), 0) + 1,
-          ?, ?, ?, ?, ?, ?
+          ?, ?, ?, ?, ?, ?, ?
         )
         ON CONFLICT(id) DO UPDATE SET
           name = excluded.name,
           status = excluded.status,
           detail = COALESCE(excluded.detail, social_message_traces.detail),
+          diff = COALESCE(excluded.diff, social_message_traces.diff),
           updated_at = excluded.updated_at
       `)
       .run(
@@ -4669,6 +4678,7 @@ export class SocialChatStore {
         requireText(name, 'trace name', 400),
         normalizedStatus,
         detail === null ? null : String(detail).slice(0, 4_000),
+        diff === null ? null : String(diff).slice(0, 8_000),
         now,
         now,
       );
@@ -4685,7 +4695,7 @@ export class SocialChatStore {
       const chunk = ids.slice(offset, offset + 400);
       const rows = this.db
         .prepare(`
-          SELECT id, message_id AS messageId, seq, kind, name, status, detail,
+          SELECT id, message_id AS messageId, seq, kind, name, status, detail, diff,
                  created_at AS createdAt, updated_at AS updatedAt
           FROM social_message_traces
           WHERE message_id IN (${chunk.map(() => '?').join(', ')})

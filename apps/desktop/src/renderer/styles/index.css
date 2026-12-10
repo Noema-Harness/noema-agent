@@ -7783,3 +7783,17 @@ select:disabled {
 .turn-trace-step.is-kind-plan .turn-trace-mark {
   background: #8f8aa8;
 }
+
+.turn-trace-diff-line {
+  display: block;
+}
+
+.turn-trace-diff-line.is-add {
+  color: #2f6b4f;
+  background: rgba(60, 120, 90, 0.08);
+}
+
+.turn-trace-diff-line.is-remove {
+  color: #8a3f34;
+  background: rgba(160, 70, 60, 0.08);
+}

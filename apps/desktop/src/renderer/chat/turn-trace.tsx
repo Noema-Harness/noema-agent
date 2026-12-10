@@ -7,6 +7,7 @@ export type LiveTraceEvent = {
   stepId?: string | null;
   detail?: string | null;
   output?: string | null;
+  diff?: string | null;
   /** 轨迹类别；缺省按工具处理。 */
   kind?: 'tool' | 'file' | 'plan' | null;
 };
@@ -19,6 +20,7 @@ export function eventsFromTraces(
     name: string;
     status: 'running' | 'completed' | 'failed';
     detail: string | null;
+    diff?: string | null;
   }[],
 ): LiveTraceEvent[] {
   const events: LiveTraceEvent[] = [];
@@ -30,6 +32,7 @@ export function eventsFromTraces(
       status: 'running',
       stepId: trace.id,
       detail: trace.detail,
+      diff: trace.diff ?? null,
       kind: trace.kind,
     });
     events.push({
@@ -48,6 +51,7 @@ type TraceRow = {
   label: string;
   detail: string | null;
   output: string | null;
+  diff: string | null;
   status: 'running' | 'completed' | 'failed';
   kind: 'tool' | 'file' | 'plan';
 };
@@ -80,6 +84,7 @@ function rowsOf(events: LiveTraceEvent[]) {
               : label(event.name),
         detail: event.detail ?? (kind === 'file' ? (event.name ?? null) : null),
         output: event.output ?? null,
+        diff: event.diff ?? null,
         status: 'running',
         kind,
       });
@@ -101,6 +106,7 @@ function rowsOf(events: LiveTraceEvent[]) {
               : label(event.name),
         detail: event.detail ?? (kind === 'file' ? (event.name ?? null) : null),
         output: event.output ?? null,
+        diff: event.diff ?? null,
         status: event.status === 'failed' ? 'failed' : 'completed',
         kind,
       });
@@ -108,6 +114,7 @@ function rowsOf(events: LiveTraceEvent[]) {
     }
     row.status = event.status === 'failed' ? 'failed' : 'completed';
     if (!row.output && event.output) row.output = event.output;
+    if (!row.diff && event.diff) row.diff = event.diff;
   }
   return rows;
 }
@@ -179,9 +186,10 @@ export function TurnTrace({
                 <button
                   type="button"
                   className="turn-trace-row"
-                  aria-expanded={row.output ? isOpen : undefined}
+                  aria-expanded={row.output || row.diff ? isOpen : undefined}
                   onClick={() => {
-                    if (row.output) setExpanded(isOpen ? null : row.id);
+                    if (row.output || row.diff)
+                      setExpanded(isOpen ? null : row.id);
                   }}
                 >
                   <span className="turn-trace-mark" aria-hidden="true" />
@@ -197,7 +205,19 @@ export function TurnTrace({
                         : '完成'}
                   </span>
                 </button>
-                {isOpen && row.output ? (
+                {isOpen && row.diff ? (
+                  <pre className="turn-trace-output turn-trace-diff">
+                    {row.diff.split('\n').map((line, index) => (
+                      <span
+                        className={`turn-trace-diff-line ${line.startsWith('+') ? 'is-add' : line.startsWith('-') ? 'is-remove' : ''}`}
+                        key={`${row.id}-diff-${index}`}
+                      >
+                        {line}
+                        {'\n'}
+                      </span>
+                    ))}
+                  </pre>
+                ) : isOpen && row.output ? (
                   <pre className="turn-trace-output">{row.output}</pre>
                 ) : null}
               </div>

@@ -3617,6 +3617,7 @@ test('a reply keeps its execution traces, upserting one row per key', () => {
       name: 'a.txt',
       status: 'completed',
       detail: 'created',
+      diff: '+ hello',
     });
 
     const snapshot = social.getRoomSnapshot('room-noema');
@@ -3624,6 +3625,7 @@ test('a reply keeps its execution traces, upserting one row per key', () => {
     assert.equal(message.traces.length, 2);
     assert.equal(message.traces[0].status, 'completed');
     assert.equal(message.traces[0].detail, 'npm test');
+    assert.equal(message.traces[1].diff, '+ hello');
     assert.deepEqual(
       message.traces.map((trace) => trace.kind),
       ['tool', 'file'],

@@ -1387,4 +1387,24 @@ export function migrateSocialChatSchema(
       ).run(isoNow());
     })();
   }
+  if (current < 46 && targetVersion >= 46) {
+    db.transaction(() => {
+      // 文件改动的可见内容：留在轨迹里，界面可展开看增删行。同样先探测再 ALTER。
+      const hasDiff = Boolean(
+        (
+          db
+            .prepare(
+              "SELECT COUNT(*) AS count FROM pragma_table_info('social_message_traces') WHERE name = 'diff'",
+            )
+            .get() as { count: number }
+        ).count,
+      );
+      if (!hasDiff) {
+        db.exec('ALTER TABLE social_message_traces ADD COLUMN diff TEXT');
+      }
+      db.prepare(
+        'INSERT INTO social_schema_migrations(version, applied_at) VALUES (46, ?)',
+      ).run(isoNow());
+    })();
+  }
 }
