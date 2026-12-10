@@ -22,6 +22,11 @@ const app = new AgentApp({
     },
   }))
   .onRequest('session/new', () => ({ sessionId: 'fake-session' }))
+  .onRequest('session/resume', () => ({}))
+  .onRequest('session/list', () => ({
+    sessions: [{ sessionId: 'fake-session', cwd: process.cwd() }],
+  }))
+  .onRequest('session/set_config_option', () => ({ configOptions: [] }))
   .onRequest('session/prompt', async ({ params, client }) => {
     await client.notify('session/update', {
       sessionId: params.sessionId,

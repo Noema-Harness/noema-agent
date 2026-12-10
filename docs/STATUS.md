@@ -26,11 +26,12 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 
 **证据**：
 
-- `node --test test/main/host/*.test.mjs` **11/11**：真 ACP 子进程（假 agent）跑通握手与会话、
+- `node --test test/main/host/*.test.mjs` **12/12**：真 ACP 子进程（假 agent）跑通握手与会话、
   文本事件、权限请求（有处理器 → allow；没有 → fail closed）、能力自报优先于方言底牌、
-  回合状态只认 `stopReason`、注册表按能力过滤、三档权限到宿主选项的翻译。
+  回合状态只认 `stopReason`、注册表按能力过滤、三档权限到宿主选项的翻译、
+  设置配置项 / 按 id 恢复会话 / 列宿主会话。
 - `npm run host:smoke`：真 DSH（`dsh --profile acp`）握手成功，拿到 provider 会话
-  `8539e297-…`，协商结果 `mcp` stdio+http、`sessionResume`、`sessionList`；不发 prompt，不花额度。
+  （最近一次 `5f2334ac-…`），协商结果 `mcp` stdio+http、`sessionResume`、`sessionList`；不发 prompt，不花额度。
 - `npm run typecheck`、`npm run source:check` 通过；`npm run check` 见「最后一次全量」。
 
 **未验证**：

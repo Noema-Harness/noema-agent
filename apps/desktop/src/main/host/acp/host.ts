@@ -2,7 +2,7 @@
  * ACP（Agent Client Protocol）宿主：一份实现，所有说 ACP 的应用共用。
  *
  * 方言只提供三件事：怎么启动、注入什么环境、宿主没自报能力时用什么底牌。
- * 协议、握手、会话、权限、取消、关闭都在这里，不落到产品代码。
+ * 协议、握手、会话、权限、取消、关闭、恢复、配置项都在这里，不落到产品代码。
  */
 import { spawn, spawnSync } from 'node:child_process';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
@@ -14,14 +14,17 @@ import {
 } from '@agentclientprotocol/sdk';
 import type {
   AgentCapabilities,
+  ClientNotificationContext,
   ClientRequestContext,
   McpServer,
   RequestPermissionRequest,
   RequestPermissionResponse,
+  SessionNotification,
   SessionUpdate,
   StopReason,
 } from '@agentclientprotocol/sdk';
 
+import { decidePermission } from '../permission-policy.ts';
 import type {
   HostAdapter,
   HostCapabilities,
@@ -29,10 +32,11 @@ import type {
   HostOpenOptions,
   HostPermissionRequest,
   HostSession,
+  HostSessionRecord,
   HostTurn,
   HostTurnStatus,
 } from '../port.ts';
-import { decidePermission } from '../permission-policy.ts';
+import { SessionQueue } from './queue.ts';
 
 export type AcpDialect = Readonly<{
   id: string;
@@ -173,37 +177,39 @@ function permissionRequest(
   };
 }
 
+type Connection = {
+  agent: ReturnType<ClientApp['connect']>['agent'];
+  capabilities: HostCapabilities;
+  mcpServers: McpServer[];
+  queue(sessionId: string): SessionQueue<SessionUpdate>;
+  stderrTail(): string;
+  close(): Promise<void>;
+};
+
 export function createAcpHost(dialect: AcpDialect): HostAdapter {
-  return {
-    id: dialect.id,
-    label: dialect.label,
-    capabilities: dialect.fallbackCapabilities,
+  async function connect(options: HostOpenOptions): Promise<Connection> {
+    const env: Record<string, string | undefined> = {
+      ...process.env,
+      ...dialect.extraEnv?.(process.env),
+      ...options.env,
+    };
+    const child = spawnCommand(dialect.command(env), {
+      cwd: options.workspace,
+      env,
+    });
 
-    async probe() {
-      if (dialect.available) return dialect.available();
-      const [binary] = dialect.command(process.env);
-      return executableExists(binary);
-    },
+    const stderr: string[] = [];
+    child.stderr?.setEncoding('utf8');
+    child.stderr?.on('data', (chunk: string) => {
+      stderr.push(chunk);
+      if (stderr.length > 50) stderr.shift();
+    });
 
-    async open(options: HostOpenOptions): Promise<HostSession> {
-      const env: Record<string, string | undefined> = {
-        ...process.env,
-        ...dialect.extraEnv?.(process.env),
-        ...options.env,
-      };
-      const child = spawnCommand(dialect.command(env), {
-        cwd: options.workspace,
-        env,
-      });
+    /** session/update 按会话分道：一个宿主进程可以同时服务多个会话。 */
+    const lanes = new Map<string, SessionQueue<SessionUpdate>>();
 
-      const stderr: string[] = [];
-      child.stderr?.setEncoding('utf8');
-      child.stderr?.on('data', (chunk: string) => {
-        stderr.push(chunk);
-        if (stderr.length > 50) stderr.shift();
-      });
-
-      const app = new ClientApp({ name: 'noema-acp-client' }).onRequest(
+    const app = new ClientApp({ name: 'noema-acp-client' })
+      .onRequest(
         'session/request_permission',
         async ({
           params,
@@ -217,100 +223,205 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
             ? { outcome: { outcome: 'selected', optionId: decision.optionId } }
             : { outcome: { outcome: 'cancelled' } };
         },
+      )
+      .onNotification(
+        'session/update',
+        ({ params }: ClientNotificationContext<SessionNotification>) => {
+          lanes.get(params.sessionId)?.push(params.update);
+        },
       );
 
-      const stream = ndJsonStream(
-        Writable.toWeb(child.stdin) as unknown as WritableStream<Uint8Array>,
-        Readable.toWeb(child.stdout) as unknown as ReadableStream<Uint8Array>,
-      );
-      const connection = app.connect(stream);
+    const stream = ndJsonStream(
+      Writable.toWeb(child.stdin) as unknown as WritableStream<Uint8Array>,
+      Readable.toWeb(child.stdout) as unknown as ReadableStream<Uint8Array>,
+    );
+    const connection = app.connect(stream);
 
-      const initialized = await connection.agent.request('initialize', {
-        protocolVersion: PROTOCOL_VERSION,
-        clientCapabilities: {},
-        clientInfo: { name: 'Noema', version: '0.7.6' },
-      });
-      const capabilities = negotiateCapabilities(
-        dialect.fallbackCapabilities,
-        initialized.agentCapabilities,
-      );
-      const mcpServers: McpServer[] = capabilities.mcpTransports.length
+    const initialized = await connection.agent.request('initialize', {
+      protocolVersion: PROTOCOL_VERSION,
+      clientCapabilities: {},
+      clientInfo: { name: 'Noema', version: '0.7.6' },
+    });
+    const capabilities = negotiateCapabilities(
+      dialect.fallbackCapabilities,
+      initialized.agentCapabilities,
+    );
+    const exited =
+      child.exitCode !== null || child.signalCode !== null
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => child.once('exit', () => resolve()));
+
+    let closed = false;
+    return {
+      agent: connection.agent,
+      capabilities,
+      mcpServers: capabilities.mcpTransports.length
         ? ((options.mcpServers ?? []) as McpServer[])
-        : [];
-
-      const session = await connection.agent
-        .buildSession({ cwd: options.workspace, mcpServers })
-        .start();
-
-      let closed = false;
-      const exited =
-        child.exitCode !== null || child.signalCode !== null
-          ? Promise.resolve()
-          : new Promise<void>((resolve) => child.once('exit', () => resolve()));
-      const close = async () => {
+        : [],
+      queue(sessionId: string) {
+        let lane = lanes.get(sessionId);
+        if (!lane) {
+          lane = new SessionQueue<SessionUpdate>();
+          lanes.set(sessionId, lane);
+        }
+        return lane;
+      },
+      stderrTail() {
+        return stderr.join('').trim();
+      },
+      async close() {
         if (!closed) {
           closed = true;
-          session.dispose();
-          try {
-            await connection.agent.request('session/close', {
-              sessionId: session.sessionId,
-            });
-          } catch {
-            // 宿主不支持 close，或进程已经走了：下面的清理足够。
-          }
           connection.close();
           if (child.exitCode === null && child.signalCode === null)
             child.kill();
         }
-        // 等子进程真的退出，别让调用方拿着"已关闭"的会话去删它的工作目录。
         await exited;
-      };
+      },
+    };
+  }
 
-      child.on('exit', () => {
-        if (!closed) {
-          closed = true;
-          session.dispose();
+  function sessionHandle(
+    options: HostOpenOptions,
+    link: Connection,
+    providerSessionId: string,
+  ): HostSession {
+    const queue = link.queue(providerSessionId);
+
+    const prompt = async (
+      text: string,
+      onEvent: (event: HostEvent) => void,
+    ): Promise<HostTurn> => {
+      let finished = false;
+      const drain = (async () => {
+        for (let count = 0; count < MAX_TURN_UPDATES; count += 1) {
+          const update = queue.take();
+          if (update) {
+            const event = mapUpdate(update);
+            if (event) onEvent(event);
+            continue;
+          }
+          if (finished) return;
+          await queue.wait();
         }
-      });
+      })();
+      try {
+        const response = await link.agent.request('session/prompt', {
+          sessionId: providerSessionId,
+          prompt: [{ type: 'text', text }],
+        });
+        return turnFrom(response.stopReason);
+      } catch (error) {
+        const detail = link.stderrTail();
+        return {
+          status: 'failed',
+          message: `${error instanceof Error ? error.message : String(error)}${detail ? `\n${detail}` : ''}`,
+        };
+      } finally {
+        finished = true;
+        queue.notify();
+        await drain;
+      }
+    };
 
-      return {
-        id: options.sessionId,
-        capabilities,
-        providerSessionId: session.sessionId,
-        async prompt(text, onEvent, promptOptions) {
-          try {
-            const response = await session.prompt(
-              text,
-              promptOptions?.signal
-                ? { cancellationSignal: promptOptions.signal }
-                : undefined,
-            );
-            for (let count = 0; count < MAX_TURN_UPDATES; count += 1) {
-              const message = await session.nextUpdate();
-              if (message.kind === 'stop') break;
-              const event = mapUpdate(message.update);
-              if (event) onEvent(event);
-            }
-            return turnFrom(response.stopReason);
-          } catch (error) {
-            const detail = stderr.join('').trim();
-            return {
-              status: 'failed',
-              message: `${error instanceof Error ? error.message : String(error)}${detail ? `\n${detail}` : ''}`,
-            };
-          }
-        },
-        async cancel() {
-          try {
-            await connection.agent.notify('session/cancel', {
-              sessionId: session.sessionId,
-            });
-          } catch {
-            // 会话已经结束时取消是 no-op。
-          }
-        },
-        close,
-      };
+    return {
+      id: options.sessionId,
+      capabilities: link.capabilities,
+      providerSessionId,
+      prompt,
+      async setOption(configId, value) {
+        await link.agent.request('session/set_config_option', {
+          sessionId: providerSessionId,
+          configId,
+          value,
+        });
+      },
+      async cancel() {
+        try {
+          await link.agent.notify('session/cancel', {
+            sessionId: providerSessionId,
+          });
+        } catch {
+          // 会话已经结束时取消是 no-op。
+        }
+      },
+      async close() {
+        try {
+          await link.agent.request('session/close', {
+            sessionId: providerSessionId,
+          });
+        } catch {
+          // 宿主不支持 close 或进程已经走了：直接收连接。
+        }
+        await link.close();
+      },
+    };
+  }
+
+  return {
+    id: dialect.id,
+    label: dialect.label,
+    capabilities: dialect.fallbackCapabilities,
+
+    async probe() {
+      if (dialect.available) return dialect.available();
+      const [binary] = dialect.command(process.env);
+      return executableExists(binary);
+    },
+
+    async open(options: HostOpenOptions): Promise<HostSession> {
+      const link = await connect(options);
+      try {
+        const created = await link.agent.request('session/new', {
+          cwd: options.workspace,
+          mcpServers: link.mcpServers,
+        });
+        return sessionHandle(options, link, created.sessionId);
+      } catch (error) {
+        await link.close();
+        throw error;
+      }
+    },
+
+    async resume(
+      options: HostOpenOptions,
+      providerSessionId: string,
+    ): Promise<HostSession> {
+      const link = await connect(options);
+      if (!link.capabilities.sessionResume) {
+        await link.close();
+        throw new Error(`${dialect.label} 不支持恢复会话`);
+      }
+      try {
+        await link.agent.request('session/resume', {
+          sessionId: providerSessionId,
+          cwd: options.workspace,
+          mcpServers: link.mcpServers,
+        });
+        return sessionHandle(options, link, providerSessionId);
+      } catch (error) {
+        await link.close();
+        throw error;
+      }
+    },
+
+    async listSessions(
+      options: HostOpenOptions,
+    ): Promise<readonly HostSessionRecord[]> {
+      const link = await connect(options);
+      try {
+        const listed = await link.agent.request('session/list', {
+          cwd: options.workspace,
+        });
+        return listed.sessions.map((session) => ({
+          id: session.sessionId,
+          cwd: session.cwd,
+          title: session.title ?? null,
+          updatedAt: session.updatedAt ?? null,
+        }));
+      } finally {
+        await link.close();
+      }
     },
   };
 }

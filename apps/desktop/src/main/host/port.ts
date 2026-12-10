@@ -75,8 +75,18 @@ export type HostSession = Readonly<{
     onEvent: (event: HostEvent) => void,
     options?: Readonly<{ signal?: AbortSignal }>,
   ): Promise<HostTurn>;
+  /** 改宿主的配置项（模型、推理强度等）；宿主没这能力时应报错而不是静默。 */
+  setOption(configId: string, value: string | boolean): Promise<void>;
   cancel(): Promise<void>;
   close(): Promise<void>;
+}>;
+
+/** 宿主自己记录的会话，只用于恢复和列清单，不当产品对象。 */
+export type HostSessionRecord = Readonly<{
+  id: string;
+  cwd: string;
+  title: string | null;
+  updatedAt: string | null;
 }>;
 
 export type HostOpenOptions = Readonly<{
@@ -103,6 +113,15 @@ export interface HostAdapter {
   /** 本机能不能跑：可执行文件在不在、版本够不够 */
   probe(): Promise<boolean>;
   open(options: HostOpenOptions): Promise<HostSession>;
+  /** 恢复宿主自己的会话；宿主不支持时应当拒绝，而不是开新的。 */
+  resume?(
+    options: HostOpenOptions,
+    providerSessionId: string,
+  ): Promise<HostSession>;
+  /** 列出宿主自己的会话；只用于诊断与恢复。 */
+  listSessions?(
+    options: HostOpenOptions,
+  ): Promise<readonly HostSessionRecord[]>;
 }
 
 export const NO_CAPABILITIES: HostCapabilities = {

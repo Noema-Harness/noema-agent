@@ -123,3 +123,36 @@ test("turn status only trusts the agent's stop reason", () => {
   assert.equal(turnFrom('cancelled').status, 'interrupted');
   assert.equal(turnFrom('max_turn_requests').status, 'unknown');
 });
+
+test('a session can set host options, resume by id and list what the host kept', async () => {
+  const root = workspace();
+  const host = createAcpHost(fakeDialect());
+  try {
+    const options = { workspace: root, sessionId: 'noema-session-3' };
+    const session = await host.open(options);
+    await session.setOption('model', 'some-model');
+    await session.close();
+
+    const resumed = await host.resume(
+      { ...options, sessionId: 'noema-session-4' },
+      'fake-session',
+    );
+    assert.equal(resumed.providerSessionId, 'fake-session');
+    assert.equal(resumed.id, 'noema-session-4');
+    await resumed.close();
+
+    const listed = await host.listSessions(options);
+    assert.deepEqual(
+      listed.map((record) => record.id),
+      ['fake-session'],
+    );
+    assert.equal(listed[0].cwd, root);
+  } finally {
+    fs.rmSync(root, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 100,
+    });
+  }
+});
