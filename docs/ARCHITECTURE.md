@@ -30,6 +30,22 @@ renderer (React)
 - store 只做持久化、事务和映射；service 只编排用例；adapter 只封装外部进程/API。
 - 外部运行时（DSH、Windows Runner、模型服务）通过适配层进入；产品对象、工单、工作区和证据不随运行时改变。
 
+### 2.1 宿主层：成熟 agent 应用是原子，Noema 只做自己的架构
+
+Noema 不自造 agent 底座（模型循环、工具循环、上下文压缩、沙箱、审批原语）。它们交给成熟 agent 应用；
+Noema 保留差异化与数据主权：个体身份与记忆、房间与成员、项目与工单、证据与回滚、界面。
+
+- `main/host/port.ts`：宿主端口。`HostAdapter`（id/label/capabilities/probe/open）与 `HostSession`
+  （prompt/cancel/close），事件是结构化的（text/thought/tool/plan），能力缺失时明确降级。
+- `main/host/acp/`：ACP（Agent Client Protocol）实现：握手协商能力、新建会话、回合结算、权限请求、取消、关闭。
+  回合状态只认宿主的 `stopReason`（进程退出、spawn 成功都不算完成）；没有权限处理器时 fail closed。
+- `main/host/dialects/`：唯一允许出现宿主名字的地方。一个宿主 = 一个方言文件 + `dialects/index.ts` 一行。
+- `main/host/catalog.ts`：按能力挑宿主（`pickHosts`/`availableHosts`）；产品代码只问能力，不问名字。
+
+约束：`main/host/` 里除 `dialects/` 外出现宿主名字，`npm run source:check` 直接拒绝。换宿主不改产品代码，
+新增宿主只加方言。当前登记 `dsh`（它自带 `dsh-acp` 标准 ACP 服务端，用 `dsh --profile acp` 启动）；
+执行路径尚未切换，仍在 `integrations/`。
+
 ## 3. 组织对象与会话拓扑
 
 产品对象定义见 [PRODUCT](PRODUCT.md)；这里只记录结构关系。
@@ -137,6 +153,7 @@ apps/desktop/src/main/                     层：核心 / 端口 / 宿主（D-20
   platform/                  宿主  workspace identity、host-platform、托盘与生命周期、通知、密钥存储
   ipc/                       宿主  root IPC 参数解析、bridge 通道分发与转发
   integrations/              宿主  执行后端适配器：DSH headless、Codex app-server
+  host/                      宿主  宿主端口、ACP 实现、方言注册（方言是唯一出现宿主名字的地方）
   testing/                   宿主  渲染冒烟与 e2e 辅助
   execution/                 暂例外  SocialWorkService（核心逻辑）与 native 执行器、Windows Runner、git 审查（子进程）同目录，待拆
   runtime/                   核心  work-runtime.ts（执行后端端口）、work/chat runtime 注册表、Agent 档案

@@ -14,24 +14,27 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 ## 今天能用到哪
 
 - Noema 桌面端 0.7.6 可安装、可运行；Windows 安装包未签名；macOS/Linux 未做真机验收。
+- 宿主层已立起：`main/host` 的端口、ACP 实现与 `dsh` 方言；对话式场景已有测试覆盖（会话、事件、
+  权限请求、回合结算、能力协商）。**执行路径尚未切换**，仍走 `integrations/` 的既有适配器。
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
   会话状态机、任务/发现/签收记录、治理台与治理图已移除，开发直接改、`npm run check` 过门即可。
 
-## 最后一次验证（2026-12-10，精简仓库工具）
+## 最后一次验证（2026-12-10，宿主层立起）
 
-**改了什么**：删掉会话状态机（`governance/`、`scripts/state.mjs`、`work-view`、quickstart）、两套开发技能、
-未被引用的脚本与治理图；检查链收敛为 `npm run check`，文档门只保留登记、文档头、版本/基线/日期、脚本引用与提交钩子。
+**改了什么**：新增 `main/host`（端口、ACP 实现、`dsh` 方言、按能力选宿主的注册表），
+`source:check` 增加"宿主名字只能出现在方言里"的门；产品执行路径未动。
 
 **证据**：
 
-- `npm run tools:test`：20/20 通过（`check` 2、`maintenance` 5、`figure` 5、`branches` 2、`workspace` 1、`collaboration` 5）。
-- `npm test`（apps/desktop）：901/901 通过。
-- `npm run check`：`check: milestone OK`（workspace → branches → docs → figure → source → lint → typecheck → tools:test → test）。
-- `npm run figure:build`：架构图按新的 `docs/ARCHITECTURE.md` 摘要重出（html 956734 字节、png 188151 字节），`figure:check` OK。
+- `node --test test/main/host/*.test.mjs` **7/7**：真 ACP 子进程（假 agent）跑通握手与会话、
+  文本事件、权限请求（有处理器 → allow；没有 → fail closed）、能力自报优先于方言底牌、
+  回合状态只认 `stopReason`、注册表按能力过滤。
+- `npm run typecheck`、`npm run source:check` 通过；`npm run check` 见「最后一次全量」。
 
 **未验证**：
 
-- 删掉的产品代码路径没有变化，本次只动仓库工具与文档；桌面端可运行性沿用上一轮证据。
+- 真 DSH 的 `dsh --profile acp` 端到端没跑（需要模型配置与额度）；方言目前只声明启动方式。
+- 执行路径仍走 `integrations/`；切换（让工单和根对话都经宿主端口）是下一步。
 - 界面方向仍待用户定（用户已明确此项要与模型分开讨论）。
 
 ## 最后一次全量

@@ -132,9 +132,9 @@ export function createWindowProbes(context: DesktopProbeContext) {
           return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
         })() : null,
         checking: start?.getAttribute('aria-busy') === 'true',
-        heading: start?.querySelector('h1')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+        heading: start?.querySelector('h1')?.textContent?.replace(/s+/g, ' ').trim() ?? '',
         actionLabels: [...(start?.querySelectorAll('.chat-start-actions button') ?? [])]
-          .map((button) => button.textContent?.replace(/\s+/g, ' ').trim()),
+          .map((button) => button.textContent?.replace(/s+/g, ' ').trim()),
         hasComposer: Boolean(document.querySelector('#social-message-input')),
         legacyFirstMeetingVisible: Boolean(document.querySelector('.first-meeting-entry, .first-meeting-screen')),
         visibleText,

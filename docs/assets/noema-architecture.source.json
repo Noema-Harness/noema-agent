@@ -3,11 +3,11 @@
   "purpose": "Noema 用户向架构图：已实现与计划分层。改 docs/ARCHITECTURE.md 后运行 npm run figure:build 重出图。",
   "source": {
     "doc": "docs/ARCHITECTURE.md",
-    "sha256": "d1455804c995f86bae499e72b30c2eb4d985d80368a787e5bddf398dc2413838",
+    "sha256": "e490eac08d961771f5655980ab90790a9ec155476f024741b6e7a304c732036d",
     "sections": [
       {
         "title": "2. 进程与依赖方向",
-        "sha256": "10a51eb8f0afd8b56fb4fab1a766af9f5474de2be16160cd6dba76138428fb75"
+        "sha256": "795067ff43942dc62a4917323352d992bb02fd031a338018b5fae52b7a7c3f6e"
       },
       {
         "title": "3.1 AgentRuntime 核心",
@@ -19,24 +19,24 @@
       },
       {
         "title": "6. 代码地图",
-        "sha256": "68b28f80034db5916b08f98d2ab20666f32271acb7fe1c05e65a3dfaf147f82e"
+        "sha256": "ca5eda4ab4df589e078f90c8a1919b539ff9f8dc1c77f981a9eef1d859ab2eba"
       }
     ],
-    "candidateSha256": "a013425ea95930cac89d44809777f5735d977a86f8968904314bfaa25a75fc93"
+    "candidateSha256": "df8326c2910e99660a7f8e64bb365c2cc15994c107cae7dbb199e1aa7dedae26"
   },
   "assets": {
     "html": {
       "path": "docs/assets/noema-architecture.html",
-      "sha256": "f26cd54a4e3fc6b54551661dcf95bb299baa56feb6c4ee2abe5e3208fad0e932",
-      "bytes": 956734
+      "sha256": "e910fea1436fd67ed9f31f35e3791c1bce5fceed84cc386214c1f4f5f2066079",
+      "bytes": 956691
     },
     "png": {
       "path": "docs/assets/noema-architecture.png",
-      "sha256": "aa8630ce34e26d658295ba04b74506fd13b235b7483b34a363e054ce8120cdb8",
-      "bytes": 188151
+      "sha256": "46ad49ad269e1c680d470d2a9cf19fbb8f9e2168c8c5bca7819f60f4a548cd7c",
+      "bytes": 187281
     }
   },
-  "updatedAt": "2026-12-10T12:40:08.297Z",
+  "updatedAt": "2026-12-10T13:16:28.639Z",
   "candidate": {
     "schema_version": 1,
     "diagram_type": "architecture",
@@ -138,8 +138,8 @@
       {
         "id": "adapt",
         "type": "backend",
-        "label": "执行后端（可换）",
-        "sublabel": "DSH headless / native · 同一任务契约",
+        "label": "宿主层（可换）",
+        "sublabel": "ACP · 成熟 agent 应用为原子",
         "icon": "backend",
         "pos": [
           814,

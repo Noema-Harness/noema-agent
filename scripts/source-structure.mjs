@@ -34,6 +34,9 @@ function isCoreModule(name) {
   );
 }
 
+/** 宿主名字只能出现在方言里：别的层一旦按名字分支，加第三个宿主就要改一遍所有地方。 */
+const hostNamePattern = /\b(?:dsh|deepseek|codex|claude|cursor|copilot|gemini|opencode|qwen)\b/iu;
+
 function isPlatformDependency(name) {
   return (
     name === "electron" || name.startsWith("electron/") || /^(?:node:)?child_process$/u.test(name)
@@ -128,6 +131,13 @@ export function inspectSourceStructure(sourceRoot) {
     const core = isCoreModule(name);
     if (core && readsProcessPlatform(source))
       errors.push(`Core module branches on process.platform: ${name}`);
+    if (name.startsWith("main/host/") && !name.startsWith("main/host/dialects/")) {
+      const match = hostNamePattern.exec(text);
+      if (match)
+        errors.push(
+          `Host name outside dialects: ${name} mentions "${match[0]}"; add a dialect instead of branching on a host`,
+        );
+    }
     sizes.push({ file: name, lines: text.split("\n").length });
     for (const dependency of imports(source)) {
       if (!dependency.name.startsWith(".")) {
