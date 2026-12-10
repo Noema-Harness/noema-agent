@@ -1964,6 +1964,39 @@ export class SocialChatService {
     return this.agents.setAgentArchived(agentId, archived);
   }
 
+  // ── Agent 市场 ──────────────────────────────────────────────────────
+  listMarketplaceListings(options = {}) {
+    return this.store.listMarketplaceListings(options);
+  }
+
+  listMarketplaceReviewQueue(options = {}) {
+    return this.store.listReviewQueue(options);
+  }
+
+  getMarketplaceListing(listingId) {
+    return this.store.getMarketplaceListing(listingId);
+  }
+
+  forkMarketplaceListing(listingId, options = {}) {
+    const snapshot = this.store.forkMarketplaceListing(listingId, options);
+    this.emit({ type: 'social-state-changed' });
+    return snapshot;
+  }
+
+  publishMemberToMarket(agentId, options = {}) {
+    return this.store.publishMemberToMarket(agentId, options);
+  }
+
+  reviewMarketplaceListing(listingId, decision) {
+    const result = this.store.reviewMarketplaceListing(listingId, decision);
+    this.emit({ type: 'social-state-changed' });
+    return result;
+  }
+
+  revokeMarketplaceListing(listingId) {
+    return this.store.revokeMarketplaceListing(listingId);
+  }
+
   listAgentAssets(agentId, options = {}) {
     return this.store.listAgentAssets(agentId, options);
   }

@@ -18,6 +18,7 @@ import { AgentEditorDialog, ProjectEditorDialog } from './dialogs/team-dialogs';
 import { MemberAssetsDialog } from './dialogs/member-assets-dialog';
 import { PartnerSettingsDialog } from '../settings/partner-settings-dialog';
 import { ProjectDetailView } from '../projects/project-detail-view';
+import { MarketView } from './market-view';
 
 function messageTime(value: string) {
   return new Date(value).toLocaleTimeString('zh-CN', {
@@ -390,7 +391,7 @@ export function CoreChatApp() {
     null,
   );
   const [section, setSection] = useState<
-    'chat' | 'teams' | 'projects' | 'members'
+    'chat' | 'teams' | 'projects' | 'members' | 'market'
   >('chat');
   const [deliveryEvents, setDeliveryEvents] =
     useState<DeliveryEvent[]>(readDeliveryEvents);
@@ -1038,7 +1039,9 @@ export function CoreChatApp() {
         ? '项目'
         : section === 'members'
           ? '成员'
-          : currentRoom?.title || 'Noema';
+          : section === 'market'
+            ? 'Agent 市场'
+            : currentRoom?.title || 'Noema';
   const subtitle =
     section === 'chat'
       ? isExecutorDirect
@@ -1094,6 +1097,19 @@ export function CoreChatApp() {
             <Icon name="project" />
             <span>项目</span>
             <small>{projects.length}</small>
+          </button>
+          <button
+            className="core-nav-item"
+            data-active={section === 'market'}
+            type="button"
+            aria-current={section === 'market' ? 'page' : undefined}
+            onClick={() => {
+              setReturnProjectId(null);
+              setSection('market');
+            }}
+          >
+            <Icon name="search" />
+            <span>市场</span>
           </button>
           <button
             className="core-nav-item"
@@ -1448,7 +1464,9 @@ export function CoreChatApp() {
                     ? '长期协作的人与他们的团队群。'
                     : section === 'projects'
                       ? '有目标、计划和交付物的项目。'
-                      : '可以随时直接对话的联系人。'}
+                      : section === 'market'
+                        ? '官方岗位预设与用户分享的成员；招入后成为你的成员。'
+                        : '可以随时直接对话的联系人。'}
                 </p>
               </div>
               <NoemaButton
@@ -1620,6 +1638,13 @@ export function CoreChatApp() {
                     </NoemaButton>
                   </div>
                 )
+              ) : null}
+              {section === 'market' ? (
+                <MarketView
+                  members={visibleMembers.filter(
+                    (member) => member.kind === 'specialist',
+                  )}
+                />
               ) : null}
               {section === 'members' ? (
                 listedMembers.length ? (

@@ -572,6 +572,97 @@ export class SocialChatStore {
   // 条目是"可 fork 的角色预设"：复制定位、系统提示词与技能，不复制记忆、
   // 会话、文件或凭据。发布要人工审核，审核通过才出现在市场里。
 
+  // ── 共享 MCP 安装 ──────────────────────────────────────────────────
+  // 服务器是共享安装：装一次，所有 agent 可见；工具授权仍按 agent 单独给。
+  listMcpServers({ enabledOnly = false } = {}) {
+    return this.db
+      .prepare(
+        `SELECT id, name, transport, command, args_json AS argsJson,
+                url, headers_json AS headersJson, enabled,
+                installed_at AS installedAt, updated_at AS updatedAt
+         FROM social_mcp_servers
+         ${enabledOnly ? 'WHERE enabled = 1' : ''}
+         ORDER BY name`,
+      )
+      .all()
+      .map((row) => ({
+        id: row.id,
+        name: row.name,
+        transport: row.transport,
+        command: row.command,
+        args: JSON.parse(row.argsJson ?? '[]'),
+        url: row.url,
+        headers: JSON.parse(row.headersJson ?? '{}'),
+        enabled: row.enabled === 1,
+        installedAt: row.installedAt,
+        updatedAt: row.updatedAt,
+      }));
+  }
+
+  upsertMcpServer({
+    name,
+    transport = 'http',
+    command = null,
+    args = [],
+    url = null,
+    headers = {},
+    enabled = true,
+  }) {
+    const normalizedName = requireText(name, 'MCP 名称', 80);
+    if (!['stdio', 'http'].includes(transport)) {
+      throw new TypeError('MCP 传输方式必须是 stdio 或 http。');
+    }
+    if (transport === 'http' && !/^https?:\/\//u.test(String(url ?? ''))) {
+      throw new TypeError('http MCP 需要合法的地址。');
+    }
+    if (transport === 'stdio' && !String(command ?? '').trim()) {
+      throw new TypeError('stdio MCP 需要启动命令。');
+    }
+    const existing = this.db
+      .prepare('SELECT id FROM social_mcp_servers WHERE name = ?')
+      .get(normalizedName);
+    const now = isoNow();
+    const id = existing?.id ?? `mcp-${randomUUID()}`;
+    this.db
+      .prepare(
+        `INSERT INTO social_mcp_servers
+           (id, name, transport, command, args_json, url, headers_json, enabled, installed_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           transport = excluded.transport, command = excluded.command,
+           args_json = excluded.args_json, url = excluded.url,
+           headers_json = excluded.headers_json, enabled = excluded.enabled,
+           updated_at = excluded.updated_at`,
+      )
+      .run(
+        id,
+        normalizedName,
+        transport,
+        command,
+        JSON.stringify(Array.isArray(args) ? args : []),
+        url,
+        JSON.stringify(headers && typeof headers === 'object' ? headers : {}),
+        enabled ? 1 : 0,
+        now,
+        now,
+      );
+    return this.listMcpServers().find((server) => server.id === id);
+  }
+
+  setMcpServerEnabled(serverId, enabled) {
+    const id = requireText(serverId, 'MCP ID', 120);
+    this.db
+      .prepare(
+        'UPDATE social_mcp_servers SET enabled = ?, updated_at = ? WHERE id = ?',
+      )
+      .run(enabled ? 1 : 0, isoNow(), id);
+  }
+
+  deleteMcpServer(serverId) {
+    const id = requireText(serverId, 'MCP ID', 120);
+    this.db.prepare('DELETE FROM social_mcp_servers WHERE id = ?').run(id);
+  }
+
   listMarketplaceListings({
     status = 'approved',
     kind = null,

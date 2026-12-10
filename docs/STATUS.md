@@ -4,11 +4,11 @@ Authority: 今天能用到哪、验过什么、还差什么的唯一出处。产
 Update when: 一次交付或一次验证改变了可观察能力、证据或未验证项。
 Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、命令与失败修法（OPERATIONS）、协作与维护规则（AGENTS、CONTRIBUTING）。
 
-最后更新：2026-12-10
+最后更新：2026-12-11
 
 ## 版本与基线
 
-- 源码版本：`0.7.6`；当前源码基线：`1ae32b6`。
+- 源码版本：`0.7.6`；当前源码基线：`293831e`。
 - 便携构建在 `apps/desktop/out/Noema-win32-x64/Noema.exe`；安装包由 `npm run make:desktop` 产出（构建陷阱与回退见 [OPERATIONS](OPERATIONS.md)）。
 
 ## 今天能用到哪
@@ -19,8 +19,50 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
   旧的 headless 适配器已删除；native 执行器仍是回退路径。
 - 会话与宿主绑定：会话记录同时存 `hostId`；换宿主时不会误 resume，而是按现有对话生成有界交接说明、
   新建会话、记一条 `host.switched`。宿主内部的压缩摘要、子会话与运行中回合不迁移。
+- Agent 市场已可用：官方精选 8 个现实岗位条目，用户可把成员发布为分享条目；招入前必须人工审核
+  （通过/拒绝/撤销），招入后记录来源条目与版本，技能与工具建议随条目带入。侧栏「市场」可打开。
+- 工具层只有一份注册表：每个工具声明暴露面（`host-mcp`/`native`/`work`）与副作用
+  （`none`/`read`/`write`/`spawn`）；按 Agent 的工具授权用显式撤销行（迁移 49），未配置即默认全开。
+- 宿主可替换：宿主注册表按 id 管理，工单每次开单/续做经当前宿主取执行器；换宿主时主聊按现有对话
+  生成有界交接（含"已经发生的变化"）并新建会话，旧宿主会话不迁移。
+- MCP 服务器按账号共享安装（stdio 或 http），启用的条目注入每次宿主会话；工具授权仍按 Agent 单独给。
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
   会话状态机、任务/发现/签收记录、治理台与治理图已移除，开发直接改、`npm run check` 过门即可。
+
+## 最后一次验证（2026-12-11，Agent 市场、统一工具层与宿主切换）
+
+**改了什么**：
+
+- 迁移 50 删除岗位库（`job_templates`、`social_agents.job_template_id/version`），新建
+  `social_marketplace_listings`（官方/用户、待审/通过/拒绝/撤销、随附技能与工具建议）与
+  `social_mcp_servers`（stdio/http、启用开关）；`social_agents` 增加 `origin_listing_id/origin_version`。
+- `social-chat-store`：市场列表/详情/发布/审核/撤销/招入；MCP 服务器增删改查；招入时写入来源、技能资产与工具授权。
+- 服务与 IPC：`socialMarketplaceList/Queue/Fork/Publish/Review/Revoke` 六个通道；桥与契约同步；
+  市场状态变化发 `social-state-changed`。
+- 渲染：`renderer/chat/market-view.tsx` + 侧栏「市场」；官方精选、用户分享、待审核、发布成员四段。
+- 工具注册表（`runtime/noema-tool-registry.ts`）：工具声明 `exposure` 与 `sideEffect`，`listForAgent`
+  按授权过滤；迁移 49 存显式撤销行。
+- 宿主注册表（`host/host-registry.ts`）+ 工单经 `adapterProvider` 取当前宿主；交接说明保留最早目标、
+  加"已经发生的变化"；`host.switched` 区分有无工具。
+- 共享 MCP 注入：`dsh-chat-runtime` 的服务器描述支持 stdio/http，Noema 自己的工具服务器与账号级
+  MCP 一起递给宿主；`main.ts` 每次构造 runtime 时读启用的服务器。
+
+**证据**：
+
+- `node --test test/main/chat/social-chat-store.test.mjs` **56/56**：含市场发布→审核→招入、撤销后不可招入、
+  MCP 服务器增删改查与非法地址拒绝、轨迹 upsert。
+- `node --test test/main/runtime/dsh-chat-runtime.test.mjs` **13/13**；`host-handoff.test.mjs` **6/6**；
+  `host-registry.test.mjs` **3/3**；`host/work.test.mjs` 9/9；`test/main/work/social-work-service.test.mjs` **44/44**。
+- `npm run ui:capture -- --surfaces market`：真实 Electron 渲染出市场页（1240×860，8 张官方卡片，招入按钮），
+  截图在 `apps/desktop/.work/ui-market/market.png`，已目视确认布局与文案。
+- `npm run typecheck` 通过；`npm run check` 见「最后一次全量」。
+
+**未验证 / 已知缺口**：
+
+- 市场页的点击路径（招入、审核）由 store/服务/桥测试覆盖，未在真机 GUI 里逐键点过。
+- 审核目前是本地单账号的维护者动作，没有多用户权限模型；条目详情页、技能分享前的脱敏预览未做。
+- 共享 MCP 注入已接进 runtime，但未用真宿主跑过带 MCP 的回合（假模型 e2e 不带 MCP）。
+- 官方条目是播种的 8 条，条目编辑与版本号递增的界面未做。
 
 ## 最后一次验证（2026-12-10，主聊改走宿主端口）
 

@@ -1,3 +1,21 @@
+/** 市场条目：可 fork 的角色预设；不含记忆、会话与凭据。 */
+export interface NoemaMarketplaceListing {
+  id: string;
+  kind: 'official' | 'user';
+  name: string;
+  headline: string;
+  description: string;
+  skills: Array<{ path: string; content: string }>;
+  suggested: { tools: string[]; capabilities: string[] };
+  mcpRequirements: string[];
+  version: number;
+  status: 'draft' | 'pending' | 'approved' | 'rejected' | 'revoked';
+  ownerAgentId: string | null;
+  reviewNote: string | null;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt: string | null;
+}
 export interface NoemaModel {
   name: string;
   label: string;
@@ -1342,6 +1360,25 @@ export interface NoemaBridge {
     errorCode: string | null;
   }>;
   getSocialState(): Promise<NoemaSocialState>;
+  listMarketplaceListings(options?: {
+    status?: string;
+    kind?: string | null;
+    limit?: number;
+  }): Promise<NoemaMarketplaceListing[]>;
+  listMarketplaceReviewQueue(): Promise<NoemaMarketplaceListing[]>;
+  forkMarketplaceListing(
+    listingId: string,
+    options?: { name?: string | null },
+  ): Promise<NoemaSocialRoomState>;
+  publishMemberToMarket(
+    agentId: string,
+    options?: { name?: string | null },
+  ): Promise<NoemaMarketplaceListing>;
+  reviewMarketplaceListing(
+    listingId: string,
+    decision: { decision: 'approve' | 'reject'; note?: string | null },
+  ): Promise<NoemaMarketplaceListing>;
+  revokeMarketplaceListing(listingId: string): Promise<NoemaMarketplaceListing>;
   /** 回答一条等待中的执行审批；optionId 为 null 表示拒绝。 */
   respondChatApproval(
     approvalId: string,

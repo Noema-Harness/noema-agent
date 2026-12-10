@@ -109,6 +109,7 @@ const SIDEBAR = [
   { id: 'team', label: '团队', text: '团队' },
   { id: 'projects', label: '项目', text: '项目' },
   { id: 'members', label: '成员', text: '成员' },
+  { id: 'market', label: '市场', text: '市场' },
 ] as const;
 
 /** 界面清单：加一个界面只在这里加一条，截图脚本不用改。 */

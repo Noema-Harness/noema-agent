@@ -60,6 +60,12 @@ const CHANNELS = Object.freeze({
     'noema:social-set-continuation-thread-closed',
   socialDeleteContinuationThread: 'noema:social-delete-continuation-thread',
   socialCreateAgent: 'noema:social-create-agent',
+  socialMarketplaceList: 'noema:social-marketplace-list',
+  socialMarketplaceQueue: 'noema:social-marketplace-queue',
+  socialMarketplaceFork: 'noema:social-marketplace-fork',
+  socialMarketplacePublish: 'noema:social-marketplace-publish',
+  socialMarketplaceReview: 'noema:social-marketplace-review',
+  socialMarketplaceRevoke: 'noema:social-marketplace-revoke',
   socialUpdateAgentProfile: 'noema:social-update-agent-profile',
   socialAgentProjectWork: 'noema:social-agent-project-work',
   socialAgentArchive: 'noema:social-agent-archive',
@@ -577,6 +583,24 @@ export function registerRootIpc({
     );
     register(CHANNELS.socialAgentArchive, (agentId, archived) =>
       socialChatService.setAgentArchived(agentId, archived),
+    );
+    register(CHANNELS.socialMarketplaceList, (options) =>
+      socialChatService.listMarketplaceListings(options ?? {}),
+    );
+    register(CHANNELS.socialMarketplaceQueue, () =>
+      socialChatService.listMarketplaceReviewQueue(),
+    );
+    register(CHANNELS.socialMarketplaceFork, (listingId, options) =>
+      socialChatService.forkMarketplaceListing(listingId, options ?? {}),
+    );
+    register(CHANNELS.socialMarketplacePublish, (agentId, options) =>
+      socialChatService.publishMemberToMarket(agentId, options ?? {}),
+    );
+    register(CHANNELS.socialMarketplaceReview, (listingId, decision) =>
+      socialChatService.reviewMarketplaceListing(listingId, decision ?? {}),
+    );
+    register(CHANNELS.socialMarketplaceRevoke, (listingId) =>
+      socialChatService.revokeMarketplaceListing(listingId),
     );
     register(CHANNELS.socialAgentAssets, (agentId) =>
       socialChatService.listAgentAssets(agentId, { includeDeleted: true }),

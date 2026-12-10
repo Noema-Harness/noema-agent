@@ -3,7 +3,7 @@
   "purpose": "Noema 用户向架构图：已实现与计划分层。改 docs/ARCHITECTURE.md 后运行 npm run figure:build 重出图。",
   "source": {
     "doc": "docs/ARCHITECTURE.md",
-    "sha256": "ae585ffc916b74a13bbff8f0ccc3c7ca118b126fe5a0d20e98980ee9745bf10f",
+    "sha256": "fa119320b57cafceca5339b874d61809b6ac37f3dc20f7659ec876093e7e22be",
     "sections": [
       {
         "title": "2. 进程与依赖方向",
@@ -11,7 +11,7 @@
       },
       {
         "title": "3.1 AgentRuntime 核心",
-        "sha256": "78cbd9a71b54b88c1fec692ac96dc30664ce9a1e675ade24d325faa38f19a730"
+        "sha256": "b81f7dab797ff82be56e9a310047a182092bf166063322c3da2ac0b8a8bcad1f"
       },
       {
         "title": "5. 一次执行的路径",
@@ -22,7 +22,11 @@
         "sha256": "f02043f4acbd270591cc496f03ebd13bfe4bf5528594ea19c1f90556ca8fc56a"
       }
     ],
-    "candidateSha256": "df8326c2910e99660a7f8e64bb365c2cc15994c107cae7dbb199e1aa7dedae26"
+    "candidateSha256": "df8326c2910e99660a7f8e64bb365c2cc15994c107cae7dbb199e1aa7dedae26",
+    "rationale": {
+      "text": "3.1 只把岗位库/模板的说法改成市场条目与来源版本，层与依赖未变，图不需要改",
+      "sectionsDigest": "5148a4d821c603b3e001d538760f569b0b76226a3bcc5f30ef4299607b25de73"
+    }
   },
   "assets": {
     "html": {
@@ -36,7 +40,7 @@
       "bytes": 186872
     }
   },
-  "updatedAt": "2026-12-10T21:21:38.075Z",
+  "updatedAt": "2026-12-10T22:09:36.254Z",
   "candidate": {
     "schema_version": 1,
     "diagram_type": "architecture",

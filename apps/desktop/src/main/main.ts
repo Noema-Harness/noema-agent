@@ -863,6 +863,31 @@ async function startNoema() {
         await chatToolSession.start();
         const dshChatRuntime = new DshChatRuntime({
           host: firstHost({ userDataPath: app.getPath('userData') }),
+          mcpServers: socialChatStore
+            .listMcpServers({ enabledOnly: true })
+            .map(
+              (server: {
+                name: string;
+                transport: 'http' | 'stdio';
+                command: string | null;
+                args: string[];
+                url: string | null;
+                headers: Record<string, string>;
+              }) =>
+                server.transport === 'stdio'
+                  ? {
+                      serverName: `mcp-${server.name}`,
+                      transport: 'stdio' as const,
+                      command: server.command ?? '',
+                      args: server.args,
+                    }
+                  : {
+                      serverName: `mcp-${server.name}`,
+                      transport: 'http' as const,
+                      url: server.url ?? '',
+                      headers: server.headers,
+                    },
+            ),
           workspacePath: chatWorkspacePath,
           sessionId: rootStore?.getAgentChatSession('noema') ?? null,
           hostId: rootStore?.getAgentChatHost('noema') ?? null,

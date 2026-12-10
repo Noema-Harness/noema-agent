@@ -10,6 +10,7 @@ import type {
   NoemaSocialSearchResult,
   NoemaSocialRoomState,
   NoemaSocialState,
+  NoemaMarketplaceListing,
   NoemaSocialAgentAsset,
   NoemaSocialAgentAssetSummary,
   NoemaSocialAgentAssetRevision,
@@ -85,6 +86,33 @@ export function createBridge(
       errorCode: string | null;
     }> => call('noema:legacy-history-export-save', previewId),
     getSocialState: (): Promise<NoemaSocialState> => call('noema:social-state'),
+    listMarketplaceListings: (options?: {
+      status?: string;
+      kind?: string | null;
+      limit?: number;
+    }): Promise<NoemaMarketplaceListing[]> =>
+      call('noema:social-marketplace-list', options ?? {}),
+    listMarketplaceReviewQueue: (): Promise<NoemaMarketplaceListing[]> =>
+      call('noema:social-marketplace-queue'),
+    forkMarketplaceListing: (
+      listingId: string,
+      options?: { name?: string | null },
+    ): Promise<NoemaSocialRoomState> =>
+      call('noema:social-marketplace-fork', listingId, options ?? {}),
+    publishMemberToMarket: (
+      agentId: string,
+      options?: { name?: string | null },
+    ): Promise<NoemaMarketplaceListing> =>
+      call('noema:social-marketplace-publish', agentId, options ?? {}),
+    reviewMarketplaceListing: (
+      listingId: string,
+      decision: { decision: 'approve' | 'reject'; note?: string | null },
+    ): Promise<NoemaMarketplaceListing> =>
+      call('noema:social-marketplace-review', listingId, decision),
+    revokeMarketplaceListing: (
+      listingId: string,
+    ): Promise<NoemaMarketplaceListing> =>
+      call('noema:social-marketplace-revoke', listingId),
     getExecutionPermissions: (): Promise<NoemaExecutionPermissions> =>
       call('noema:execution-permissions'),
     respondChatApproval: (

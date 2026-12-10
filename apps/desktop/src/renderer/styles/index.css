@@ -5448,7 +5448,9 @@ select:disabled {
 .core-shell[data-section='projects'] .core-thread,
 .core-shell[data-section='projects'] .core-composer,
 .core-shell[data-section='members'] .core-thread,
-.core-shell[data-section='members'] .core-composer {
+.core-shell[data-section='members'] .core-composer,
+.core-shell[data-section='market'] .core-thread,
+.core-shell[data-section='market'] .core-composer {
   display: none;
 }
 .core-page {
@@ -7849,4 +7851,41 @@ select:disabled {
 .chat-approval-actions button.is-deny:hover {
   border-color: #b98a80;
   color: #8a3f34;
+}
+
+/* ── Agent 市场 ───────────────────────────────────────────────────── */
+.core-market-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 32px 48px;
+  overflow-y: auto;
+}
+.core-market-view h2 {
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+.core-market-view .core-card-grid {
+  margin-top: 4px;
+}
+.core-market-view .core-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.core-market-view .core-muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.core-market-view .core-error {
+  margin: 0;
+  color: #b3261e;
+  font-size: 13px;
+}
+.core-market-view .core-inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }

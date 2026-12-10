@@ -13,8 +13,12 @@ const DEFAULT_TIMEOUT_MS = 30 * 60 * 1000;
 
 type McpServerDescriptor = {
   serverName: string;
-  url: string;
+  transport?: 'http' | 'stdio';
+  url?: string | null;
   headers?: Record<string, string>;
+  command?: string;
+  args?: string[];
+  env?: Record<string, string>;
 };
 // NoemaToolSession publishes its descriptor only after start() resolved the URL.
 type ToolSessionDescriptor = Omit<McpServerDescriptor, 'url'> & {
@@ -63,7 +67,16 @@ function renderChatTask(messages: ChatMessage[] | undefined) {
 }
 
 /** Noema 的会话描述符 → 宿主认得的 MCP 声明（HTTP 形态）。 */
-export function toHostMcpServer(descriptor: McpServerDescriptor) {
+export function toHostMcpServer(descriptor: McpServerDescriptor): unknown {
+  if (descriptor.transport === 'stdio') {
+    return {
+      type: 'stdio' as const,
+      name: descriptor.serverName,
+      command: descriptor.command ?? '',
+      args: descriptor.args ?? [],
+      ...(descriptor.env ? { env: descriptor.env } : {}),
+    };
+  }
   return {
     type: 'http' as const,
     name: descriptor.serverName,
@@ -295,9 +308,12 @@ export class DshChatRuntime {
     }
 
     const descriptor = this.toolSession?.descriptor;
-    const servers = descriptor?.url
-      ? [toHostMcpServer({ ...descriptor, url: descriptor.url })]
-      : this.mcpServers.map(toHostMcpServer);
+    const servers = [
+      ...(descriptor?.url
+        ? [toHostMcpServer({ ...descriptor, url: descriptor.url })]
+        : []),
+      ...this.mcpServers.map(toHostMcpServer),
+    ];
     const options = {
       workspace: this.workspacePath,
       sessionId: `noema-chat-${this.sessionId ?? 'new'}`,

@@ -3726,3 +3726,34 @@ test('per-agent tool grants are recorded without changing the default', () => {
     db.close();
   }
 });
+
+test('shared MCP servers are installed once and can be disabled', () => {
+  const { db, social } = makeStores();
+  try {
+    assert.deepEqual(social.listMcpServers(), []);
+    const server = social.upsertMcpServer({
+      name: 'files',
+      transport: 'stdio',
+      command: 'npx',
+      args: ['-y', '@modelcontextprotocol/server-filesystem', 'C:/work'],
+    });
+    assert.equal(server.name, 'files');
+    assert.equal(server.enabled, true);
+    assert.equal(social.listMcpServers({ enabledOnly: true }).length, 1);
+    social.setMcpServerEnabled(server.id, false);
+    assert.equal(social.listMcpServers({ enabledOnly: true }).length, 0);
+    assert.throws(
+      () =>
+        social.upsertMcpServer({
+          name: 'bad',
+          transport: 'http',
+          url: 'ftp://x',
+        }),
+      /合法的地址/u,
+    );
+    social.deleteMcpServer(server.id);
+    assert.deepEqual(social.listMcpServers(), []);
+  } finally {
+    db.close();
+  }
+});
