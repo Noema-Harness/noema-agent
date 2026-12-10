@@ -12,6 +12,7 @@ test('a fake host turn records traces and its permission request is answered fro
   const store = createSocialTestStore(db);
   const events = [];
   const decisions = [];
+  const usageRecords = [];
   const fakeRuntime = {
     kind: 'fake-host',
     async *streamChat(options) {
@@ -38,6 +39,12 @@ test('a fake host turn records traces and its permission request is answered fro
         ],
       });
       decisions.push(decision);
+      options.onUsage?.({
+        inputTokens: 10,
+        outputTokens: 5,
+        totalTokens: 15,
+        thoughtTokens: 2,
+      });
       yield '已跑完。';
     },
   };
@@ -51,6 +58,7 @@ test('a fake host turn records traces and its permission request is answered fro
       selectedModel: 'test-model',
       providerConfigured: true,
     }),
+    recordModelUsage: (record) => usageRecords.push(record),
     chatRuntimes: {
       preferredKind: 'fake-host',
       get: () => fakeRuntime,
@@ -99,6 +107,12 @@ test('a fake host turn records traces and its permission request is answered fro
       events.some((event) => event.type === 'chat-approval-resolved'),
       '回答后应推一条已解决事件',
     );
+    assert.equal(usageRecords.length, 1);
+    assert.equal(usageRecords[0].inputTokens, 10);
+    assert.equal(usageRecords[0].outputTokens, 5);
+    assert.equal(usageRecords[0].reasoningTokens, 2);
+    assert.equal(usageRecords[0].interactionId, message.id);
+    assert.equal(usageRecords[0].usageReceived, true);
   } finally {
     await service.shutdown();
     db.close();

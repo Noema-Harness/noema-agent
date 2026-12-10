@@ -36,6 +36,18 @@ export type HostTurn = Readonly<{
   /** 宿主自己的停止原因，原样保留，便于诊断 */
   stopReason?: string;
   message?: string;
+  /** 宿主报告了用量才有；缺席就是不报告，不编数字 */
+  usage?: HostUsage | null;
+}>;
+
+/** 宿主自报的本回合 token 用量（ACP 的 usage 是实验字段，可能缺席）。 */
+export type HostUsage = Readonly<{
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  thoughtTokens?: number | null;
+  cachedReadTokens?: number | null;
+  cachedWriteTokens?: number | null;
 }>;
 
 /** 回合进行中的结构化事件；产品层只消费这些，不读宿主日志。 */

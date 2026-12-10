@@ -71,7 +71,10 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 
 **未验证 / 已知缺口**：
 
-- 后台任务不再记 token usage：ACP 回合不回报 usage，端口暂无 usage 事件（行会缺，不会编数字）。
+- token usage：宿主在 `session/prompt` 响应里报告 usage 时（ACP 实验字段），端口带出
+  `HostTurn.usage`，主聊把它记进 `model_usage_records`（`providerHost` 记宿主 id 或 `host`，
+  缓存/思考字段各自映射）。宿主不报告就没有行，不补数字。后台任务（work 适配器）仍不记：
+  一次 run 可能跨多回合，尚未按回合拆。
 - `tool-result` 的 `effectStatus` 只在收到 diff 时是 `applied`，否则 `unknown`（不再按参数猜）。
 - 真宿主下的完整模型回合并未在工单路径实跑（会花额度）；假模型 e2e 已覆盖执行与沙箱。
 - `execution/` 已拆空：Windows Runner 归 `platform/windows-runner/`，命令镜像/文件服务/git 审查归

@@ -227,6 +227,7 @@ export class DshChatRuntime {
     signal,
     onEvent = null,
     onPermission = null,
+    onUsage = null,
   }: {
     messages?: ChatMessage[];
     model?: string | null;
@@ -237,6 +238,7 @@ export class DshChatRuntime {
           request: import('../host/port.ts').HostPermissionRequest,
         ) => Promise<import('../host/port.ts').HostPermissionDecision>)
       | null;
+    onUsage?: ((usage: import('../host/port.ts').HostUsage) => void) | null;
   } = {}) {
     if (!model) {
       throw new HostRuntimeError(
@@ -359,6 +361,7 @@ export class DshChatRuntime {
       }
       const settled = await turn;
       this.onTurn?.(settled);
+      if (settled.usage) onUsage?.(settled.usage);
       if (settled.status !== 'accepted') {
         throw new HostRuntimeError(
           'dsh_chat_failed',

@@ -403,14 +403,14 @@ function compactProjectPlanWriteReceipt(plan, operation, input) {
 
 /**
  * Sends room-scoped turns to a replaceable chat provider.
- * @param {{store:import('./social-chat-store.mjs').SocialChatStore,provider:import('../providers/openai-compatible-client.mjs').OpenAICompatibleClient,secretStore:{isConfigured:()=>boolean},getSelectedModel:()=>string|null,getRootState:()=>Promise<SocialProviderState>,projectStore?:import('../projects/social-project-store.mjs').SocialProjectStore|null,getProjectSessionContext?:(roomId:string,agentId:string)=>{projectId:string,title:string,brief:string,sourceMessageId:string|null,status:string,agentId:string,roomId:string,groupRoomId:string}|null,getProjectWorkReadiness?:()=>{available:boolean,reasonCode:string|null,reason:string|null},isWebSearchConfigured?:()=>boolean,searchPublicSources?:(query:string,signal:AbortSignal,maxSources?:number,options?:{onUsage?:(usage:{requestStatus:string,usageUnits?:number,usageUnit:string,providerRequestId?:string})=>void})=>Promise<object>,recordExternalUsage?:(record:Record<string,unknown>)=>void,recordDiagnosticEvent?:(event:Record<string,unknown>)=>boolean|void,fetchProjectSource?:(url:string,options:object)=>Promise<object>,startTicket?:(input:{prompt:string,workspacePath?:string|null,sessionId?:string|null})=>Promise<{accepted:boolean,taskId?:string,reason?:string}>,startProjectWork?:(input:{roomId:string,agentId:string,dispatchFromNoema:boolean,prompt:string,sourceMessageId:string},signal:AbortSignal)=>Promise<{accepted:boolean,taskId?:string,reason?:string}>,ensureAgentWorkspace?:(input:{agentId:string,name:string})=>void,chooseProjectWorkspace?:(input:{source:string,title:string})=>Promise<{workspacePath:string,identity:object}|null>,chatRuntime?:{streamChat:(options:object)=>AsyncIterable<string>}|null,chatRuntimes?:{get:(kind:string)=>{kind:string,streamChat:(options:object)=>AsyncIterable<string>},forMainChat:(input:{agentId:string,roomId:string,preferred?:string})=>{kind:string,streamChat:(options:object)=>AsyncIterable<string>},preferredKind:string}|null,agentRuntimes?:{noema:{appendEvent:(event:{type:string,payload:object})=>Promise<unknown>}}|null,emit?:(event:object)=>void}} options
+ * @param {{store:import('./social-chat-store.mjs').SocialChatStore,provider:import('../providers/openai-compatible-client.mjs').OpenAICompatibleClient,secretStore:{isConfigured:()=>boolean},getSelectedModel:()=>string|null,getRootState:()=>Promise<SocialProviderState>,projectStore?:import('../projects/social-project-store.mjs').SocialProjectStore|null,getProjectSessionContext?:(roomId:string,agentId:string)=>{projectId:string,title:string,brief:string,sourceMessageId:string|null,status:string,agentId:string,roomId:string,groupRoomId:string}|null,getProjectWorkReadiness?:()=>{available:boolean,reasonCode:string|null,reason:string|null},isWebSearchConfigured?:()=>boolean,searchPublicSources?:(query:string,signal:AbortSignal,maxSources?:number,options?:{onUsage?:(usage:{requestStatus:string,usageUnits?:number,usageUnit:string,providerRequestId?:string})=>void})=>Promise<object>,recordExternalUsage?:(record:Record<string,unknown>)=>void,recordModelUsage?:(record:Record<string,unknown>)=>void,recordDiagnosticEvent?:(event:Record<string,unknown>)=>boolean|void,fetchProjectSource?:(url:string,options:object)=>Promise<object>,startTicket?:(input:{prompt:string,workspacePath?:string|null,sessionId?:string|null})=>Promise<{accepted:boolean,taskId?:string,reason?:string}>,startProjectWork?:(input:{roomId:string,agentId:string,dispatchFromNoema:boolean,prompt:string,sourceMessageId:string},signal:AbortSignal)=>Promise<{accepted:boolean,taskId?:string,reason?:string}>,ensureAgentWorkspace?:(input:{agentId:string,name:string})=>void,chooseProjectWorkspace?:(input:{source:string,title:string})=>Promise<{workspacePath:string,identity:object}|null>,chatRuntime?:{streamChat:(options:object)=>AsyncIterable<string>}|null,chatRuntimes?:{get:(kind:string)=>{kind:string,streamChat:(options:object)=>AsyncIterable<string>},forMainChat:(input:{agentId:string,roomId:string,preferred?:string})=>{kind:string,streamChat:(options:object)=>AsyncIterable<string>},preferredKind:string}|null,agentRuntimes?:{noema:{appendEvent:(event:{type:string,payload:object})=>Promise<unknown>}}|null,emit?:(event:object)=>void}} options
  */
 const TICKET_FINAL_REPLY_GUIDE =
   '\n\n最终答复面向用户：先用一两句话说明结果，再列出关键文件路径和仍未验证的事项。不要重复逐条工具调用、命令输出或大表格；这些已经由执行记录展示。';
 
 export class SocialChatService {
   /**
-   * @param {{store:import('./social-chat-store.mjs').SocialChatStore,provider:import('../providers/openai-compatible-client.mjs').OpenAICompatibleClient,secretStore:{isConfigured:()=>boolean},getSelectedModel:()=>string|null,getRootState:()=>Promise<SocialProviderState>,projectStore?:import('../projects/social-project-store.mjs').SocialProjectStore|null,getProjectSessionContext?:(roomId:string,agentId:string)=>{projectId:string,title:string,brief:string,sourceMessageId:string|null,status:string,agentId:string,roomId:string,groupRoomId:string}|null,getProjectWorkReadiness?:()=>{available:boolean,reasonCode:string|null,reason:string|null},isWebSearchConfigured?:()=>boolean,searchPublicSources?:(query:string,signal:AbortSignal,maxSources?:number,options?:{onUsage?:(usage:{requestStatus:string,usageUnits?:number,usageUnit:string,providerRequestId?:string})=>void})=>Promise<object>,recordExternalUsage?:(record:Record<string,unknown>)=>void,recordDiagnosticEvent?:(event:Record<string,unknown>)=>boolean|void,fetchProjectSource?:(url:string,options:object)=>Promise<object>,startTicket?:(input:{prompt:string,workspacePath?:string|null,sessionId?:string|null})=>Promise<{accepted:boolean,taskId?:string,reason?:string}>,startProjectWork?:(input:{roomId:string,agentId:string,dispatchFromNoema:boolean,prompt:string,sourceMessageId:string},signal:AbortSignal)=>Promise<{accepted:boolean,taskId?:string,reason?:string}>,ensureAgentWorkspace?:(input:{agentId:string,name:string})=>void,chooseProjectWorkspace?:(input:{source:string,title:string})=>Promise<{workspacePath:string,identity:object}|null>,chatRuntime?:{streamChat:(options:object)=>AsyncIterable<string>}|null,chatRuntimes?:{get:(kind:string)=>{kind:string,streamChat:(options:object)=>AsyncIterable<string>},forMainChat:(input:{agentId:string,roomId:string,preferred?:string})=>{kind:string,streamChat:(options:object)=>AsyncIterable<string>},preferredKind:string}|null,agentRuntimes?:{noema:{appendEvent:(event:{type:string,payload:object})=>Promise<unknown>}}|null,emit?:(event:object)=>void}} options
+   * @param {{store:import('./social-chat-store.mjs').SocialChatStore,provider:import('../providers/openai-compatible-client.mjs').OpenAICompatibleClient,secretStore:{isConfigured:()=>boolean},getSelectedModel:()=>string|null,getRootState:()=>Promise<SocialProviderState>,projectStore?:import('../projects/social-project-store.mjs').SocialProjectStore|null,getProjectSessionContext?:(roomId:string,agentId:string)=>{projectId:string,title:string,brief:string,sourceMessageId:string|null,status:string,agentId:string,roomId:string,groupRoomId:string}|null,getProjectWorkReadiness?:()=>{available:boolean,reasonCode:string|null,reason:string|null},isWebSearchConfigured?:()=>boolean,searchPublicSources?:(query:string,signal:AbortSignal,maxSources?:number,options?:{onUsage?:(usage:{requestStatus:string,usageUnits?:number,usageUnit:string,providerRequestId?:string})=>void})=>Promise<object>,recordExternalUsage?:(record:Record<string,unknown>)=>void,recordModelUsage?:(record:Record<string,unknown>)=>void,recordDiagnosticEvent?:(event:Record<string,unknown>)=>boolean|void,fetchProjectSource?:(url:string,options:object)=>Promise<object>,startTicket?:(input:{prompt:string,workspacePath?:string|null,sessionId?:string|null})=>Promise<{accepted:boolean,taskId?:string,reason?:string}>,startProjectWork?:(input:{roomId:string,agentId:string,dispatchFromNoema:boolean,prompt:string,sourceMessageId:string},signal:AbortSignal)=>Promise<{accepted:boolean,taskId?:string,reason?:string}>,ensureAgentWorkspace?:(input:{agentId:string,name:string})=>void,chooseProjectWorkspace?:(input:{source:string,title:string})=>Promise<{workspacePath:string,identity:object}|null>,chatRuntime?:{streamChat:(options:object)=>AsyncIterable<string>}|null,chatRuntimes?:{get:(kind:string)=>{kind:string,streamChat:(options:object)=>AsyncIterable<string>},forMainChat:(input:{agentId:string,roomId:string,preferred?:string})=>{kind:string,streamChat:(options:object)=>AsyncIterable<string>},preferredKind:string}|null,agentRuntimes?:{noema:{appendEvent:(event:{type:string,payload:object})=>Promise<unknown>}}|null,emit?:(event:object)=>void}} options
    */
   constructor({
     store,
@@ -430,6 +430,7 @@ export class SocialChatService {
     isWebSearchConfigured = () => false,
     searchPublicSources = null,
     recordExternalUsage = () => {},
+    recordModelUsage = () => {},
     recordDiagnosticEvent = () => {},
     fetchProjectSource = fetchWebSource,
     ensureAgentWorkspace = null,
@@ -485,6 +486,7 @@ export class SocialChatService {
     this.isWebSearchConfigured = isWebSearchConfigured;
     this.searchPublicSources = searchPublicSources;
     this.recordExternalUsage = recordExternalUsage;
+    this.recordModelUsage = recordModelUsage;
     this.recordDiagnosticEvent = recordDiagnosticEvent;
     this.diagnostics = new SocialChatDiagnostics({
       recordDiagnosticEvent: (event) => this.recordDiagnosticEvent(event),
@@ -2917,6 +2919,11 @@ export class SocialChatService {
       let toolCalls = [];
       let toolCallRequestId = null;
       const hostTrace = this.hostTraceFor(run);
+      const turnUsageOperation = socialTurnUsageOperation(
+        run,
+        room,
+        exposeProjectActions,
+      );
       for await (const delta of this.chatRuntimeFor(
         run.agentId,
         run.roomId,
@@ -2950,14 +2957,25 @@ export class SocialChatService {
             },
           });
         },
-        usageOperation: socialTurnUsageOperation(
-          run,
-          room,
-          exposeProjectActions,
-        ),
+        usageOperation: turnUsageOperation,
         usageInteractionId: assistantMessageId,
         usageExecutionId: run.turnId,
         usageTurnId: run.turnId,
+        onUsage: (usage) =>
+          this.recordModelUsage({
+            providerHost: this.chatRuntime?.hostId ?? 'host',
+            model: model ?? this.getSelectedModel() ?? 'unknown',
+            operation: turnUsageOperation,
+            interactionId: assistantMessageId,
+            executionId: run.turnId,
+            turnId: run.turnId,
+            requestStatus: 'completed',
+            usageReceived: true,
+            ...usage,
+            cachedInputTokens: usage.cachedReadTokens ?? null,
+            cacheWriteTokens: usage.cachedWriteTokens ?? null,
+            reasoningTokens: usage.thoughtTokens ?? null,
+          }),
         ...(isProjectGroupRoute || actionTools.length
           ? { maxTokens: 4096 }
           : {}),

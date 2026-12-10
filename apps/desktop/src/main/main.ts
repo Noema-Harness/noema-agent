@@ -962,6 +962,7 @@ async function startNoema() {
         socialProjectStore?.getProjectSessionContext(roomId, agentId) ?? null,
       isWebSearchConfigured: () => webSearchSecretStore.isConfigured(),
       recordExternalUsage: (record) => modelUsageStore.recordExternal(record),
+      recordModelUsage: (record) => modelUsageStore.record(record),
       recordDiagnosticEvent,
       searchPublicSources: (query, signal, maxSources, options) =>
         searchAndReadWeb(query, webSearchSecretStore.get(), {

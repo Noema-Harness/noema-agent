@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import {
   createAcpHost,
   negotiateCapabilities,
+  readUsage,
   turnFrom,
 } from '../../../src/main/host/acp/host.ts';
 
@@ -194,4 +195,30 @@ test('a session can set host options, resume by id and list what the host kept',
       retryDelay: 100,
     });
   }
+});
+
+test('a host-reported usage rides along with the turn, and bad usage is dropped', async () => {
+  const host = createAcpHost(fakeDialect());
+  const session = await host.open({
+    workspace: workspace(),
+    sessionId: 'noema-chat-new',
+  });
+  const turn = await session.prompt('do it', () => {});
+  await session.close();
+  assert.equal(turn.status, 'accepted');
+  assert.deepEqual(turn.usage, {
+    inputTokens: 120,
+    outputTokens: 30,
+    totalTokens: 150,
+    thoughtTokens: 7,
+    cachedReadTokens: null,
+    cachedWriteTokens: null,
+  });
+  assert.equal(readUsage(null), null);
+  assert.equal(readUsage({ inputTokens: 'many', outputTokens: 3 }), null);
+  assert.equal(
+    readUsage({ inputTokens: 5, outputTokens: 4, totalTokens: -1 })
+      ?.totalTokens,
+    9,
+  );
 });

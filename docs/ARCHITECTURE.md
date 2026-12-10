@@ -107,6 +107,8 @@ Noema 保留差异化与数据主权：个体身份与记忆、房间与成员�
 - 边界：工单的逐步证据仍留在工单记录里（`social_work_tasks` 的 executionSteps / fileChanges /
   commandBatches），因为那是验收与回滚的依据；聊天轨迹只回答"这一轮做了什么"。两者共用
   `TurnTrace` 渲染，但数据各归其主，不互相复制。
+- 宿主自报的 token 用量（ACP `usage`，实验字段）随回合出端口：`HostTurn.usage`，
+  解析不了就是 `null`；主聊把它记进 `model_usage_records`，不报告就不记。
 - 宿主的权限请求也进这条轨迹：pproval 记录先落库为 running、界面出现允许/拒绝按钮，人回答（或 120s 超时）后落库为完成/拒绝并回给宿主；关停时未回答的一律按拒绝解决。
 - 宿主的执行事件同样落在这条轨迹上：`social_message_traces`（迁移 45）按回复消息保存
   工具、文件改动与计划，`key` 相同的写入原地更新；界面用同一套渲染读实时事件或落库轨迹，

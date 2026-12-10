@@ -18,7 +18,7 @@ const CAPABILITIES = {
 };
 
 function hostWith(
-  { text = 'final answer', status = 'accepted', message } = {},
+  { text = 'final answer', status = 'accepted', message, usage = null } = {},
   calls = [],
 ) {
   const configOptions = [
@@ -55,6 +55,7 @@ function hostWith(
           status,
           stopReason: status === 'accepted' ? 'end_turn' : 'refusal',
           message,
+          usage,
         };
       },
     };
@@ -339,4 +340,25 @@ test('a host permission request reaches the caller handler', async () => {
   });
   assert.deepEqual(seen, ['run npm test']);
   assert.deepEqual(decision, { optionId: 'allow-once' });
+});
+
+test('host-reported usage reaches the caller once per turn', async () => {
+  const calls = [];
+  const host = hostWith(
+    { text: 'ok', usage: { inputTokens: 9, outputTokens: 4, totalTokens: 13 } },
+    calls,
+  );
+  const runtime = new DshChatRuntime({
+    host,
+    workspacePath: 'C:\\workspace',
+    model: 'deepseek-flash',
+  });
+  const usage = [];
+  await drain(runtime, {
+    messages: [{ role: 'user', content: 'hello' }],
+    onUsage: (value) => usage.push(value),
+  });
+  assert.deepEqual(usage, [
+    { inputTokens: 9, outputTokens: 4, totalTokens: 13 },
+  ]);
 });

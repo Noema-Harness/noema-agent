@@ -108,7 +108,15 @@ const app = new AgentApp({
         content: { type: 'text', text: chosen },
       },
     });
-    return { stopReason: 'end_turn' };
+    return {
+      stopReason: 'end_turn',
+      usage: {
+        inputTokens: 120,
+        outputTokens: 30,
+        totalTokens: 150,
+        thoughtTokens: 7,
+      },
+    };
   })
   .onRequest('session/close', () => ({}));
 

@@ -41,6 +41,7 @@ import type {
   HostSessionRecord,
   HostTurn,
   HostTurnStatus,
+  HostUsage,
 } from '../port.ts';
 import { SessionQueue } from './queue.ts';
 
@@ -185,6 +186,33 @@ export function turnFrom(stopReason: StopReason): HostTurn {
           ? 'interrupted'
           : 'unknown';
   return { status, stopReason };
+}
+
+/**
+ * ACP 的 usage 是实验字段：只有完整、非负的输入/输出计数才算数，
+ * 其余情况返回 null——宁可不记，也不编一个数字。
+ */
+export function readUsage(raw: unknown): HostUsage | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const source = raw as Record<string, unknown>;
+  const read = (value: unknown): number | null => {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+      return null;
+    }
+    return Math.round(value);
+  };
+  const inputTokens = read(source.inputTokens);
+  const outputTokens = read(source.outputTokens);
+  if (inputTokens === null || outputTokens === null) return null;
+  const totalTokens = read(source.totalTokens) ?? inputTokens + outputTokens;
+  return {
+    inputTokens,
+    outputTokens,
+    totalTokens,
+    thoughtTokens: read(source.thoughtTokens),
+    cachedReadTokens: read(source.cachedReadTokens),
+    cachedWriteTokens: read(source.cachedWriteTokens),
+  };
 }
 
 /** 宿主自报的配置项 → 端口形状；只有列出来的值才能设。 */
@@ -384,7 +412,8 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
           sessionId: providerSessionId,
           prompt: [{ type: 'text', text }],
         });
-        return turnFrom(response.stopReason);
+        const usage = readUsage((response as { usage?: unknown }).usage);
+        return { ...turnFrom(response.stopReason), usage };
       } catch (error) {
         const detail = link.stderrTail();
         return {
