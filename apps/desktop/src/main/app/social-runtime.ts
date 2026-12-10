@@ -411,6 +411,7 @@ export interface SocialWorkServiceRuntimeOptions {
   projectStore: SocialProjectStore;
   dialogs: SocialWorkDialogs;
   adapter: SocialWorkServiceOptions['adapter'];
+  adapterProvider?: (() => any) | null;
   secretStore: SocialWorkServiceOptions['secretStore'];
   practiceProvider: SocialWorkServiceOptions['practiceProvider'];
   getSelectedModel: () => string | null;
@@ -431,6 +432,7 @@ export function createSocialWorkServiceRuntime(
     projectStore,
     dialogs,
     adapter,
+    adapterProvider,
     secretStore,
     practiceProvider,
     getSelectedModel,
@@ -449,6 +451,7 @@ export function createSocialWorkServiceRuntime(
     getSelectedModel,
     assertWorkAllowed,
     adapter,
+    adapterProvider: adapterProvider ?? undefined,
     secretStore,
     practiceProvider,
     recordModelUsage,

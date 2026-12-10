@@ -3043,3 +3043,38 @@ test('host-reported work usage lands in model usage records once', async () => {
     rmSync(workspace, { recursive: true, force: true });
   }
 });
+
+test('each ticket asks the provider for the current executor, so a switch applies to the next one', async () => {
+  const workspace = mkdtempSync(path.join(tmpdir(), 'noema-work-switch-'));
+  const { db, store } = makeStore();
+  const used = [];
+  const first = makeAdapter({ onStart: () => used.push('first') });
+  const second = makeAdapter({ onStart: () => used.push('second') });
+  const adapters = [first, second];
+  const service = createWorkService({
+    store,
+    adapterProvider: () => adapters[0],
+    secretStore: { isConfigured: () => true },
+    chooseWorkspace: async () => workspace,
+  });
+  try {
+    const one = await service.startTask({
+      roomId: 'room-engineering-partner',
+      agentId: 'engineering-partner',
+      prompt: '第一张单。',
+    });
+    await service.waitForTask(one.taskId);
+    adapters[0] = second;
+    const two = await service.startTask({
+      roomId: 'room-engineering-partner',
+      agentId: 'engineering-partner',
+      prompt: '第二张单。',
+    });
+    await service.waitForTask(two.taskId);
+    assert.deepEqual(used, ['first', 'second']);
+  } finally {
+    await service.shutdown();
+    db.close();
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});

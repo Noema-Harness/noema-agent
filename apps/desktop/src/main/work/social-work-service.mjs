@@ -318,17 +318,18 @@ function buildTaskPrompt({
 
 /**
  * Owns room-scoped project work while treating the executor as an adapter.
- * @param {{store:import('../chat/social-chat-store.mjs').SocialChatStore,projectStore?:import('../projects/social-project-store.mjs').SocialProjectStore|null,adapter:{executionEngine?:string,startTask:(input:any)=>any}|null,secretStore:{isConfigured:()=>boolean},getSelectedModel?:()=>string|null,practiceProvider?:import('../providers/openai-compatible-client.mjs').OpenAICompatibleClient|null,chooseWorkspace:(options?:{reuseCase?:boolean,prompt?:string,projectId?:string|null,agentId?:string|null,roomId?:string|null})=>Promise<string|null>,confirmPracticeCandidate?:(input:{candidate:{sourceTaskId:string,basisTaskId:string,basisRoomTitle:string,basisTaskPrompt:string,roomTitle:string,trigger:string,action:string,limits:string},taskPrompt:string,caseSnapshot:{taskId:string,taskPrompt:string}|null})=>Promise<'trial'|'case'|'cancel'>,assertWorkAllowed?:(roomId:string)=>void,emit?:(event:object)=>void,recordDiagnosticEvent?:(event:Record<string,unknown>)=>void}} options
+ * @param {{store:import('../chat/social-chat-store.mjs').SocialChatStore,projectStore?:import('../projects/social-project-store.mjs').SocialProjectStore|null,adapter:{executionEngine?:string,startTask:(input:any)=>any}|null,adapterProvider?:()=>any|null,secretStore:{isConfigured:()=>boolean},getSelectedModel?:()=>string|null,practiceProvider?:import('../providers/openai-compatible-client.mjs').OpenAICompatibleClient|null,chooseWorkspace:(options?:{reuseCase?:boolean,prompt?:string,projectId?:string|null,agentId?:string|null,roomId?:string|null})=>Promise<string|null>,confirmPracticeCandidate?:(input:{candidate:{sourceTaskId:string,basisTaskId:string,basisRoomTitle:string,basisTaskPrompt:string,roomTitle:string,trigger:string,action:string,limits:string},taskPrompt:string,caseSnapshot:{taskId:string,taskPrompt:string}|null})=>Promise<'trial'|'case'|'cancel'>,assertWorkAllowed?:(roomId:string)=>void,emit?:(event:object)=>void,recordDiagnosticEvent?:(event:Record<string,unknown>)=>void}} options
  */
 export class SocialWorkService {
   /**
-   * @param {{store:import('../chat/social-chat-store.mjs').SocialChatStore,projectStore?:import('../projects/social-project-store.mjs').SocialProjectStore|null,adapter:{executionEngine?:string,startTask:(input:any)=>any}|null,secretStore:{isConfigured:()=>boolean},getSelectedModel?:()=>string|null,practiceProvider?:import('../providers/openai-compatible-client.mjs').OpenAICompatibleClient|null,chooseWorkspace:(options?:{reuseCase?:boolean,prompt?:string,projectId?:string|null,agentId?:string|null,roomId?:string|null})=>Promise<string|null>,confirmWorkspaceRebind?:(input:{projectId:string,oldPath:string,newPath:string})=>Promise<'rebind'|'cancel'>,confirmPracticeCandidate?:(input:{candidate:{sourceTaskId:string,basisTaskId:string,basisRoomTitle:string,basisTaskPrompt:string,roomTitle:string,trigger:string,action:string,limits:string},taskPrompt:string,caseSnapshot:{taskId:string,taskPrompt:string}|null})=>Promise<'trial'|'case'|'cancel'>,defaultVerificationChecks?:unknown,delayImpl?:(milliseconds:number,signal:AbortSignal)=>Promise<boolean>,assertWorkAllowed?:(roomId:string)=>void,emit?:(event:object)=>void,recordModelUsage?:(record:Record<string,unknown>)=>void,recordDiagnosticEvent?:(event:Record<string,unknown>)=>void}} options
+   * @param {{store:import('../chat/social-chat-store.mjs').SocialChatStore,projectStore?:import('../projects/social-project-store.mjs').SocialProjectStore|null,adapter:{executionEngine?:string,startTask:(input:any)=>any}|null,adapterProvider?:()=>any|null,secretStore:{isConfigured:()=>boolean},getSelectedModel?:()=>string|null,practiceProvider?:import('../providers/openai-compatible-client.mjs').OpenAICompatibleClient|null,chooseWorkspace:(options?:{reuseCase?:boolean,prompt?:string,projectId?:string|null,agentId?:string|null,roomId?:string|null})=>Promise<string|null>,confirmWorkspaceRebind?:(input:{projectId:string,oldPath:string,newPath:string})=>Promise<'rebind'|'cancel'>,confirmPracticeCandidate?:(input:{candidate:{sourceTaskId:string,basisTaskId:string,basisRoomTitle:string,basisTaskPrompt:string,roomTitle:string,trigger:string,action:string,limits:string},taskPrompt:string,caseSnapshot:{taskId:string,taskPrompt:string}|null})=>Promise<'trial'|'case'|'cancel'>,defaultVerificationChecks?:unknown,delayImpl?:(milliseconds:number,signal:AbortSignal)=>Promise<boolean>,assertWorkAllowed?:(roomId:string)=>void,emit?:(event:object)=>void,recordModelUsage?:(record:Record<string,unknown>)=>void,recordDiagnosticEvent?:(event:Record<string,unknown>)=>void}} options
    */
   constructor({
     store,
     projectStore = null,
     adapter,
     secretStore,
+    adapterProvider = null,
     getSelectedModel = () => null,
     practiceProvider = null,
     chooseWorkspace,
@@ -345,6 +346,8 @@ export class SocialWorkService {
     this.store = store;
     this.projectStore = projectStore;
     this.adapter = adapter;
+    this.adapterProvider =
+      typeof adapterProvider === 'function' ? adapterProvider : null;
     this.secretStore = secretStore;
     this.getSelectedModel = getSelectedModel;
     this.practiceProvider = practiceProvider;
@@ -371,6 +374,11 @@ export class SocialWorkService {
     this.shuttingDown = false;
   }
 
+  /** 每张工单都向提供者要一次执行器：换宿主后下一张单自然落到新宿主。 */
+  adapterFor() {
+    return this.adapterProvider ? this.adapterProvider() : this.adapter;
+  }
+
   getReadiness() {
     if (this.shuttingDown) {
       return {
@@ -379,7 +387,8 @@ export class SocialWorkService {
         reason: '应用正在关闭。',
       };
     }
-    if (!this.adapter) {
+    const adapter = this.adapterFor();
+    if (!adapter) {
       return {
         available: false,
         reasonCode: 'executor_unavailable',
@@ -437,6 +446,10 @@ export class SocialWorkService {
    * Only valid for a ticket that still has both a session and a workspace.
    */
   continueTicket(taskId) {
+    const adapter = this.adapterFor();
+    if (!adapter) {
+      throw new Error('执行者尚未就绪；没有启动任务。');
+    }
     const task = this.store.getSocialWorkTask(taskId);
     if (!['completed', 'failed', 'interrupted'].includes(task.status)) {
       throw new Error('当前工单还不能继续。');
@@ -478,10 +491,12 @@ export class SocialWorkService {
     dispatchFromNoema,
   ) {
     signal?.throwIfAborted();
+    // 每次起工单都向提供者要执行器：换宿主后下一张单自然落到新宿主。
     if (this.shuttingDown)
       throw new Error('Noema 正在关闭，暂不能启动项目工作。');
     const readiness = this.getReadiness();
     if (!readiness.available) throw new Error(readiness.reason);
+    const adapter = this.adapterFor();
     this.assertWorkAllowed(roomId);
     if (
       typeof prompt !== 'string' ||
@@ -680,7 +695,7 @@ export class SocialWorkService {
       });
     }
     const id = randomUUID();
-    const executionEngine = this.adapter.executionEngine ?? 'noema';
+    const executionEngine = adapter.executionEngine ?? 'noema';
     const model = this.getSelectedModel();
     const saveTask = dispatchFromNoema
       ? this.store.createNoemaDispatchedSocialWorkTask.bind(this.store)
@@ -996,6 +1011,9 @@ export class SocialWorkService {
     checkpoint = null,
     run,
   }) {
+    const adapter = this.adapterFor();
+    if (!adapter) throw new Error('执行者尚未就绪；没有启动任务。');
+
     let runtimeSessionId = sessionId;
     const resultParts = [];
     let resultText = '';
@@ -1019,7 +1037,7 @@ export class SocialWorkService {
           break;
         }
         const toolCallOffset =
-          checkpoint && (this.adapter?.executionEngine ?? 'noema') === 'noema'
+          checkpoint && (adapter.executionEngine ?? 'noema') === 'noema'
             ? 0
             : toolCallCount;
         const runPrompt =
@@ -1030,7 +1048,8 @@ export class SocialWorkService {
                 'Noema 已独立核对，指定文件条件目前全部通过。请检查现有项目状态，不要重复已成功的文件改动；简要说明交付内容和仍未验证之处后结束。',
                 `原任务：${task}`,
               ].join('\n\n');
-        const handle = await this.adapter.startTask({
+
+        const handle = await adapter.startTask({
           workspacePath,
           workspaceIdentity,
           task: runPrompt,

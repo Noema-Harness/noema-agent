@@ -763,6 +763,7 @@ async function startNoema() {
       projectStore: socialProjectStore,
       dialogs: socialWorkDialogs,
       adapter: workRuntimes.forTicket(),
+      adapterProvider: () => workRuntimes.forTicket(),
       secretStore: useSyntheticSocialWork
         ? { isConfigured: () => true }
         : providerSecretStore,

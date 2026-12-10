@@ -279,6 +279,9 @@ export class DshChatRuntime {
                 to: this.host.id,
                 workspace: this.workspacePath,
                 effects: handoffEffects?.() ?? null,
+                limitation: this.host.capabilities.mcpTransports.length
+                  ? null
+                  : '新执行器没有 MCP 工具通道，Noema 自己的工具这一轮不可用。',
               }),
               '',
               '用户：',

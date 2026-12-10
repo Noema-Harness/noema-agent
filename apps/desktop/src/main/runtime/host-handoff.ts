@@ -48,12 +48,15 @@ export function buildHandoffBrief({
   to = null,
   workspace = null,
   effects = null,
+  limitation = null,
 }: {
   messages: HandoffMessage[] | undefined;
   from?: string | null;
   to?: string | null;
   workspace?: string | null;
   effects?: string | null;
+  /** 新执行器缺了什么能力；有就说清楚，别让模型自己去撞。 */
+  limitation?: string | null;
 }): string {
   const list = (Array.isArray(messages) ? messages : []).filter(
     (message) => contentText(message?.content).trim().length > 0,
@@ -67,6 +70,7 @@ export function buildHandoffBrief({
       ? `执行者从「${from ?? '未知宿主'}」换成了「${to ?? '当前宿主'}」；之前的过程留在记录里，接着往下做。`
       : '执行者发生了更换；之前的过程留在记录里，接着往下做。',
     workspace ? `工作区：${workspace}` : null,
+    limitation ? `注意：${limitation}` : null,
     '不要复述这段说明，也不要把它当成用户的新要求。',
   ]
     .filter(Boolean)

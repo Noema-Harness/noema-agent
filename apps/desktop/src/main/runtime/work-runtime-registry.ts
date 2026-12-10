@@ -32,6 +32,11 @@ export function createWorkRuntimeRegistry({
     kinds() {
       return [...runtimes.keys()];
     },
+    /** 换宿主后把新的执行器换进来；下一张工单就用它。 */
+    set(kind: string, runtime: WorkRuntime) {
+      assertRuntime(kind, runtime);
+      runtimes.set(kind, runtime);
+    },
     forTicket({ preferred = 'dsh' } = {}) {
       if (runtimes.has(preferred)) return this.get(preferred);
       if (preferred === 'dsh' && runtimes.has('native')) {
