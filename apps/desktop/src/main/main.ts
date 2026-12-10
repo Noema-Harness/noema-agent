@@ -65,6 +65,11 @@ import { resolveNoemaDatabasePath } from './platform/runtime-paths.ts';
 import { createAgentRuntime } from './app/agent-runtime';
 import { DshChatRuntime } from './runtime/dsh-chat-runtime.ts';
 import { firstHost } from './host/catalog.ts';
+import type { HostEvent, HostTurn } from './host/port.ts';
+import {
+  diagnosticForTool,
+  diagnosticForTurn,
+} from './runtime/host-diagnostics.ts';
 import { createNativeChatRuntime } from './runtime/chat-runtime.ts';
 import { createChatRuntimeRegistry } from './runtime/chat-runtime-registry.ts';
 import { createWorkRuntimeRegistry } from './runtime/work-runtime-registry.ts';
@@ -878,6 +883,12 @@ async function startNoema() {
                 reason: info.reason,
               },
             }),
+          onTurn: (turn: HostTurn) =>
+            recordDiagnosticEvent(diagnosticForTurn(turn)),
+          onEvent: (event: HostEvent) => {
+            if (event.kind !== 'tool') return;
+            recordDiagnosticEvent(diagnosticForTool(event));
+          },
           toolSession: chatToolSession,
           getPermissionMode: () =>
             (rootStore?.getExecutionPermissions()?.externalFiles ?? 'ask') as

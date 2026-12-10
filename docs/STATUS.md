@@ -37,6 +37,9 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
   角色标签、工作区，长度有界且保留最新轮次，未知宿主不编名字。
 - 换宿主路径：`test/main/runtime/dsh-chat-runtime.test.mjs` 覆盖"绑定不属于当前宿主时不 resume、
   改走交接重建并上报 switch"。
+- `node --test test/main/runtime/host-diagnostics.test.mjs` **4/4**：工具分类按宿主报的
+  `toolKind`（execute→command、edit→write…）而不是工具名字符串；工具与回合诊断字段有界；
+  只有 accepted 记成 completed。主聊现在会写 `host.tool.started/completed`、`host.turn.completed/failed`。
 - `npm run host:smoke`：真 DSH 握手 OK；真 DSH 的 `session/new` 确实自报 `model`
   （`["deepseek-official","deepseek-v4-flash"]` 等三条）与 `reasoning_effort` 两个配置项。
 - **真宿主跑通一轮对话**：按端口开会话、选 `["deepseek-account","deepseek-flash"]`、

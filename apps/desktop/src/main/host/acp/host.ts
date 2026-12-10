@@ -129,6 +129,7 @@ function mapUpdate(update: SessionUpdate): HostEvent | null {
         toolCallId: update.toolCallId,
         title: update.title ?? update.toolCallId,
         status: update.status ?? 'pending',
+        toolKind: update.kind ?? 'other',
       };
     case 'tool_call_update':
       return {
@@ -136,6 +137,7 @@ function mapUpdate(update: SessionUpdate): HostEvent | null {
         toolCallId: update.toolCallId,
         title: update.title ?? update.toolCallId,
         status: update.status ?? 'pending',
+        toolKind: update.kind ?? 'other',
       };
     case 'plan':
       return {

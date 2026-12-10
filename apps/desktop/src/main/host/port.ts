@@ -47,6 +47,8 @@ export type HostEvent =
       toolCallId: string;
       title: string;
       status: string;
+      /** 宿主对工具的分类：读、写、执行、搜索、抓取……；没报就是 other */
+      toolKind: string;
     }>
   | Readonly<{
       kind: 'plan';

@@ -5,6 +5,7 @@ import type {
   HostConfigOption,
   HostEvent,
   HostSession,
+  HostTurn,
 } from '../host/port.ts';
 
 const MAX_RENDERED_TASK_LENGTH = 40_000;
@@ -120,6 +121,7 @@ export class DshChatRuntime {
     | ((binding: { hostId: string; providerSessionId: string }) => void)
     | null;
   declare onEvent: ((event: HostEvent) => void) | null;
+  declare onTurn: ((turn: HostTurn) => void) | null;
   declare timeoutMs: number;
   declare freshSession: boolean;
 
@@ -135,6 +137,7 @@ export class DshChatRuntime {
     onSessionId = null,
     onHostSwitch = null,
     onBinding = null,
+    onTurn = null,
     onEvent = null,
     timeoutMs = DEFAULT_TIMEOUT_MS,
   }: {
@@ -158,6 +161,7 @@ export class DshChatRuntime {
     onBinding?:
       | ((binding: { hostId: string; providerSessionId: string }) => void)
       | null;
+    onTurn?: ((turn: HostTurn) => void) | null;
     onEvent?: ((event: HostEvent) => void) | null;
     timeoutMs?: number;
   }) {
@@ -180,6 +184,7 @@ export class DshChatRuntime {
     this.onHostSwitch =
       typeof onHostSwitch === 'function' ? onHostSwitch : null;
     this.onBinding = typeof onBinding === 'function' ? onBinding : null;
+    this.onTurn = typeof onTurn === 'function' ? onTurn : null;
     this.onEvent = typeof onEvent === 'function' ? onEvent : null;
     this.timeoutMs = timeoutMs;
     this.freshSession = false;
@@ -316,6 +321,7 @@ export class DshChatRuntime {
         await new Promise<void>((resolve) => wake.push(resolve));
       }
       const settled = await turn;
+      this.onTurn?.(settled);
       if (settled.status !== 'accepted') {
         throw new DshHeadlessError(
           'dsh_chat_failed',
