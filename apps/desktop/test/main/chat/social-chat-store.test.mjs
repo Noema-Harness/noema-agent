@@ -3555,3 +3555,34 @@ test('job templates seed lineage and template updates do not rewrite individuals
     db.close();
   }
 });
+
+test('a room notice is a system message that carries its own kind', () => {
+  const { db, social } = makeStores();
+  try {
+    const room = social.getRoomSnapshot('room-noema');
+    const before = room.messages.length;
+    social.appendRoomNotice({
+      roomId: 'room-noema',
+      kind: 'host_switch',
+      content: '执行者已切换。',
+    });
+    const after = social.getRoomSnapshot('room-noema');
+    assert.equal(after.messages.length, before + 1);
+    const notice = after.messages.at(-1);
+    assert.equal(notice.role, 'system');
+    assert.equal(notice.runtime, 'system');
+    assert.equal(notice.noticeKind, 'host_switch');
+    assert.match(notice.content, /执行者已切换/u);
+    assert.throws(
+      () =>
+        social.appendRoomNotice({
+          roomId: 'room-noema',
+          kind: '',
+          content: 'x',
+        }),
+      /notice kind/u,
+    );
+  } finally {
+    db.close();
+  }
+});

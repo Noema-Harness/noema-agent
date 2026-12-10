@@ -7760,3 +7760,17 @@ select:disabled {
     display: none;
   }
 }
+
+.noema-app .chat-notice {
+  display: flex;
+  justify-content: center;
+  margin: 14px 0;
+  color: var(--chat-muted);
+  font-size: 12px;
+}
+
+.noema-app .chat-notice span {
+  border: 1px solid var(--chat-line);
+  border-radius: 999px;
+  padding: 2px 10px;
+}

@@ -872,7 +872,7 @@ async function startNoema() {
             fromHostId: string | null;
             toHostId: string;
             reason: string;
-          }) =>
+          }) => {
             recordDiagnosticEvent({
               executionId: `chat:${info.toHostId}`,
               module: 'host',
@@ -883,7 +883,24 @@ async function startNoema() {
                 toHostId: info.toHostId,
                 reason: info.reason,
               },
-            }),
+            });
+            // 时间线上留一条可见分隔线：换执行者这件事用户应当看得见。
+            try {
+              socialChatStore?.appendRoomNotice({
+                roomId: 'room-noema',
+                kind: 'host_switch',
+                content: '执行者已切换；之前的对话作为交接说明带过去。',
+              });
+              if (mainWindow && !mainWindow.isDestroyed()) {
+                mainWindow.webContents.send(CHANNELS.socialEvent, {
+                  type: 'chat-state-updated',
+                  roomId: 'room-noema',
+                });
+              }
+            } catch {
+              // 提示写不进去不影响本轮对话。
+            }
+          },
           onTurn: (turn: HostTurn) =>
             recordDiagnosticEvent(diagnosticForTurn(turn)),
           onEvent: (event: HostEvent) => {

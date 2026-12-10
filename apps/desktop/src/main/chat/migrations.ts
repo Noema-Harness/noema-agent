@@ -1341,4 +1341,27 @@ export function migrateSocialChatSchema(
       ).run(isoNow());
     })();
   }
+  if (current < 44 && targetVersion >= 44) {
+    db.transaction(() => {
+      // 时间线上的可见提示（例如执行者切换）：system 消息平时不显示，
+      // 有 notice_kind 的系统消息才渲染成一条分隔线。
+      // 用 pragma 探测再改：例如 v28 fixture 是从当前库删版本号模拟出来的，
+      // 列已经存在，重复 ALTER 会直接报 duplicate column。
+      const hasNoticeKind = Boolean(
+        (
+          db
+            .prepare(
+              "SELECT COUNT(*) AS count FROM pragma_table_info('social_messages') WHERE name = 'notice_kind'",
+            )
+            .get() as { count: number }
+        ).count,
+      );
+      if (!hasNoticeKind) {
+        db.exec('ALTER TABLE social_messages ADD COLUMN notice_kind TEXT');
+      }
+      db.prepare(
+        'INSERT INTO social_schema_migrations(version, applied_at) VALUES (44, ?)',
+      ).run(isoNow());
+    })();
+  }
 }

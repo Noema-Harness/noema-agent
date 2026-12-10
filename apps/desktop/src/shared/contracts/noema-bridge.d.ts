@@ -347,6 +347,8 @@ export interface NoemaSocialMessage {
   runtime: 'provider' | 'freellmapi' | 'local' | 'system';
   errorCode: string | null;
   errorMessage: string | null;
+  /** 系统提示的类别；有值才在时间线上显示（例如 host_switch）。 */
+  noticeKind?: string | null;
   legacySourceId: string | null;
   forwardedSources: NoemaSocialForwardedSource[];
   replyTo: NoemaSocialReplySource | null;

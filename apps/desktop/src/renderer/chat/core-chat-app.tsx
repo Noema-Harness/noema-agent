@@ -694,7 +694,14 @@ export function CoreChatApp() {
   };
 
   const renderMessage = (message: NoemaSocialMessage) => {
-    if (message.role === 'system') return null;
+    if (message.role === 'system') {
+      if (message.noticeKind !== 'host_switch') return null;
+      return (
+        <div className="chat-notice" key={message.id} role="note">
+          <span>{message.content}</span>
+        </div>
+      );
+    }
     const hasWorkTask = conversationTurns.some((turn) =>
       turn.items.some((item) => item.kind === 'work-task'),
     );

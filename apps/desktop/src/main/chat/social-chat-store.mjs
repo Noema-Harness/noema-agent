@@ -882,6 +882,7 @@ export class SocialChatStore {
              agent_id AS agentId, sender_agent_id AS senderAgentId,
              content, status, attempt, model, runtime,
              error_code AS errorCode, error_message AS errorMessage,
+             notice_kind AS noticeKind,
              legacy_source_id AS legacySourceId,
              forwarded_sources_json AS forwardedSourcesJson,
              reply_to_message_id AS replyToMessageId,
@@ -997,6 +998,7 @@ export class SocialChatStore {
                  agent_id AS agentId, sender_agent_id AS senderAgentId,
                  content, status, attempt, model, runtime,
                  error_code AS errorCode, error_message AS errorMessage,
+             notice_kind AS noticeKind,
                  legacy_source_id AS legacySourceId,
                  forwarded_sources_json AS forwardedSourcesJson,
                  reply_to_message_id AS replyToMessageId,
@@ -1258,6 +1260,7 @@ export class SocialChatStore {
                agent_id AS agentId, sender_agent_id AS senderAgentId,
                content, status, attempt, model, runtime,
                error_code AS errorCode, error_message AS errorMessage,
+             notice_kind AS noticeKind,
                legacy_source_id AS legacySourceId,
                forwarded_sources_json AS forwardedSourcesJson,
                reply_to_message_id AS replyToMessageId,
@@ -4318,6 +4321,7 @@ export class SocialChatStore {
                agent_id AS agentId, sender_agent_id AS senderAgentId,
                content, status, attempt, model, runtime,
                error_code AS errorCode, error_message AS errorMessage,
+             notice_kind AS noticeKind,
                created_at AS createdAt, updated_at AS updatedAt
         FROM social_messages
         WHERE room_id = ? AND turn_id = ? AND role = 'assistant'
@@ -4613,6 +4617,27 @@ export class SocialChatStore {
         archiveId: restorePoint.id,
       };
     })();
+  }
+
+  /**
+   * 时间线里的可见提示（例如执行者切换）。system 消息平时不显示；
+   * 只有带 notice_kind 的才由界面渲染成一条分隔线。
+   */
+  appendRoomNotice({ roomId, kind, content }) {
+    const normalizedRoomId = requireText(roomId, 'room ID', 200);
+    const normalizedKind = requireText(kind, 'notice kind', 40);
+    const text = requireText(content, 'notice content', 4_000);
+    const now = isoNow();
+    const id = randomUUID();
+    this.db
+      .prepare(`
+        INSERT INTO social_messages
+          (id, room_id, turn_id, role, content, status, runtime, notice_kind,
+           created_at, updated_at)
+        VALUES (?, ?, ?, 'system', ?, 'complete', 'system', ?, ?, ?)
+      `)
+      .run(id, normalizedRoomId, randomUUID(), text, normalizedKind, now, now);
+    return id;
   }
 
   rewindConversationToMessage(roomId, messageId) {
