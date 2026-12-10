@@ -59,7 +59,6 @@ export function diagnosticForFile({
   toolCallId,
   path,
   oldText,
-  newText,
 }: {
   toolCallId: string;
   path: string;

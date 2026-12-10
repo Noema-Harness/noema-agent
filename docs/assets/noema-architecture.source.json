@@ -3,7 +3,7 @@
   "purpose": "Noema 用户向架构图：已实现与计划分层。改 docs/ARCHITECTURE.md 后运行 npm run figure:build 重出图。",
   "source": {
     "doc": "docs/ARCHITECTURE.md",
-    "sha256": "84239710f7e1b3fc20f45326049807f26b7551929457f737af7184e776ca5176",
+    "sha256": "d5bb7347dbcbd7ce61301b208c5736c0ea0b95ceab2debd4964bbfc86ebee87b",
     "sections": [
       {
         "title": "2. 进程与依赖方向",
@@ -36,7 +36,7 @@
       "bytes": 187281
     }
   },
-  "updatedAt": "2026-12-10T16:31:24.457Z",
+  "updatedAt": "2026-12-10T16:45:43.471Z",
   "candidate": {
     "schema_version": 1,
     "diagram_type": "architecture",
