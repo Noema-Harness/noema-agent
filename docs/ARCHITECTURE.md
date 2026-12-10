@@ -104,6 +104,9 @@ Noema 保留差异化与数据主权：个体身份与记忆、房间与成员�
 - `createAgentRuntimePair` 在 `userData/agents/noema` 和 `userData/agents/noema-executor/workspace` 创建两个独立个体环境；测试覆盖隔离、持久化、序号恢复、并发追加和非法输入。
 - 当前只有 Noema 主对话接入运行时事件：`SocialChatService` 在 `turn.started/completed/failed/interrupted` 写入 Noema 的日志；读取失败只记录诊断，不影响回复。Core Chat 不经过 `RootAgent`，`RootAgent` 上的旧事件桥不再作为当前路径。
 - Noema 自身工具调用通过 `chat-trace` 内联显示在回复正文上方；普通回答没有工具时不显示轨迹。工具调用和结果以 `stepId` 成对保存，渲染层不把结果覆盖掉调用。
+- 宿主的执行事件同样落在这条轨迹上：`social_message_traces`（迁移 45）按回复消息保存
+  工具、文件改动与计划，`key` 相同的写入原地更新；界面用同一套渲染读实时事件或落库轨迹，
+  刷新之后轨迹仍在。宿主私有格式不进这里，只有端口事件。
 - Noema 主聊创建项目走两阶段：propose_project_team 只写入 project_team_proposals 的待决记录，不创建项目；decide_project_team 在用户确认后创建项目与成员。两者作为 MCP 工具注册到 Core Chat 的 chatToolSession；项目群内继续使用 create_project_team 增补已有项目成员。
 - 仍有限制：执行者实际执行仍由 `SocialWorkService`/DSH 承担，执行者核心已创建但还没有自己的运行事件；专业联系人目前只有 `social_agents` 行与提示词，未接入 `AgentRuntimeCore`；岗位库/模板、负责人自动提案与默认 A 审批、项目长期群、工作区文件回滚、六模块均未实现。对话历史按 D-018 使用 SQLite 不可变快照，不引入外部 Git。
 

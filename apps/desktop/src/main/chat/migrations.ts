@@ -1364,4 +1364,27 @@ export function migrateSocialChatSchema(
       ).run(isoNow());
     })();
   }
+  if (current < 45 && targetVersion >= 45) {
+    db.transaction(() => {
+      // 每个助手回复的执行轨迹：工具调用、文件改动、计划。界面按 message 聚合显示。
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS social_message_traces (
+          id TEXT PRIMARY KEY,
+          message_id TEXT NOT NULL REFERENCES social_messages(id) ON DELETE CASCADE,
+          seq INTEGER NOT NULL,
+          kind TEXT NOT NULL CHECK (kind IN ('tool', 'file', 'plan', 'notice')),
+          name TEXT NOT NULL,
+          status TEXT NOT NULL CHECK (status IN ('running', 'completed', 'failed')),
+          detail TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS social_message_traces_message
+          ON social_message_traces(message_id, seq);
+      `);
+      db.prepare(
+        'INSERT INTO social_schema_migrations(version, applied_at) VALUES (45, ?)',
+      ).run(isoNow());
+    })();
+  }
 }

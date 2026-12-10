@@ -333,6 +333,18 @@ export interface NoemaSocialRoom {
   } | null;
 }
 
+export interface NoemaMessageTrace {
+  id: string;
+  messageId: string;
+  seq: number;
+  kind: 'tool' | 'file' | 'plan' | 'notice';
+  name: string;
+  status: 'running' | 'completed' | 'failed';
+  detail: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface NoemaSocialMessage {
   id: string;
   roomId: string;
@@ -349,6 +361,8 @@ export interface NoemaSocialMessage {
   errorMessage: string | null;
   /** 系统提示的类别；有值才在时间线上显示（例如 host_switch）。 */
   noticeKind?: string | null;
+  /** 这条回复的执行轨迹（工具、文件、计划）；没有就是没产生。 */
+  traces?: NoemaMessageTrace[];
   legacySourceId: string | null;
   forwardedSources: NoemaSocialForwardedSource[];
   replyTo: NoemaSocialReplySource | null;
@@ -1126,6 +1140,8 @@ export type NoemaSocialEvent =
         stepId?: string | null;
         detail?: string | null;
         output?: string | null;
+        /** 轨迹类别；缺省按工具处理（旧事件没有这个字段）。 */
+        kind?: 'tool' | 'file' | 'plan';
       };
     }
   | {

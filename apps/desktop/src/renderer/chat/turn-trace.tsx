@@ -7,7 +7,41 @@ export type LiveTraceEvent = {
   stepId?: string | null;
   detail?: string | null;
   output?: string | null;
+  /** 轨迹类别；缺省按工具处理。 */
+  kind?: 'tool' | 'file' | 'plan' | null;
 };
+
+/** 把落库的轨迹还原成同一条渲染路径，刷新后不必重新配对。 */
+export function eventsFromTraces(
+  traces: readonly {
+    id: string;
+    kind: 'tool' | 'file' | 'plan' | 'notice';
+    name: string;
+    status: 'running' | 'completed' | 'failed';
+    detail: string | null;
+  }[],
+): LiveTraceEvent[] {
+  const events: LiveTraceEvent[] = [];
+  for (const trace of traces) {
+    if (trace.kind === 'notice') continue;
+    events.push({
+      type: 'tool_call',
+      name: trace.name,
+      status: 'running',
+      stepId: trace.id,
+      detail: trace.detail,
+      kind: trace.kind,
+    });
+    events.push({
+      type: 'tool_result',
+      name: trace.name,
+      status: trace.status,
+      stepId: trace.id,
+      kind: trace.kind,
+    });
+  }
+  return events;
+}
 
 type TraceRow = {
   id: string;
@@ -15,6 +49,7 @@ type TraceRow = {
   detail: string | null;
   output: string | null;
   status: 'running' | 'completed' | 'failed';
+  kind: 'tool' | 'file' | 'plan';
 };
 
 function label(name: string | null | undefined) {
@@ -33,13 +68,20 @@ function label(name: string | null | undefined) {
 function rowsOf(events: LiveTraceEvent[]) {
   const rows: TraceRow[] = [];
   for (const [index, event] of events.entries()) {
+    const kind = event.kind ?? 'tool';
     if (event.type === 'tool_call') {
       rows.push({
         id: event.stepId ?? `step-${index}`,
-        label: label(event.name),
-        detail: event.detail ?? null,
+        label:
+          kind === 'file'
+            ? '文件改动'
+            : kind === 'plan'
+              ? '计划'
+              : label(event.name),
+        detail: event.detail ?? (kind === 'file' ? (event.name ?? null) : null),
         output: event.output ?? null,
         status: 'running',
+        kind,
       });
       continue;
     }
@@ -115,7 +157,7 @@ export function TurnTrace({
             const isOpen = expanded === row.id;
             return (
               <div
-                className={`turn-trace-step is-${row.status}${isOpen ? ' is-open' : ''}`}
+                className={`turn-trace-step is-${row.status} is-kind-${row.kind}${isOpen ? ' is-open' : ''}`}
                 key={row.id}
               >
                 <button

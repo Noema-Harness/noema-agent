@@ -3586,3 +3586,60 @@ test('a room notice is a system message that carries its own kind', () => {
     db.close();
   }
 });
+
+test('a reply keeps its execution traces, upserting one row per key', () => {
+  const { db, social } = makeStores();
+  try {
+    const messageId = social.appendRoomNotice({
+      roomId: 'room-noema',
+      kind: 'host_switch',
+      content: '执行者已切换。',
+    });
+    social.recordMessageTrace({
+      messageId,
+      key: 'tool:call-1',
+      kind: 'tool',
+      name: 'pwsh',
+      status: 'running',
+      detail: 'npm test',
+    });
+    social.recordMessageTrace({
+      messageId,
+      key: 'tool:call-1',
+      kind: 'tool',
+      name: 'pwsh',
+      status: 'completed',
+    });
+    social.recordMessageTrace({
+      messageId,
+      key: 'file:call-1:a.txt',
+      kind: 'file',
+      name: 'a.txt',
+      status: 'completed',
+      detail: 'created',
+    });
+
+    const snapshot = social.getRoomSnapshot('room-noema');
+    const message = snapshot.messages.find((item) => item.id === messageId);
+    assert.equal(message.traces.length, 2);
+    assert.equal(message.traces[0].status, 'completed');
+    assert.equal(message.traces[0].detail, 'npm test');
+    assert.deepEqual(
+      message.traces.map((trace) => trace.kind),
+      ['tool', 'file'],
+    );
+    assert.throws(
+      () =>
+        social.recordMessageTrace({
+          messageId,
+          key: 'bad',
+          kind: 'unknown',
+          name: 'x',
+          status: 'completed',
+        }),
+      /不受支持/u,
+    );
+  } finally {
+    db.close();
+  }
+});

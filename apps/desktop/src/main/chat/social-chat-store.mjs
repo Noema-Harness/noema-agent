@@ -1070,6 +1070,9 @@ export class SocialChatStore {
           (row) => row.role === 'system' || allowedMessageIds.has(row.id),
         )
       : rows;
+    const tracesByMessage = this.listMessageTraces(
+      visibleRows.map((row) => row.id),
+    );
     const messages = visibleRows.map(({ seq: _seq, ...row }) =>
       hydrateMessage({
         ...row,
@@ -1085,6 +1088,9 @@ export class SocialChatStore {
             }
           : {}),
         historySources: historiesByAssistant.get(row.id) ?? [],
+        ...(tracesByMessage.has(row.id)
+          ? { traces: tracesByMessage.get(row.id) }
+          : {}),
       }),
     );
     return {
@@ -4623,6 +4629,78 @@ export class SocialChatStore {
    * 时间线里的可见提示（例如执行者切换）。system 消息平时不显示；
    * 只有带 notice_kind 的才由界面渲染成一条分隔线。
    */
+  /**
+   * 记录回复的执行轨迹（工具、文件改动、计划）。`key` 相同的写入会原地更新，
+   * 这样"开始/完成"是同一行，界面不必自己去配对。
+   */
+  recordMessageTrace({ messageId, key, kind, name, status, detail = null }) {
+    const normalizedMessageId = requireText(messageId, 'message ID', 200);
+    const normalizedKey = requireText(key, 'trace key', 200);
+    const normalizedKind = requireText(kind, 'trace kind', 20);
+    if (!['tool', 'file', 'plan', 'notice'].includes(normalizedKind)) {
+      throw new TypeError('trace kind 不受支持');
+    }
+    const normalizedStatus = requireText(status, 'trace status', 20);
+    if (!['running', 'completed', 'failed'].includes(normalizedStatus)) {
+      throw new TypeError('trace status 不受支持');
+    }
+    const id = `${normalizedMessageId}:${normalizedKey}`;
+    const now = isoNow();
+    this.db
+      .prepare(`
+        INSERT INTO social_message_traces
+          (id, message_id, seq, kind, name, status, detail, created_at, updated_at)
+        VALUES (
+          ?, ?,
+          COALESCE((SELECT MAX(seq) FROM social_message_traces WHERE message_id = ?), 0) + 1,
+          ?, ?, ?, ?, ?, ?
+        )
+        ON CONFLICT(id) DO UPDATE SET
+          name = excluded.name,
+          status = excluded.status,
+          detail = COALESCE(excluded.detail, social_message_traces.detail),
+          updated_at = excluded.updated_at
+      `)
+      .run(
+        id,
+        normalizedMessageId,
+        normalizedMessageId,
+        normalizedKind,
+        requireText(name, 'trace name', 400),
+        normalizedStatus,
+        detail === null ? null : String(detail).slice(0, 4_000),
+        now,
+        now,
+      );
+    return id;
+  }
+
+  listMessageTraces(messageIds) {
+    const ids = (Array.isArray(messageIds) ? messageIds : []).filter(
+      (id) => typeof id === 'string' && id,
+    );
+    if (!ids.length) return new Map();
+    const byMessage = new Map();
+    for (let offset = 0; offset < ids.length; offset += 400) {
+      const chunk = ids.slice(offset, offset + 400);
+      const rows = this.db
+        .prepare(`
+          SELECT id, message_id AS messageId, seq, kind, name, status, detail,
+                 created_at AS createdAt, updated_at AS updatedAt
+          FROM social_message_traces
+          WHERE message_id IN (${chunk.map(() => '?').join(', ')})
+          ORDER BY message_id, seq
+        `)
+        .all(...chunk);
+      for (const row of rows) {
+        const list = byMessage.get(row.messageId) ?? [];
+        list.push(row);
+        byMessage.set(row.messageId, list);
+      }
+    }
+    return byMessage;
+  }
+
   appendRoomNotice({ roomId, kind, content }) {
     const normalizedRoomId = requireText(roomId, 'room ID', 200);
     const normalizedKind = requireText(kind, 'notice kind', 40);

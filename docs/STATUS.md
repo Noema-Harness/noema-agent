@@ -45,6 +45,8 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - `node --test test/main/runtime/host-diagnostics.test.mjs` **4/4**：工具分类按宿主报的
   `toolKind`（execute→command、edit→write…）而不是工具名字符串；工具与回合诊断字段有界；
   只有 accepted 记成 completed。主聊现在会写 `host.tool.started/completed`、`host.turn.completed/failed`。
+- `node --test test/main/chat/social-chat-store.test.mjs` **53/53**：新增一条用例——回复的执行轨迹
+  按 `key` 原地更新（同一工具的开始/完成是一行），快照里能读回，非法 kind/status 直接拒绝。
 - `npm run host:smoke`：真 DSH 握手 OK；真 DSH 的 `session/new` 确实自报 `model`
   （`["deepseek-official","deepseek-v4-flash"]` 等三条）与 `reasoning_effort` 两个配置项。
 - **真宿主跑通一轮对话**：按端口开会话、选 `["deepseek-account","deepseek-flash"]`、

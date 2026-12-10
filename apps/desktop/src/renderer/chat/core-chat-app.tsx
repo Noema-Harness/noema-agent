@@ -10,7 +10,7 @@ import { visibleTimelineTurns } from '../../shared/chat/timeline-visibility.ts';
 import { NoemaButton } from '../ui/noema-button';
 import { Icon } from './presentation';
 import { markdownComponents } from './markdown';
-import { TurnTrace, type LiveTraceEvent } from './turn-trace';
+import { TurnTrace, eventsFromTraces, type LiveTraceEvent } from './turn-trace';
 import { useSocialChatController } from './use-social-chat-controller';
 import { WorkspaceFilesDialog } from './dialogs/workspace-files-dialog';
 import { AgentEditorDialog, ProjectEditorDialog } from './dialogs/team-dialogs';
@@ -737,9 +737,16 @@ export function CoreChatApp() {
         </div>
         <div className="message-content">
           {!user &&
-          liveTrace?.messageId === message.id &&
-          liveTrace.events.length ? (
-            <TurnTrace events={liveTrace.events} done={liveTrace.done} />
+          ((liveTrace?.messageId === message.id && liveTrace.events.length) ||
+            (message.traces?.length ?? 0) > 0) ? (
+            <TurnTrace
+              events={
+                liveTrace?.messageId === message.id && liveTrace.events.length
+                  ? liveTrace.events
+                  : eventsFromTraces(message.traces ?? [])
+              }
+              done={!(liveTrace?.messageId === message.id && !liveTrace.done)}
+            />
           ) : null}
           {editingMessageId === message.id ? (
             <div className="message-editor">

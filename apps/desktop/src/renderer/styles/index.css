@@ -7774,3 +7774,12 @@ select:disabled {
   border-radius: 999px;
   padding: 2px 10px;
 }
+
+.turn-trace-step.is-kind-file .turn-trace-mark {
+  background: #7d9a7a;
+  border-radius: 2px;
+}
+
+.turn-trace-step.is-kind-plan .turn-trace-mark {
+  background: #8f8aa8;
+}

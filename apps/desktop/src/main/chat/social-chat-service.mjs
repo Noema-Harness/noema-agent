@@ -897,6 +897,90 @@ export class SocialChatService {
     );
   }
 
+  /**
+   * 宿主事件 → 回复的执行轨迹：先落库（刷新后仍在），再推一条实时事件给界面。
+   * 轨迹是观测信息，写不进去不打断回复。
+   */
+  hostTraceFor(run) {
+    const messageId =
+      typeof run?.assistantMessageId === 'string'
+        ? run.assistantMessageId
+        : null;
+    if (!messageId) return undefined;
+    const record = (payload) => {
+      try {
+        this.store.recordMessageTrace({ messageId, ...payload });
+      } catch {
+        // 观测失败不影响回复。
+      }
+    };
+    return (event) => {
+      if (!event || typeof event !== 'object') return;
+      if (event.kind === 'tool') {
+        const running =
+          event.status === 'pending' || event.status === 'in_progress';
+        const status = running
+          ? 'running'
+          : event.status === 'failed'
+            ? 'failed'
+            : 'completed';
+        const detail = `类别：${event.toolKind}`;
+        record({
+          key: `tool:${event.toolCallId ?? event.title}`,
+          kind: 'tool',
+          name: event.title,
+          status,
+          detail,
+        });
+        this.emitRunEvent(run, 'chat-trace', {
+          event: {
+            type: running ? 'tool_call' : 'tool_result',
+            name: event.title,
+            status,
+            stepId: event.toolCallId,
+            kind: 'tool',
+            detail,
+          },
+        });
+        return;
+      }
+      if (event.kind === 'file') {
+        const detail = event.oldText === null ? '新建' : '修改';
+        record({
+          key: `file:${event.toolCallId}:${event.path}`,
+          kind: 'file',
+          name: event.path,
+          status: 'completed',
+          detail,
+        });
+        this.emitRunEvent(run, 'chat-trace', {
+          event: {
+            type: 'tool_result',
+            name: event.path,
+            status: 'completed',
+            stepId: `${event.toolCallId}:file`,
+            kind: 'file',
+            detail,
+          },
+        });
+        return;
+      }
+      if (event.kind === 'plan') {
+        const detail = event.entries
+          .map((entry) => entry.content)
+          .join(' · ')
+          .slice(0, 500);
+        record({
+          key: 'plan',
+          kind: 'plan',
+          name: '计划',
+          status: 'completed',
+          detail,
+        });
+      }
+    };
+  }
+
   beginSocialToolTrace(run, calls, requestId) {
     const result = this.diagnostics.beginSocialToolTrace(run, calls, requestId);
     for (const call of calls ?? []) {
@@ -1695,6 +1779,7 @@ export class SocialChatService {
         run.roomId,
       ).streamChat({
         model: run.model,
+        onEvent: this.hostTraceFor(run),
         messages,
         signal: run.controller.signal,
         usageOperation: 'social_project_tool_continuation',
@@ -2771,6 +2856,7 @@ export class SocialChatService {
         run.roomId,
       ).streamChat({
         model,
+        onEvent: this.hostTraceFor(run),
         messages,
         signal: controller.signal,
         onEvent: (event) => {
@@ -3033,6 +3119,7 @@ export class SocialChatService {
             run.roomId,
           ).streamChat({
             model,
+            onEvent: this.hostTraceFor(run),
             messages,
             signal: controller.signal,
             usageOperation: 'social_project_growth_followup',
@@ -3157,6 +3244,7 @@ export class SocialChatService {
             run.roomId,
           ).streamChat({
             model,
+            onEvent: this.hostTraceFor(run),
             messages,
             signal: controller.signal,
             usageOperation: 'social_specialist_followup',
@@ -3973,6 +4061,7 @@ export class SocialChatService {
             run.roomId,
           ).streamChat({
             model,
+            onEvent: this.hostTraceFor(run),
             messages,
             signal: controller.signal,
             usageOperation: 'social_personal_memory_followup',
@@ -4155,6 +4244,7 @@ export class SocialChatService {
             run.roomId,
           ).streamChat({
             model,
+            onEvent: this.hostTraceFor(run),
             messages,
             signal: controller.signal,
             usageOperation: 'social_asset_followup',
@@ -4264,6 +4354,7 @@ export class SocialChatService {
             run.roomId,
           ).streamChat({
             model,
+            onEvent: this.hostTraceFor(run),
             messages,
             signal: controller.signal,
             usageOperation: 'social_user_followup_confirmation',
