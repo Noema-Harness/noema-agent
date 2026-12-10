@@ -88,6 +88,8 @@ export type HostOpenOptions = Readonly<{
   env?: Readonly<Record<string, string>>;
   /** 递给宿主的 MCP 服务声明，格式由方言决定 */
   mcpServers?: readonly unknown[];
+  /** 已有的三档权限设置；缺省 ask（没有处理器时即拒绝） */
+  permissionMode?: 'read-only' | 'ask' | 'allow';
   onPermission?: (
     request: HostPermissionRequest,
   ) => Promise<HostPermissionDecision>;

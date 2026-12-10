@@ -32,6 +32,7 @@ import type {
   HostTurn,
   HostTurnStatus,
 } from '../port.ts';
+import { decidePermission } from '../permission-policy.ts';
 
 export type AcpDialect = Readonly<{
   id: string;
@@ -207,10 +208,10 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
         async ({
           params,
         }: ClientRequestContext<RequestPermissionRequest>): Promise<RequestPermissionResponse> => {
-          const handler = options.onPermission;
-          if (!handler) return { outcome: { outcome: 'cancelled' } };
-          const decision = await handler(
+          const decision = await decidePermission(
+            options.permissionMode ?? 'ask',
             permissionRequest(params, options.sessionId),
+            options.onPermission,
           );
           return decision.optionId
             ? { outcome: { outcome: 'selected', optionId: decision.optionId } }

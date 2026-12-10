@@ -22,6 +22,8 @@ Does not own: 产品定位（PRODUCT）、结构与数据地图（ARCHITECTURE�
 - `npm run docs:check`：文档登记与文档头、版本/基线/最后更新、文档里引用的脚本存在、提交钩子。
 - `npm run figure:check`：架构图与 `docs/ARCHITECTURE.md` 一致；图改了先判断内容，再 `npm run figure:build`。
 - `npm run source:check`：产品源码目录约定；`npm run workspace:check`：根目录与产物根登记；`npm run branches:check`：分支卫生。
+- `npm run host:smoke`：用本机真宿主跑一次 ACP 握手（`initialize` → `session/new` → `close`），不发 prompt，不花模型额度；
+  默认挑 `dsh`，也可 `node apps/desktop/scripts/acp-host-smoke.mjs <hostId>`。
 - `npm run check`：里程碑全量（workspace → branches → docs → figure → source-structure → lint → typecheck → tools:test → test）。
   CI 跑同一条链，本地过 = CI 过。
 - 任务超过两分钟（评测、打包、全量测试、大范围扫描）放后台作业或子代理，主进程只等结果。

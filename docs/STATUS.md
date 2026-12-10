@@ -26,14 +26,16 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 
 **证据**：
 
-- `node --test test/main/host/*.test.mjs` **7/7**：真 ACP 子进程（假 agent）跑通握手与会话、
+- `node --test test/main/host/*.test.mjs` **11/11**：真 ACP 子进程（假 agent）跑通握手与会话、
   文本事件、权限请求（有处理器 → allow；没有 → fail closed）、能力自报优先于方言底牌、
-  回合状态只认 `stopReason`、注册表按能力过滤。
+  回合状态只认 `stopReason`、注册表按能力过滤、三档权限到宿主选项的翻译。
+- `npm run host:smoke`：真 DSH（`dsh --profile acp`）握手成功，拿到 provider 会话
+  `8539e297-…`，协商结果 `mcp` stdio+http、`sessionResume`、`sessionList`；不发 prompt，不花额度。
 - `npm run typecheck`、`npm run source:check` 通过；`npm run check` 见「最后一次全量」。
 
 **未验证**：
 
-- 真 DSH 的 `dsh --profile acp` 端到端没跑（需要模型配置与额度）；方言目前只声明启动方式。
+- 真 DSH 的完整回合（prompt 与工具调用）没跑：需要 provider/model 配置与额度。
 - 执行路径仍走 `integrations/`；切换（让工单和根对话都经宿主端口）是下一步。
 - 界面方向仍待用户定（用户已明确此项要与模型分开讨论）。
 

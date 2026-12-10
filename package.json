@@ -16,6 +16,7 @@
     "e2e:dsh-fake-model": "npm run e2e:dsh-fake-model --workspace noema-desktop",
     "smoke:package": "npm run smoke:package --workspace noema-desktop",
     "smoke:installer": "pwsh -NoProfile -File apps/desktop/scripts/smoke-installer-lifecycle.ps1",
+    "host:smoke": "npm run host:smoke --workspace noema-desktop",
     "package:desktop": "npm run package --workspace noema-desktop",
     "make:desktop": "npm run make --workspace noema-desktop",
     "workspace:check": "node scripts/workspace.mjs check && node scripts/branches.mjs check",

@@ -30,6 +30,7 @@
     "smoke:hmr": "node scripts/smoke.mjs --hmr",
     "smoke:package": "node scripts/smoke-package.mjs",
     "smoke:installer": "pwsh -NoProfile -File scripts/smoke-installer-lifecycle.ps1",
+    "host:smoke": "node scripts/acp-host-smoke.mjs",
     "smoke:freellmapi": "node scripts/smoke-freellmapi.mjs",
     "e2e:social-work": "node scripts/social-work-e2e.mjs",
     "diagnostics:model-usage": "node scripts/model-usage-diagnostics.mjs"
