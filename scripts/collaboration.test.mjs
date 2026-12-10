@@ -3,26 +3,22 @@ import test from "node:test";
 
 import { guardContribution, isMaintainer, MAINTAINER_ONLY_PATHS } from "./collaboration.mjs";
 
-test("a collaborator can change product code and their own change", () => {
+test("a collaborator can change product code and tests", () => {
   const result = guardContribution({
     actor: "ichika0130",
     files: [
       "apps/desktop/src/main/platform/host-platform.ts",
-      "openspec/changes/dsh-macos/tasks.md",
+      "apps/desktop/test/main/platform.test.mjs",
     ],
   });
   assert.deepEqual(result.errors, []);
   assert.deepEqual(result.notices, []);
 });
 
-test("a collaborator can correct docs and specs but not the governance mechanism", () => {
+test("a collaborator can correct docs but not the maintainer-only paths", () => {
   const allowed = guardContribution({
     actor: "ichika0130",
-    files: [
-      "docs/STATUS.md",
-      "docs/ARCHITECTURE.md",
-      "openspec/specs/social-conversations/spec.md",
-    ],
+    files: ["docs/STATUS.md", "docs/ARCHITECTURE.md", "README.md"],
   });
   assert.deepEqual(allowed.errors, []);
 

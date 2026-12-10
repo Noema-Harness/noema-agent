@@ -19,11 +19,8 @@
     ".work",
     "apps",
     "docs",
-    "governance",
     "node_modules",
-    "plugins",
-    "scripts",
-    "skills"
+    "scripts"
   ],
   "cleanableArtifacts": [
     ".work/runs",
@@ -33,9 +30,7 @@
     "days": 7,
     "keep": [
       ".work/releases",
-      ".work/archive",
-      ".work/inbox-bridge",
-      ".work/session-compact"
+      ".work/archive"
     ]
   },
   "generatedDirectories": [

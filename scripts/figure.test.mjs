@@ -8,7 +8,6 @@ import {
   candidateHash,
   checkFigure,
   checkFigures,
-  checkGovernanceFigure,
   collectSectionHashes,
   evaluateFigureFreshness,
   parseDocumentSections,
@@ -261,120 +260,6 @@ test("sections are cut by heading level and hashed by body", () => {
   const hashes = collectSectionHashes(doc, ["A", "missing"]);
   assert.equal(hashes[0].sha256, sha256(Buffer.from(sections.get("A"))));
   assert.equal(hashes[1].sha256, null);
-});
-
-test("the governance figure has its own source, anchors and check", () => {
-  const root = makeRoot();
-  try {
-    const missing = checkGovernanceFigure(root).errors;
-    assert.ok(
-      missing.some((error) => /缺少治理全景图源文件/u.test(error)),
-      missing.join("\n"),
-    );
-
-    const combined = checkFigures(root).errors;
-    assert.ok(
-      combined.some((error) => /\[治理全景图\] 缺少治理全景图源文件/u.test(error)),
-      combined.join("\n"),
-    );
-
-    const governanceHtml = Buffer.from("<html>governance</html>");
-    const png = Buffer.from("GOVPNG-0123456789");
-    const readme = [
-      "# Governance",
-      "",
-      "![治理全景](governance/assets/governance-map.png)",
-      "",
-      "[交互版](governance/assets/governance-map.html)",
-      "",
-      "## 三层结构",
-      "",
-      "三层。",
-      "",
-      "## 四道门",
-      "",
-      "四道。",
-      "",
-      "## 三阶段规则包",
-      "",
-      "规则包。",
-      "",
-      "## 条目生命周期",
-      "",
-      "生命周期。",
-      "",
-    ].join("\n");
-    const agents = [
-      "# AGENTS",
-      "",
-      "![治理](governance/assets/governance-map.png)",
-      "",
-      "[交互版](governance/assets/governance-map.html)",
-      "",
-      "## 阶段地图",
-      "",
-      "地图。",
-      "",
-    ].join("\n");
-    const candidate = {
-      diagram_type: "architecture",
-      meta: { title: "governance", output: "governance/assets/governance-map.html" },
-    };
-    fs.mkdirSync(path.join(root, "governance", "assets"), { recursive: true });
-    fs.writeFileSync(path.join(root, "governance", "README.md"), readme);
-    fs.writeFileSync(path.join(root, "AGENTS.md"), agents);
-    fs.writeFileSync(
-      path.join(root, "governance", "assets", "governance-map.html"),
-      governanceHtml,
-    );
-    fs.writeFileSync(path.join(root, "governance", "assets", "governance-map.png"), png);
-    fs.writeFileSync(
-      path.join(root, "governance", "assets", "governance-map.source.json"),
-      JSON.stringify(
-        {
-          version: 1,
-          source: {
-            doc: "governance/README.md",
-            sha256: sha256(Buffer.from(readme)),
-            sections: collectSectionHashes(readme, FIGURES.governance.sections),
-            candidateSha256: candidateHash(candidate),
-          },
-          assets: {
-            html: {
-              path: "governance/assets/governance-map.html",
-              sha256: sha256(governanceHtml),
-              bytes: governanceHtml.length,
-            },
-            png: {
-              path: "governance/assets/governance-map.png",
-              sha256: sha256(png),
-              bytes: png.length,
-            },
-          },
-          updatedAt: "2026-11-16T00:00:00.000Z",
-          candidate,
-        },
-        null,
-        2,
-      ),
-    );
-
-    assert.deepEqual(checkGovernanceFigure(root).errors, []);
-    assert.deepEqual(checkFigures(root).errors, []);
-
-    fs.writeFileSync(
-      path.join(root, "governance", "README.md"),
-      "# Governance\n\n治理结构变了。\n",
-    );
-    const stale = checkGovernanceFigure(root).errors;
-    assert.ok(
-      stale.some((error) => /governance\/README\.md 在出图后已变化/u.test(error)),
-      stale.join("\n"),
-    );
-    fs.writeFileSync(path.join(root, "governance", "README.md"), readme);
-  } finally {
-    fs.rmSync(root, { recursive: true, force: true });
-  }
 });
 
 test("PR mode turns figure drift into a notice instead of a failure", () => {

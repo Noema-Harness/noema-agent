@@ -1,34 +1,13 @@
-// 提交门与文档门的全部机械判定。此文件只回答「生成物是否自洽」，
-// 不承载治理规则文本（规则在 governance/，命令在 docs/OPERATIONS.md）。
-//
+// 文档门与提交门：只回答「文档与仓库是否自洽」。
 // 入口：`npm run docs:check`、`npm run check`（里程碑）、`.githooks/pre-commit`。
 
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import {
-  focusSession,
-  openFindings,
-  upgradeState,
-  validateState,
-} from "../governance/core/state.mjs";
 import { resolveGitExecutable } from "./git-exec.mjs";
-import { checkSkill } from "./skill-sync.mjs";
 
 const DOCS_PREFIX = "docs/";
 const PRODUCT_CODE_PREFIX = "apps/desktop/src/";
-const GOVERNANCE_WORDS = [
-  "治理",
-  "门槛",
-  "门禁",
-  "条目",
-  "决议",
-  "阶段",
-  "待裁",
-  "批次",
-  "开工清单",
-  "验收项",
-];
 
 export function localToday(now = new Date()) {
   const year = now.getFullYear();
@@ -98,94 +77,17 @@ function stagedPaths(root, git) {
     .map((line) => line.replaceAll("\\", "/"));
 }
 
-/** docs/ 新增内容里出现治理词时只提示：治理规则应当写在 governance/，别回流。 */
-export function findGovernanceWordsInDocs(diffText) {
-  const hits = [];
-  let file = "";
-  for (const line of diffText.split("\n")) {
-    if (line.startsWith("+++ b/")) {
-      file = line.slice(6);
-      continue;
-    }
-    if (!line.startsWith("+") || line.startsWith("+++")) continue;
-    if (!file.startsWith(DOCS_PREFIX) || file === "docs/DECISIONS.md") continue;
-    const word = GOVERNANCE_WORDS.find((candidate) => line.includes(candidate));
-    if (word) hits.push({ file, word });
-  }
-  return hits;
-}
-
-/** 内核是通用层：出现项目专名或仓库路径就说明分层失败。 */
-export function findCoreBoundaryProblems(files) {
-  const problems = [];
-  for (const { name, text } of files) {
-    const rules = [
-      { pattern: /\bnoema\b/iu, why: "Noema 专名" },
-      { pattern: /apps[/\\]desktop/u, why: "仓库路径 apps/desktop" },
-      { pattern: /(^|[^\w])docs[/\\]/u, why: "仓库路径 docs/" },
-      { pattern: /\.work[/\\]/u, why: "仓库路径 .work/" },
-    ];
-    text.split("\n").forEach((line, index) => {
-      for (const rule of rules) {
-        if (rule.pattern.test(line)) problems.push({ name, line: index + 1, why: rule.why });
-      }
-    });
-  }
-  return problems;
-}
-
-function governanceCoreFiles(root) {
-  const dir = path.join(root, "governance", "core");
-  let names = [];
-  try {
-    names = fs
-      .readdirSync(dir)
-      .filter((name) => name.endsWith(".mjs") && !name.endsWith(".test.mjs"));
-  } catch {
-    return [];
-  }
-  return names.map((name) => ({
-    name: path.posix.join("governance", "core", name),
-    text: readText(path.join(dir, name)) ?? "",
-  }));
-}
-
-/** 「用户预期会不会变」判不了机器，但「改的是产品行为、还是测试/文档」判得了。 */
-export function changeScope(staged) {
+/** 提交门只播报这次改了什么，不代替人判断。 */
+export function changeSummary(staged) {
   if (!staged.length) return null;
   const behavior = staged.filter((name) => name.startsWith(PRODUCT_CODE_PREFIX));
-  const tooling = staged.filter(
-    (name) => name.startsWith("scripts/") || name.startsWith("governance/"),
-  );
+  const tooling = staged.filter((name) => name.startsWith("scripts/") || name.startsWith(".github/"));
   const rest = staged.filter((name) => !behavior.includes(name) && !tooling.includes(name));
   const parts = [];
   if (behavior.length) parts.push(`产品行为 ${behavior.length} 个文件`);
-  if (tooling.length) parts.push(`治理工具 ${tooling.length} 个文件`);
+  if (tooling.length) parts.push(`检查/工作流 ${tooling.length} 个文件`);
   if (rest.length) parts.push(`文档/测试/其他 ${rest.length} 个文件`);
-  const scope = behavior.length ? "行为路径" : "自由执行路径";
-  const rule = behavior.length
-    ? "先在会话里把范围写定（state -- scope），再改；改完回验收态对照范围"
-    : "不需要范围与验收，过提交门即可";
-  return { scope, notice: `本次改动（${parts.join("、")}）→ ${scope}：${rule}` };
-}
-
-// 状态数据是治理的唯一真相：机器每次过门都真的读一遍，不只信任文件存在。
-export function checkState(root) {
-  const errors = [];
-  const raw = readJson(path.join(root, "governance", "data", "state.json"));
-  if (raw === null) {
-    errors.push("缺少 governance/data/state.json：先用 npm run state 记录当前状态");
-    return { errors, state: null };
-  }
-  let doc;
-  try {
-    doc = upgradeState(raw);
-  } catch (error) {
-    errors.push(`governance/data/state.json 无法升级：${error.message}`);
-    return { errors, state: null };
-  }
-  for (const problem of validateState(doc)) errors.push(`状态数据：${problem}`);
-  return { errors, state: doc };
+  return `本次改动：${parts.join("、")}`;
 }
 
 export function checkDocuments(root, git) {
@@ -213,25 +115,6 @@ export function checkDocuments(root, git) {
     if (!allowed.has(name)) {
       errors.push(`docs/ 出现未登记文档 ${name}；一个事实一个权威源，合并或删除后再提交`);
     }
-  }
-
-  const docDiff = git(["diff", "--unified=0", "HEAD", "--", "docs"]);
-  if (docDiff.ok) {
-    for (const hit of findGovernanceWordsInDocs(docDiff.text).slice(0, 3)) {
-      notices.push(
-        `${hit.file} 新增内容出现治理词「${hit.word}」：确认它只是指针；治理规则写进 governance/`,
-      );
-    }
-  }
-
-  const stateCheck = checkState(root);
-  errors.push(...stateCheck.errors);
-
-  const coreProblems = findCoreBoundaryProblems(governanceCoreFiles(root));
-  for (const problem of coreProblems.slice(0, 5)) {
-    errors.push(
-      `${problem.name}:${problem.line} 出现${problem.why}：内核是通用层，项目路径与专名放适配层（scripts/）`,
-    );
   }
 
   const packageVersion = readJson(path.join(root, "package.json"))?.version;
@@ -264,20 +147,15 @@ export function checkDocuments(root, git) {
     const hooksPath = git(["config", "--get", "core.hooksPath"]).text.trim();
     if (hooksPath !== ".githooks") {
       errors.push(
-        `git core.hooksPath 是「${hooksPath || "(未设置)"}」，文档门槛未安装；执行：git config core.hooksPath .githooks`,
+        `git core.hooksPath 是「${hooksPath || "(未设置)"}」，提交前检查未安装；执行：git config core.hooksPath .githooks`,
       );
     }
   }
   if (!fs.existsSync(path.join(root, ".githooks", "pre-commit"))) {
-    errors.push("缺少 .githooks/pre-commit：提交前门槛被删除");
+    errors.push("缺少 .githooks/pre-commit：提交前检查被删除");
   }
-  const skill = checkSkill(root, { ci: inCi });
-  errors.push(...skill.errors);
-  notices.push(...skill.notices);
 
-  const documentedScripts = new Set(
-    Object.keys(readJson(path.join(root, "package.json"))?.scripts ?? {}),
-  );
+  const knownScripts = new Set(Object.keys(readJson(path.join(root, "package.json"))?.scripts ?? {}));
   const documented = ["AGENTS.md", "README.md", "CONTRIBUTING.md", "docs/OPERATIONS.md"];
   const workflowDir = path.join(root, ".github", "workflows");
   if (fs.existsSync(workflowDir)) {
@@ -292,11 +170,7 @@ export function checkDocuments(root, git) {
     if (text === null) continue;
     for (const match of text.matchAll(/(?<![a-z])npm run ([a-z][a-z0-9:_-]*)/gu)) {
       const script = match[1];
-      if (documentedScripts.has(script)) continue;
-      const lineStart = text.lastIndexOf("\n", match.index) + 1;
-      const lineEnd = text.indexOf("\n", match.index);
-      const line = text.slice(lineStart, lineEnd === -1 ? undefined : lineEnd);
-      if (line.includes("--workspace")) continue;
+      if (knownScripts.has(script)) continue;
       errors.push(`${name} 引用了不存在的脚本 npm run ${script}：改 package.json 时同步文档与 CI`);
     }
   }
@@ -309,20 +183,8 @@ export function checkPrecommit(root, options = {}) {
   const errors = [...docs.errors];
   const notices = [...docs.notices];
   const staged = options.stagedPaths ?? stagedPaths(root, git);
-  const code = staged.filter((name) => name.startsWith(PRODUCT_CODE_PREFIX));
-  if (code.length) {
-    const state = checkState(root).state;
-    const scope = state ? focusSession(state)?.scope : null;
-    if (!state || !scope) {
-      errors.push(
-        `产品行为 ${code.length} 个文件没有范围：先写 npm run state -- scope "这次做什么"（小修用 --kind 修复），再提交`,
-      );
-    } else {
-      notices.push(`产品行为 ${code.length} 个文件，落在范围「${scope.text}」内（${scope.kind}）`);
-    }
-  }
-  const change = changeScope(staged);
-  if (change) notices.unshift(change.notice);
+  const change = changeSummary(staged);
+  if (change) notices.unshift(change);
   return { errors, notices, staged };
 }
 

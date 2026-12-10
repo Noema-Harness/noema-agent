@@ -19,10 +19,8 @@ import { spawn, spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 /**
- * 两张图，各自的读者不同：
- * - architecture：用户向，入口是 README，源是 docs/ARCHITECTURE.md（产品结构）。
- * - governance：维护者向，入口是 AGENTS.md，源是 AGENTS.md（治理结构）。
- * 每张图都必须有它的入口引用，否则图会被忘掉。
+ * 一张图：入口是 README，源是 docs/ARCHITECTURE.md（产品结构）。
+ * 图必须在入口里被引用，否则图会被忘掉。
  *
  * `sections` 是图真正依赖的章节：这些章节的正文变了，说明图可能已经过时，
  * 必须重新判断，而不是像过去那样只重跑渲染、内容原地不动。章节按标题字面匹配。
@@ -37,16 +35,6 @@ export const FIGURES = {
     doc: "docs/ARCHITECTURE.md",
     anchors: ["README.md"],
     sections: ["2. 进程与依赖方向", "3.1 AgentRuntime 核心", "5. 一次执行的路径", "6. 代码地图"],
-  },
-  governance: {
-    key: "governance",
-    label: "治理全景图",
-    source: "governance/assets/governance-map.source.json",
-    html: "governance/assets/governance-map.html",
-    png: "governance/assets/governance-map.png",
-    doc: "governance/README.md",
-    anchors: ["governance/README.md", "AGENTS.md"],
-    sections: ["状态与门", "数据与工作台", "事实所有权"],
   },
 };
 
@@ -256,9 +244,7 @@ export function checkFigure(root = process.cwd()) {
   return checkOne(root, FIGURES.architecture);
 }
 
-export function checkGovernanceFigure(root = process.cwd()) {
-  return checkOne(root, FIGURES.governance);
-}
+
 
 export function checkFigures(root = process.cwd(), options = {}) {
   const soft = options.soft === true;
@@ -602,7 +588,7 @@ if (invokedDirectly) {
     }
   } else {
     console.error(
-      `用法：node scripts/figure.mjs <check|build [architecture|governance|all] [--sections-changed "理由"]>`,
+      `用法：node scripts/figure.mjs <check|build [architecture|all] [--sections-changed "理由"]>`,
     );
     process.exitCode = 2;
   }

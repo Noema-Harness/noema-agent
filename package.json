@@ -15,6 +15,7 @@
     "smoke": "npm run smoke --workspace noema-desktop",
     "e2e:dsh-fake-model": "npm run e2e:dsh-fake-model --workspace noema-desktop",
     "smoke:package": "npm run smoke:package --workspace noema-desktop",
+    "smoke:installer": "pwsh -NoProfile -File apps/desktop/scripts/smoke-installer-lifecycle.ps1",
     "package:desktop": "npm run package --workspace noema-desktop",
     "make:desktop": "npm run make --workspace noema-desktop",
     "workspace:check": "node scripts/workspace.mjs check && node scripts/branches.mjs check",
@@ -23,21 +24,14 @@
     "branches:prune": "node scripts/branches.mjs prune",
     "branches:test": "node --test scripts/branches.test.mjs",
     "source:check": "node scripts/source-structure.mjs",
-    "check": "node scripts/governance.mjs milestone",
+    "check": "node scripts/check.mjs milestone",
     "docs:check": "node scripts/maintenance.mjs docs",
     "figure:check": "node scripts/figure.mjs check",
-    "maintenance:test": "node --test scripts/maintenance.test.mjs",
     "figure:build": "node scripts/figure.mjs build all",
     "figure:test": "node --test scripts/figure.test.mjs",
-    "inbox": "node scripts/inbox.mjs list",
-    "tools:test": "node --test scripts/governance.test.mjs && node --test scripts/maintenance.test.mjs && node --test scripts/figure.test.mjs && node --test scripts/branches.test.mjs && node --test scripts/workspace.test.mjs && node --test scripts/skill-sync.test.mjs && node --test scripts/collaboration.test.mjs && node --test governance/core/state.test.mjs && node --test scripts/work-view.test.mjs && node --test scripts/quickstart.test.mjs",
-    "governance:test": "node --test scripts/governance.test.mjs",
-    "skill:install": "node scripts/skill-sync.mjs install",
-    "guard": "node scripts/collaboration.mjs",
-    "state": "node scripts/state.mjs",
-    "state:test": "node --test governance/core/state.test.mjs",
-    "inbox:ack": "node scripts/inbox.mjs ack",
-    "work:view": "node scripts/work-view.mjs"
+    "maintenance:test": "node --test scripts/maintenance.test.mjs",
+    "tools:test": "node --test scripts/check.test.mjs && node --test scripts/maintenance.test.mjs && node --test scripts/figure.test.mjs && node --test scripts/branches.test.mjs && node --test scripts/workspace.test.mjs && node --test scripts/collaboration.test.mjs",
+    "guard": "node scripts/collaboration.mjs"
   },
   "engines": {
     "node": ">=24.21 <25"

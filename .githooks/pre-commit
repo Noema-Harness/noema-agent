@@ -1,3 +1,3 @@
 #!/bin/sh
-# Governance entry (seconds): documents, plan, and staged-code pairing.
-exec node "$(git rev-parse --show-toplevel)/scripts/governance.mjs" commit
+# 提交前：文档自洽 + 这次改了什么（秒级）。
+exec node "$(git rev-parse --show-toplevel)/scripts/check.mjs" commit

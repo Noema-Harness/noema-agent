@@ -2,7 +2,7 @@
 
 Authority: 本文件是 Noema 产品定义、范围、角色模型与用户可观察行为的唯一权威来源。
 Update when: 目标用户、要解决的问题、产品原则、范围与非目标、角色/会话/工单模型、用户可见行为或验收标准变化。
-Does not own: 当前版本、测试、安装与交付状态（见 [STATUS](STATUS.md)）；系统结构、数据表、执行边界与代码地图（见 [ARCHITECTURE](ARCHITECTURE.md)）；长期决定与理由（已并入 `governance/` 与提交信息）；开发、发布与诊断命令（见 [OPERATIONS](OPERATIONS.md)）；Agent 维护与文档路由规则（见 [AGENTS](../AGENTS.md)）。
+Does not own: 当前版本、测试、安装与交付状态（见 [STATUS](STATUS.md)）；系统结构、数据表、执行边界与代码地图（见 [ARCHITECTURE](ARCHITECTURE.md)）；长期决定与理由（记录在提交信息与 ARCHITECTURE 的取舍说明里）；开发、发布与诊断命令（见 [OPERATIONS](OPERATIONS.md)）；Agent 维护与文档路由规则（见 [AGENTS](../AGENTS.md)）。
 
 ## 一句话
 
