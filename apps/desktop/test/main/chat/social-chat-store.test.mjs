@@ -3657,3 +3657,26 @@ test('a reply keeps its execution traces, upserting one row per key', () => {
     db.close();
   }
 });
+
+test('per-agent tool grants are recorded without changing the default', () => {
+  const { db, social: store } = makeStores();
+  try {
+    assert.deepEqual(store.listAgentToolGrants('noema'), []);
+    store.setAgentToolGrant('noema', 'start_work_ticket', true);
+    store.setAgentToolGrant('noema', 'read_file', false);
+    const grants = store.listAgentToolGrants('noema');
+    assert.deepEqual(grants, [
+      { toolName: 'read_file', revoked: false },
+      { toolName: 'start_work_ticket', revoked: true },
+    ]);
+    store.setAgentToolGrant('noema', 'start_work_ticket', false);
+    assert.deepEqual(
+      store
+        .listAgentToolGrants('noema')
+        .find((grant) => grant.toolName === 'start_work_ticket'),
+      { toolName: 'start_work_ticket', revoked: false },
+    );
+  } finally {
+    db.close();
+  }
+});

@@ -313,6 +313,35 @@ export class SocialChatStore {
       }));
   }
 
+  listAgentToolGrants(agentId) {
+    const id = requireText(agentId, '成员', 200);
+    return this.db
+      .prepare(`
+        SELECT tool_name AS toolName, revoked
+        FROM social_agent_tool_grants
+        WHERE agent_id = ?
+        ORDER BY tool_name
+      `)
+      .all(id)
+      .map((row) => ({ toolName: row.toolName, revoked: row.revoked === 1 }));
+  }
+
+  /** revoked=true 记一条撤销；false 记一条明确授予。没有行就是"没配置"。 */
+  setAgentToolGrant(agentId, toolName, revoked = false) {
+    const id = requireText(agentId, '成员', 200);
+    const name = requireText(toolName, '工具名', 64);
+    this.db
+      .prepare(`
+        INSERT INTO social_agent_tool_grants(agent_id, tool_name, revoked, updated_at)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(agent_id, tool_name) DO UPDATE SET
+          revoked = excluded.revoked,
+          updated_at = excluded.updated_at
+      `)
+      .run(id, name, revoked ? 1 : 0, isoNow());
+    return { agentId: id, toolName: name, revoked: Boolean(revoked) };
+  }
+
   listRooms() {
     return this.db
       .prepare(`

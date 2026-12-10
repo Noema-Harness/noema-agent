@@ -77,9 +77,7 @@ import { createWorkRuntimeRegistry } from './runtime/work-runtime-registry.ts';
 import { NoemaProjectExecutor } from './host/native/executor.mjs';
 import { createNoemaToolRegistry } from './runtime/noema-tool-registry.ts';
 import { NoemaToolSession } from './mcp/noema-tool-session.ts';
-import { createChatTicketTool } from './chat/chat-ticket-tool.ts';
-import { createProjectTeamTools } from './chat/project-team-tools.ts';
-import { createNoemaReadTools } from './chat/noema-read-tools.ts';
+import { createHostMcpToolDefinitions } from './chat/chat-tools.ts';
 import { isMainFrameIpcEvent } from './platform/window-security.ts';
 import {
   createSocialReplyNotificationHandler,
@@ -831,27 +829,35 @@ async function startNoema() {
             !agent.archivedAt &&
             agent.capabilities.includes('project-work'),
         );
+        const toolRegistry = createNoemaToolRegistry(
+          createHostMcpToolDefinitions({
+            availableAssignees: chatAssignees.map((agent) => agent.name),
+            resolveAssignee: (name: string) =>
+              chatAssignees.find((agent) => agent.name === name)?.id ?? null,
+            startTicket: (input: {
+              prompt: string;
+              workspacePath?: string | null;
+              sessionId?: string | null;
+              agentId?: string;
+            }) => socialWorkService!.startTicket(input),
+            proposeTeam: (input: object) =>
+              socialChatService!.proposeProjectTeamFromTool(input),
+            decideTeam: (input: object) =>
+              socialChatService!.decideProjectTeamFromTool(input),
+          }),
+        );
+        // 工具授权表现在只对 Noema 本人读取：没有行 = 没配置 = 默认全开。
+        const toolGrants: Array<{ toolName: string; revoked: boolean }> =
+          socialChatStore.listAgentToolGrants('noema');
         chatToolSession = new NoemaToolSession({
-          registry: createNoemaToolRegistry([
-            createChatTicketTool({
-              availableAssignees: chatAssignees.map((agent) => agent.name),
-              resolveAssignee: (name: string) =>
-                chatAssignees.find((agent) => agent.name === name)?.id ?? null,
-              startTicket: (input: {
-                prompt: string;
-                workspacePath?: string | null;
-                sessionId?: string | null;
-                agentId?: string;
-              }) => socialWorkService!.startTicket(input),
-            }),
-            ...createProjectTeamTools({
-              propose: (input: object) =>
-                socialChatService!.proposeProjectTeamFromTool(input),
-              decide: (input: object) =>
-                socialChatService!.decideProjectTeamFromTool(input),
-            }),
-            ...createNoemaReadTools(),
-          ]),
+          tools: toolRegistry.listForAgent('host-mcp', {
+            granted: toolGrants
+              .filter((grant) => !grant.revoked)
+              .map((grant) => grant.toolName),
+            revoked: toolGrants
+              .filter((grant) => grant.revoked)
+              .map((grant) => grant.toolName),
+          }),
         });
         await chatToolSession.start();
         const dshChatRuntime = new DshChatRuntime({

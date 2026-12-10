@@ -165,6 +165,17 @@ Noema 和执行者共用同一套个体结构：
 - **CapabilityUnit** 是 Competence 的最小可执行单位；岗位包与项目是组织层组合，不进入个体内部。
 - 六模块是目标架构；当前 0.7.6 仍以提示词、工具和 room/branch 为主，ContextCompiler、Memory Store、ModuleHost 热重载未交付。
 
+### 4.1 工具目录与授权
+
+工具只有一份目录（`runtime/noema-tool-registry.ts`），每条定义带两个元数据：
+
+- `exposure`：出现在哪个执行面（`host-mcp` / `native` / `work`）。宿主通过 loopback MCP 看到的、原生循环调用的、工单执行者能用的，都是同一份定义按面裁剪，不再各写一套。
+- `sideEffect`：`none` / `read` / `write` / `spawn`。审批与权限过滤只认这一档，不认工具名；没写按 `write` 处理，不把未知工具当只读。
+
+按 agent 的授权存在 `social_agent_tool_grants`（授予/撤销按工具名）。**没有行 = 没配置 = 默认全开**——这是给以后按 agent 收紧权限的入口，不在还没有界面的时候改变现有行为。
+
+宿主自己的工具不在目录里：它们由宿主提供，Noema 只看端口事件；换宿主时它们整体视为"可替换能力"。
+
 ## 5. 一次执行的路径
 
 ```text

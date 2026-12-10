@@ -1526,4 +1526,24 @@ export function migrateSocialChatSchema(
       if (foreignKeysOn) db.pragma('foreign_keys = ON');
     }
   }
+  if (current < 49 && targetVersion >= 49) {
+    db.transaction(() => {
+      // 按 agent 的工具授权表：现在只落数据，界面与审批以后再接。
+      // 没有行 = 没配置 = 默认全开；撤销用 revoked=1 显式记录，便于审计。
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS social_agent_tool_grants (
+          agent_id TEXT NOT NULL REFERENCES social_agents(id) ON DELETE CASCADE,
+          tool_name TEXT NOT NULL,
+          revoked INTEGER NOT NULL DEFAULT 0 CHECK (revoked IN (0, 1)),
+          updated_at TEXT NOT NULL,
+          PRIMARY KEY (agent_id, tool_name)
+        );
+        CREATE INDEX IF NOT EXISTS social_agent_tool_grants_agent
+          ON social_agent_tool_grants(agent_id);
+      `);
+      db.prepare(
+        'INSERT INTO social_schema_migrations(version, applied_at) VALUES (49, ?)',
+      ).run(isoNow());
+    })();
+  }
 }
