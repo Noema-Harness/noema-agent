@@ -489,6 +489,8 @@ test('a mirror includes ignored, untracked and dirty files but no Git metadata',
       sourcePath: root,
       mirrorPath,
       expectedIdentity: identity.identity,
+      // 这条用例验的是镜像内容，不是磁盘余量；余量由别的用例覆盖。
+      freeSpace: () => 64 * 1024 * 1024 * 1024,
     });
     try {
       const manifest = await readCommandMirrorManifest(mirrorPath);

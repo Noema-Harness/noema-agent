@@ -32,6 +32,21 @@ export function createApprovalQueue({
         kind: option.kind,
       }));
       const key = `approval:${request.requestId}`;
+      // 先把等待登记好，再记录与推送：界面点击可能比推送回得还快。
+      const answer = new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          if (!pending.has(approvalId)) return;
+          pending.delete(approvalId);
+          resolve({ optionId: null, timedOut: true });
+        }, timeoutMs);
+        timer.unref?.();
+        pending.set(approvalId, {
+          settle: (optionId) => {
+            clearTimeout(timer);
+            resolve({ optionId, timedOut: false });
+          },
+        });
+      });
       record({
         messageId,
         key,
@@ -49,23 +64,10 @@ export function createApprovalQueue({
         options,
       });
 
-      const answer = await new Promise((resolve) => {
-        const timer = setTimeout(() => {
-          if (!pending.has(approvalId)) return;
-          pending.delete(approvalId);
-          resolve({ optionId: null, timedOut: true });
-        }, timeoutMs);
-        timer.unref?.();
-        pending.set(approvalId, {
-          settle: (optionId) => {
-            clearTimeout(timer);
-            resolve({ optionId, timedOut: false });
-          },
-        });
-      });
+      const settled = await answer;
 
       const chosen =
-        options.find((option) => option.id === answer.optionId) ?? null;
+        options.find((option) => option.id === settled.optionId) ?? null;
       record({
         messageId,
         key,
@@ -74,7 +76,7 @@ export function createApprovalQueue({
         status: chosen ? 'completed' : 'failed',
         detail: chosen
           ? chosen.label
-          : answer.timedOut
+          : settled.timedOut
             ? '超时未确认；按拒绝处理'
             : '已拒绝',
       });
@@ -85,7 +87,7 @@ export function createApprovalQueue({
         messageId,
         optionId: chosen?.id ?? null,
         label: chosen?.label ?? null,
-        timedOut: Boolean(answer.timedOut),
+        timedOut: Boolean(settled.timedOut),
       });
       return { optionId: chosen?.id ?? null };
     },
