@@ -26,9 +26,11 @@ Does not own: 产品定位（PRODUCT）、结构与数据地图（ARCHITECTURE�
   默认挑 `dsh`，也可 `node apps/desktop/scripts/acp-host-smoke.mjs <hostId>`。
 - `npm run e2e:host-fake-model`：真宿主 + 本地假模型走一遍工单路径（`ls` 可读、工作区内可写、read-only 拒绝写、
   工作区外写入被拒）；不需要模型额度，需要宿主在 PATH 上。宿主沙箱档由方言从端口的三档权限翻译过去。
-- `npm run ui:capture -- --out .work/ui-capture`：启动真实 Electron（`--no-sandbox`、独立 `--user-data-dir`），
-  渲染完成后由主进程 `capturePage` 写 `screenshot.png` 再退出；不依赖 CDP，也不读写真实的 Noema 资料。
-  图小于 10 KB 视为空白窗口并报错。看界面是否真的成型，用这条。
+- `npm run ui:capture`：启动真实 Electron（`--no-sandbox`、应用自己的测试入口设独立 userData），
+  主进程按界面清单逐个进入、`capturePage`、写 `<id>.png` 与 `manifest.json`，最后退出。
+  `--surfaces chat,settings` 只截指定界面；不填即全部。清单在 `src/main/testing/ui-capture.ts`，
+  加界面只在那里加一条，脚本不用改。不依赖 CDP；界面进不去或图小于 10 KB 会写进 manifest 并让命令失败。
+  看界面是否真的成型、改版前后有没有塌，用这条。
 - `npm run check`：里程碑全量（workspace → branches → docs → figure → source-structure → lint → typecheck → tools:test → test）。
   CI 跑同一条链，本地过 = CI 过。
 - 任务超过两分钟（评测、打包、全量测试、大范围扫描）放后台作业或子代理，主进程只等结果。

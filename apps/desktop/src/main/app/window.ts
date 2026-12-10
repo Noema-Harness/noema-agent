@@ -7,10 +7,10 @@ import {
   screen,
   shell,
 } from 'electron';
-import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { redactSensitiveText } from '../../shared/text/sensitive-text.ts';
+import { captureUiSurfaces, surfacesFromEnv } from '../testing/ui-capture.ts';
 import {
   createWindowPreferences,
   isInternalNavigation,
@@ -77,25 +77,27 @@ export function createMainWindow(options: MainWindowOptions): void {
     ),
   });
   options.setMainWindow(window);
-  // 验收用：渲染完成后截一张图再退出。窗口起不起得来、长什么样，都写进这张图。
-  const captureDir = process.env.NOEMA_CAPTURE_SCREENSHOT;
-  if (captureDir) {
+  // 界面截图：NOEMA_UI_CAPTURE_DIR 给出目录就逐个界面截图，写完退出。
+  // 界面清单在 src/main/testing/ui-capture.ts；这里只负责触发和收尾。
+  const uiCaptureDir = process.env.NOEMA_UI_CAPTURE_DIR;
+  if (uiCaptureDir) {
     window.webContents.once('did-finish-load', () => {
-      const delay = Number(process.env.NOEMA_CAPTURE_DELAY_MS) || 6_000;
+      const delay = Number(process.env.NOEMA_UI_CAPTURE_DELAY_MS) || 3_000;
       setTimeout(() => {
         void (async () => {
           try {
-            const image = await window.webContents.capturePage();
-            fs.mkdirSync(captureDir, { recursive: true });
-            fs.writeFileSync(
-              path.join(captureDir, 'screenshot.png'),
-              image.toPNG(),
-            );
-            options.writeRendererHealthLog('renderer-screenshot', {
-              dir: captureDir,
+            const result = await captureUiSurfaces(window, {
+              outDir: uiCaptureDir,
+              surfaces:
+                surfacesFromEnv(process.env.NOEMA_UI_CAPTURE_SURFACES) ??
+                undefined,
+            });
+            options.writeRendererHealthLog('renderer-ui-captured', {
+              manifest: result.manifestPath,
+              shots: result.shots.map((shot) => shot.id),
             });
           } catch (error) {
-            options.writeRendererHealthLog('renderer-screenshot-failed', {
+            options.writeRendererHealthLog('renderer-ui-capture-failed', {
               error: error instanceof Error ? error.message : String(error),
             });
           } finally {

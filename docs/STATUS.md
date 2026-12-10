@@ -80,7 +80,7 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - `execution/` 已拆空：Windows Runner 归 `platform/windows-runner/`，命令镜像/文件服务/git 审查归
   `workspace/`，工单编排归 `work/`，内置引擎归 `host/native/`；死模块 `project-command-sandbox` 已删除。
 - 界面观感可复现验证：
-pm run ui:capture 启动真实 Electron、渲染完成后写 screenshot.png。本机首屏（未配置模型）已确认布局、侧栏与输入区正常；其余界面（设置、诊断、工单检查器）尚未逐屏看过。- 界面方向仍待用户定（用户已明确此项要与模型分开讨论）。
+pm run ui:capture 逐个界面截图并写 manifest。2026-12-11 本机跑过 chat / team / projects / members / settings / chat-narrow 六屏，尺寸与文案都对；设置对话框、窄窗口布局亲眼确认过。诊断面板与工单检查器（需要种子数据）还没有截图入口。- 界面方向仍待用户定（用户已明确此项要与模型分开讨论）。
 
 ## 最后一次全量
 
