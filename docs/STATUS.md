@@ -54,7 +54,11 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 **未验证**：
 
 - 真 DSH 的完整回合（prompt 与工具调用）没有实跑：会消耗用户额度，等用户决定何时花这笔。
-- 工单执行仍走 `integrations/`；切换是下一步。
+- 工单执行仍走 `integrations/`。切到端口前还差四项对齐（都不在产品代码里现成可读）：
+  ① 文件改动的 journal 钩子（端口已有 `file` 事件，需接到 `prepare/completeSocialWorkFileChange`）；
+  ② checkpoint 续做（宿主会话恢复 + 已完成步骤的记录）；
+  ③ 工作区身份校验（端点侧的 workspaceIdentity）；
+  ④ usage 记账（端口暂无 usage 事件）。
 - 界面方向仍待用户定（用户已明确此项要与模型分开讨论）。
 
 ## 最后一次全量

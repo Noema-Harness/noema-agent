@@ -67,6 +67,7 @@ import { DshChatRuntime } from './runtime/dsh-chat-runtime.ts';
 import { firstHost } from './host/catalog.ts';
 import type { HostEvent, HostTurn } from './host/port.ts';
 import {
+  diagnosticForFile,
   diagnosticForTool,
   diagnosticForTurn,
 } from './runtime/host-diagnostics.ts';
@@ -886,8 +887,12 @@ async function startNoema() {
           onTurn: (turn: HostTurn) =>
             recordDiagnosticEvent(diagnosticForTurn(turn)),
           onEvent: (event: HostEvent) => {
-            if (event.kind !== 'tool') return;
-            recordDiagnosticEvent(diagnosticForTool(event));
+            if (event.kind === 'tool') {
+              recordDiagnosticEvent(diagnosticForTool(event));
+              return;
+            }
+            if (event.kind === 'file')
+              recordDiagnosticEvent(diagnosticForFile(event));
           },
           toolSession: chatToolSession,
           modelBaseUrl: providerSecretStore?.getBaseUrl() ?? null,

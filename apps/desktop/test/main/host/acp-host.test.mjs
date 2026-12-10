@@ -68,6 +68,17 @@ test('an ACP host opens a session, streams text and settles the turn from the ag
       .map((event) => event.text)
       .join('');
     assert.equal(text, 'hello allow');
+    const file = events.find((event) => event.kind === 'file');
+    assert.deepEqual(file, {
+      kind: 'file',
+      toolCallId: 'call-2',
+      path: '/tmp/fake.txt',
+      oldText: null,
+      newText: 'hello',
+    });
+    const tools = events.filter((event) => event.kind === 'tool');
+    assert.equal(tools.at(-1).toolKind, 'edit');
+    assert.equal(tools.at(-1).status, 'completed');
   } finally {
     await session.close();
     fs.rmSync(root, {

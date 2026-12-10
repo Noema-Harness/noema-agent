@@ -53,6 +53,14 @@ export type HostEvent =
   | Readonly<{
       kind: 'plan';
       entries: readonly Readonly<{ content: string; status: string }>[];
+    }>
+  | Readonly<{
+      /** 宿主报告的文件改动；证据与回滚用它，不靠事后猜 */
+      kind: 'file';
+      toolCallId: string;
+      path: string;
+      oldText: string | null;
+      newText: string;
     }>;
 
 export type HostPermissionRequest = Readonly<{

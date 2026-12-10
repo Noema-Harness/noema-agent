@@ -54,6 +54,30 @@ export function diagnosticForTool({
   };
 }
 
+/** 文件改动也要在诊断里留痕：路径保留，内容不进诊断。 */
+export function diagnosticForFile({
+  toolCallId,
+  path,
+  oldText,
+  newText,
+}: {
+  toolCallId: string;
+  path: string;
+  oldText: string | null;
+  newText: string;
+}): HostDiagnosticRecord {
+  return {
+    module: 'host',
+    operation: 'host.file.changed',
+    status: 'observed',
+    details: {
+      toolCallId: toolCallId.slice(0, 120),
+      path: path.slice(0, 400),
+      changeKind: oldText === null ? 'created' : 'modified',
+    },
+  };
+}
+
 /** 回合结算：只有 accepted 算完成；其余状态按真实含义落库。 */
 export function diagnosticForTurn(turn: {
   status: string;

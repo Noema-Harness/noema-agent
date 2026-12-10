@@ -3,11 +3,11 @@
   "purpose": "Noema 用户向架构图：已实现与计划分层。改 docs/ARCHITECTURE.md 后运行 npm run figure:build 重出图。",
   "source": {
     "doc": "docs/ARCHITECTURE.md",
-    "sha256": "3b226e79cc9a18655316a73d84d1cc091d5234e6ee535f329172afe96464d5ad",
+    "sha256": "c5695b4dfc47925af256654eb2176409da1b0f27df2554564158ba79f2fb9592",
     "sections": [
       {
         "title": "2. 进程与依赖方向",
-        "sha256": "991b4d308ac948bd8d7bc9907d5e40ae80eaab5dfa4731f022fbf8a59b5d79ea"
+        "sha256": "42a2ccc81ab85ff9690b7c9aa01e03512c188ac2304fc45f67a0d6132e4a0438"
       },
       {
         "title": "3.1 AgentRuntime 核心",
@@ -24,8 +24,8 @@
     ],
     "candidateSha256": "df8326c2910e99660a7f8e64bb365c2cc15994c107cae7dbb199e1aa7dedae26",
     "rationale": {
-      "text": "只补『接回 Noema 网关走 launchPatch/modelValue』的文字，图未变",
-      "sectionsDigest": "9a45e2d58081f6fcc04d4d895f82b0a692326b59554a613cbee0c0dd3eef1623"
+      "text": "补『文件改动走端口』一句，图未变",
+      "sectionsDigest": "0d197dbf9f0305b47578fa8eb665b2f6c73d63e75ad9099320fa4483d04548b7"
     }
   },
   "assets": {
@@ -40,7 +40,7 @@
       "bytes": 187281
     }
   },
-  "updatedAt": "2026-12-10T14:02:31.344Z",
+  "updatedAt": "2026-12-10T14:18:36.137Z",
   "candidate": {
     "schema_version": 1,
     "diagram_type": "architecture",

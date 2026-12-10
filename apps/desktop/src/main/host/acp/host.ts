@@ -124,42 +124,51 @@ function textOf(update: SessionUpdate): string | null {
   return 'text' in block && typeof block.text === 'string' ? block.text : null;
 }
 
-function mapUpdate(update: SessionUpdate): HostEvent | null {
+function mapUpdates(update: SessionUpdate): HostEvent[] {
   switch (update.sessionUpdate) {
     case 'agent_message_chunk': {
       const text = textOf(update);
-      return text ? { kind: 'text', text } : null;
+      return text ? [{ kind: 'text', text }] : [];
     }
     case 'agent_thought_chunk': {
       const text = textOf(update);
-      return text ? { kind: 'thought', text } : null;
+      return text ? [{ kind: 'thought', text }] : [];
     }
     case 'tool_call':
-      return {
-        kind: 'tool',
-        toolCallId: update.toolCallId,
-        title: update.title ?? update.toolCallId,
-        status: update.status ?? 'pending',
-        toolKind: update.kind ?? 'other',
-      };
-    case 'tool_call_update':
-      return {
-        kind: 'tool',
-        toolCallId: update.toolCallId,
-        title: update.title ?? update.toolCallId,
-        status: update.status ?? 'pending',
-        toolKind: update.kind ?? 'other',
-      };
+    case 'tool_call_update': {
+      const events: HostEvent[] = [
+        {
+          kind: 'tool',
+          toolCallId: update.toolCallId,
+          title: update.title ?? update.toolCallId,
+          status: update.status ?? 'pending',
+          toolKind: update.kind ?? 'other',
+        },
+      ];
+      for (const item of update.content ?? []) {
+        if (item.type !== 'diff') continue;
+        events.push({
+          kind: 'file',
+          toolCallId: update.toolCallId,
+          path: item.path,
+          oldText: item.oldText ?? null,
+          newText: item.newText,
+        });
+      }
+      return events;
+    }
     case 'plan':
-      return {
-        kind: 'plan',
-        entries: update.entries.map((entry) => ({
-          content: entry.content,
-          status: entry.status,
-        })),
-      };
+      return [
+        {
+          kind: 'plan',
+          entries: update.entries.map((entry) => ({
+            content: entry.content,
+            status: entry.status,
+          })),
+        },
+      ];
     default:
-      return null;
+      return [];
   }
 }
 
@@ -360,8 +369,7 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
         for (let count = 0; count < MAX_TURN_UPDATES; count += 1) {
           const update = queue.take();
           if (update) {
-            const event = mapUpdate(update);
-            if (event) onEvent(event);
+            for (const event of mapUpdates(update)) onEvent(event);
             continue;
           }
           if (finished) return;

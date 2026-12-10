@@ -86,6 +86,24 @@ const app = new AgentApp({
     await client.notify('session/update', {
       sessionId: params.sessionId,
       update: {
+        sessionUpdate: 'tool_call',
+        toolCallId: 'call-2',
+        title: 'write file',
+        kind: 'edit',
+        status: 'completed',
+        content: [
+          {
+            type: 'diff',
+            path: '/tmp/fake.txt',
+            oldText: null,
+            newText: 'hello',
+          },
+        ],
+      },
+    });
+    await client.notify('session/update', {
+      sessionId: params.sessionId,
+      update: {
         sessionUpdate: 'agent_message_chunk',
         content: { type: 'text', text: chosen },
       },

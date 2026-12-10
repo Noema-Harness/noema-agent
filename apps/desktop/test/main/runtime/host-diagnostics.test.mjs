@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  diagnosticForFile,
   diagnosticForTool,
   diagnosticForTurn,
   toolCategoryOf,
@@ -46,6 +47,27 @@ test('tool details are bounded so a chatty host cannot flood diagnostics', () =>
   });
   assert.equal(String(record.details.toolCallId).length, 120);
   assert.equal(String(record.details.title).length, 200);
+});
+
+test('a file change records its path and whether it was created or modified', () => {
+  const created = diagnosticForFile({
+    toolCallId: 'call-2',
+    path: '/tmp/a.txt',
+    oldText: null,
+    newText: 'hello',
+  });
+  assert.equal(created.operation, 'host.file.changed');
+  assert.equal(created.details.changeKind, 'created');
+  assert.equal(created.details.path, '/tmp/a.txt');
+  assert.equal(created.details.newText, undefined);
+
+  const modified = diagnosticForFile({
+    toolCallId: 'call-3',
+    path: '/tmp/b.txt',
+    oldText: 'old',
+    newText: 'new',
+  });
+  assert.equal(modified.details.changeKind, 'modified');
 });
 
 test('only an accepted turn counts as completed', () => {
