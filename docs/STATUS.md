@@ -32,7 +32,10 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
   模型匹配宿主值才设（不匹配不设）。
 - `node --test test/main/host/*.test.mjs` **13/13**：含会话自报配置项与设置后的回读。
 - `npm run host:smoke`：真 DSH 握手 OK；真 DSH 的 `session/new` 确实自报 `model`
-  （`["deepseek-official","deepseek-v4-flash"]`）与 `reasoning_effort` 两个配置项。
+  （`["deepseek-official","deepseek-v4-flash"]` 等三条）与 `reasoning_effort` 两个配置项。
+- **真宿主跑通一轮对话**：按端口开会话、选 `["deepseek-account","deepseek-flash"]`、
+  发「请只回复两个字符：OK」，回合 `accepted`、`stopReason: end_turn`、文本 `"OK"`。
+  同一路径下未选可用路由时，宿主明确报「no API key for provider route "deepseek-official"」——错误清楚，不会静默。
 - `npm run check`：见「最后一次全量」。
 
 **未验证**：
