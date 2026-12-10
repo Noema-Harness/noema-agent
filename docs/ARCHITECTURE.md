@@ -104,6 +104,7 @@ Noema 保留差异化与数据主权：个体身份与记忆、房间与成员�
 - `createAgentRuntimePair` 在 `userData/agents/noema` 和 `userData/agents/noema-executor/workspace` 创建两个独立个体环境；测试覆盖隔离、持久化、序号恢复、并发追加和非法输入。
 - 当前只有 Noema 主对话接入运行时事件：`SocialChatService` 在 `turn.started/completed/failed/interrupted` 写入 Noema 的日志；读取失败只记录诊断，不影响回复。Core Chat 不经过 `RootAgent`，`RootAgent` 上的旧事件桥不再作为当前路径。
 - Noema 自身工具调用通过 `chat-trace` 内联显示在回复正文上方；普通回答没有工具时不显示轨迹。工具调用和结果以 `stepId` 成对保存，渲染层不把结果覆盖掉调用。
+- 宿主的权限请求也进这条轨迹：pproval 记录先落库为 running、界面出现允许/拒绝按钮，人回答（或 120s 超时）后落库为完成/拒绝并回给宿主；关停时未回答的一律按拒绝解决。
 - 宿主的执行事件同样落在这条轨迹上：`social_message_traces`（迁移 45）按回复消息保存
   工具、文件改动与计划，`key` 相同的写入原地更新；界面用同一套渲染读实时事件或落库轨迹，
   刷新之后轨迹仍在。宿主私有格式不进这里，只有端口事件。
