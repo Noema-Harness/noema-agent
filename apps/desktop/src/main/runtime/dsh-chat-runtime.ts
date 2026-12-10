@@ -1,4 +1,5 @@
 import { DshHeadlessError } from '../integrations/dsh-headless-adapter.mjs';
+import { buildHandoffBrief } from './host-handoff.ts';
 import type {
   HostAdapter,
   HostConfigOption,
@@ -100,6 +101,7 @@ export function findModelChoice(
 export class DshChatRuntime {
   declare kind: 'dsh';
   declare host: HostAdapter;
+  declare hostId: string | null;
   declare workspacePath: string;
   declare model: string | null;
   declare sessionId: string | null;
@@ -107,6 +109,16 @@ export class DshChatRuntime {
   declare toolSession: { descriptor: ToolSessionDescriptor | null } | null;
   declare getPermissionMode: () => 'read-only' | 'ask' | 'allow';
   declare onSessionId: ((sessionId: string) => void) | null;
+  declare onHostSwitch:
+    | ((switchInfo: {
+        fromHostId: string | null;
+        toHostId: string;
+        reason: string;
+      }) => void)
+    | null;
+  declare onBinding:
+    | ((binding: { hostId: string; providerSessionId: string }) => void)
+    | null;
   declare onEvent: ((event: HostEvent) => void) | null;
   declare timeoutMs: number;
   declare freshSession: boolean;
@@ -116,10 +128,13 @@ export class DshChatRuntime {
     workspacePath,
     model = null,
     sessionId = null,
+    hostId = null,
     mcpServers = [],
     toolSession = null,
     getPermissionMode = () => 'ask',
     onSessionId = null,
+    onHostSwitch = null,
+    onBinding = null,
     onEvent = null,
     timeoutMs = DEFAULT_TIMEOUT_MS,
   }: {
@@ -127,10 +142,22 @@ export class DshChatRuntime {
     workspacePath: string;
     model?: string | null;
     sessionId?: string | null;
+    /** 这个会话属于哪个宿主；与当前 host.id 不一致时不 resume，改走交接重建。 */
+    hostId?: string | null;
     mcpServers?: McpServerDescriptor[];
     toolSession?: { descriptor: ToolSessionDescriptor | null } | null;
     getPermissionMode?: () => 'read-only' | 'ask' | 'allow';
     onSessionId?: ((sessionId: string) => void) | null;
+    onHostSwitch?:
+      | ((switchInfo: {
+          fromHostId: string | null;
+          toHostId: string;
+          reason: string;
+        }) => void)
+      | null;
+    onBinding?:
+      | ((binding: { hostId: string; providerSessionId: string }) => void)
+      | null;
     onEvent?: ((event: HostEvent) => void) | null;
     timeoutMs?: number;
   }) {
@@ -142,6 +169,7 @@ export class DshChatRuntime {
     }
     this.kind = 'dsh';
     this.host = host;
+    this.hostId = hostId;
     this.workspacePath = workspacePath;
     this.model = model;
     this.sessionId = sessionId;
@@ -149,6 +177,9 @@ export class DshChatRuntime {
     this.toolSession = toolSession;
     this.getPermissionMode = getPermissionMode;
     this.onSessionId = typeof onSessionId === 'function' ? onSessionId : null;
+    this.onHostSwitch =
+      typeof onHostSwitch === 'function' ? onHostSwitch : null;
+    this.onBinding = typeof onBinding === 'function' ? onBinding : null;
     this.onEvent = typeof onEvent === 'function' ? onEvent : null;
     this.timeoutMs = timeoutMs;
     this.freshSession = false;
@@ -156,6 +187,7 @@ export class DshChatRuntime {
 
   resetSession() {
     this.sessionId = null;
+    this.hostId = null;
     this.freshSession = true;
   }
 
@@ -181,14 +213,40 @@ export class DshChatRuntime {
         '尚未选择模型，不能启动对话。',
       );
     }
-    const resumed = Boolean(this.sessionId);
-    const latestUser = [...(Array.isArray(messages) ? messages : [])]
-      .reverse()
-      .find((message) => message?.role === 'user');
+    const sameHost = !this.hostId || this.hostId === this.host.id;
+    const resumed = Boolean(this.sessionId) && sameHost;
+    const switched = Boolean(this.sessionId) && !sameHost;
+    if (switched) {
+      this.onHostSwitch?.({
+        fromHostId: this.hostId,
+        toHostId: this.host.id,
+        reason: 'host-changed',
+      });
+    }
+    const list = Array.isArray(messages) ? messages : [];
+    const latestUserIndex = list
+      .map((message) => message?.role)
+      .lastIndexOf('user');
+    const latestUser = latestUserIndex === -1 ? null : list[latestUserIndex];
+    const latestText = contentText(latestUser?.content).trim();
     const task =
       resumed || this.freshSession
-        ? contentText(latestUser?.content).trim()
-        : renderChatTask(messages);
+        ? latestText
+        : switched
+          ? [
+              buildHandoffBrief({
+                messages: list.slice(0, latestUserIndex),
+                from: this.hostId,
+                to: this.host.id,
+                workspace: this.workspacePath,
+              }),
+              '',
+              '用户：',
+              latestText,
+            ]
+              .join('\n')
+              .trim()
+          : renderChatTask(messages);
     if (!task) {
       throw new DshHeadlessError('chat_empty', '本轮没有可发送的内容。');
     }
@@ -275,9 +333,15 @@ export class DshChatRuntime {
       clearTimeout(timer);
       signal?.removeEventListener('abort', onAbort);
       const providerSessionId = session.providerSessionId;
-      if (providerSessionId && providerSessionId !== this.sessionId) {
+      const changed =
+        providerSessionId !== this.sessionId || this.hostId !== this.host.id;
+      if (providerSessionId) {
         this.sessionId = providerSessionId;
+        this.hostId = this.host.id;
+      }
+      if (changed && providerSessionId) {
         this.onSessionId?.(providerSessionId);
+        this.onBinding?.({ hostId: this.host.id, providerSessionId });
       }
       this.freshSession = false;
       await session.close();

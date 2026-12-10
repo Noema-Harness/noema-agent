@@ -53,6 +53,12 @@ Noema 保留差异化与数据主权：个体身份与记忆、房间与成员�
 宿主默认路由；宿主没有那条路由的凭据时，它会给出明确错误（实测 `deepseek-official` 无 key、
 `deepseek-account` 可用）。
 
+**不变量：宿主会话是可丢弃的缓存。** Noema 的对话记录与证据才是唯一真相；任何宿主都必须能只靠重建
+路径接上，`resume` 只用来省 token，不用来保证连续性。会话记录绑定 `hostId`（`app_settings` 的
+`agent_chat_host:<agent>`）：绑定与当前宿主不一致时不 resume，改为 `buildHandoffBrief` 生成交接说明
+（有界历史 + 换了执行者 + 工作区）后新建会话，并记一条 `host.switched` 诊断。宿主内部的压缩摘要、
+子会话、终端与正在跑的回合不迁移：先结束或取消，再重派。
+
 ## 3. 组织对象与会话拓扑
 
 产品对象定义见 [PRODUCT](PRODUCT.md)；这里只记录结构关系。

@@ -16,6 +16,8 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - Noema 桌面端 0.7.6 可安装、可运行；Windows 安装包未签名；macOS/Linux 未做真机验收。
 - 宿主层已立起：`main/host` 的端口、ACP 实现与 `dsh` 方言；**主聊对话已经改走宿主端口**（流式文本、
   会话恢复、MCP 工具、三档权限、只在宿主列出的值里设模型）。**工单执行尚未切换**，仍走 `integrations/`。
+- 会话与宿主绑定：会话记录同时存 `hostId`；换宿主时不会误 resume，而是按现有对话生成有界交接说明、
+  新建会话、记一条 `host.switched`。宿主内部的压缩摘要、子会话与运行中回合不迁移。
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
   会话状态机、任务/发现/签收记录、治理台与治理图已移除，开发直接改、`npm run check` 过门即可。
 
@@ -31,6 +33,10 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
   只发下一轮用户话、MCP 工具以 http 形态递入、宿主未完成时 fail closed、无模型拒绝启动、
   模型匹配宿主值才设（不匹配不设）。
 - `node --test test/main/host/*.test.mjs` **13/13**：含会话自报配置项与设置后的回读。
+- `node --test test/main/runtime/host-handoff.test.mjs` **3/3**：交接说明带"从哪个宿主换到哪个"、
+  角色标签、工作区，长度有界且保留最新轮次，未知宿主不编名字。
+- 换宿主路径：`test/main/runtime/dsh-chat-runtime.test.mjs` 覆盖"绑定不属于当前宿主时不 resume、
+  改走交接重建并上报 switch"。
 - `npm run host:smoke`：真 DSH 握手 OK；真 DSH 的 `session/new` 确实自报 `model`
   （`["deepseek-official","deepseek-v4-flash"]` 等三条）与 `reasoning_effort` 两个配置项。
 - **真宿主跑通一轮对话**：按端口开会话、选 `["deepseek-account","deepseek-flash"]`、

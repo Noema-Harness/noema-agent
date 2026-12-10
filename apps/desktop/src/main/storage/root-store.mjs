@@ -2585,6 +2585,30 @@ export class RootStore {
       .run(key, sessionId, nowIso());
   }
 
+  /** 会话属于哪个宿主：换宿主时用来判断"能不能 resume"，不匹配就重建。 */
+  getAgentChatHost(agentId) {
+    const key = `agent_chat_host:${requireText(agentId, 'agent ID', 120)}`;
+    return (
+      this.db.prepare('SELECT value FROM app_settings WHERE key = ?').get(key)
+        ?.value ?? null
+    );
+  }
+
+  setAgentChatHost(agentId, hostId) {
+    const key = `agent_chat_host:${requireText(agentId, 'agent ID', 120)}`;
+    if (hostId === null) {
+      this.db.prepare('DELETE FROM app_settings WHERE key = ?').run(key);
+      return;
+    }
+    requireText(hostId, 'host ID', 64);
+    this.db
+      .prepare(`
+        INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+      `)
+      .run(key, hostId, nowIso());
+  }
+
   /** @returns {{externalFiles: 'read-only' | 'ask' | 'allow'}} */
   getExecutionPermissions() {
     const raw = this.db

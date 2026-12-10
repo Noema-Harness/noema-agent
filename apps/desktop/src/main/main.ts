@@ -852,8 +852,32 @@ async function startNoema() {
           host: firstHost({ userDataPath: app.getPath('userData') }),
           workspacePath: chatWorkspacePath,
           sessionId: rootStore?.getAgentChatSession('noema') ?? null,
+          hostId: rootStore?.getAgentChatHost('noema') ?? null,
           onSessionId: (sessionId: string) =>
             rootStore?.setAgentChatSession('noema', sessionId),
+          onBinding: (binding: {
+            hostId: string;
+            providerSessionId: string;
+          }) => {
+            rootStore?.setAgentChatSession('noema', binding.providerSessionId);
+            rootStore?.setAgentChatHost('noema', binding.hostId);
+          },
+          onHostSwitch: (info: {
+            fromHostId: string | null;
+            toHostId: string;
+            reason: string;
+          }) =>
+            recordDiagnosticEvent({
+              executionId: `chat:${info.toHostId}`,
+              module: 'host',
+              operation: 'host.switched',
+              status: 'observed',
+              details: {
+                fromHostId: info.fromHostId ?? 'none',
+                toHostId: info.toHostId,
+                reason: info.reason,
+              },
+            }),
           toolSession: chatToolSession,
           getPermissionMode: () =>
             (rootStore?.getExecutionPermissions()?.externalFiles ?? 'ask') as

@@ -214,6 +214,43 @@ test('chat runtime sets the model only when the host offers that value', async (
   );
 });
 
+test('chat runtime resumes only when the binding belongs to the current host', async () => {
+  const calls = [];
+  const switches = [];
+  const bindings = [];
+  const runtime = new DshChatRuntime({
+    host: hostWith({ text: 'answer' }, calls),
+    workspacePath: 'C:\\workspace',
+    model: 'deepseek-flash',
+    sessionId: 'session-1',
+    hostId: 'another-host',
+    onHostSwitch: (info) => switches.push(info),
+    onBinding: (binding) => bindings.push(binding),
+  });
+  await drain(runtime, {
+    messages: [
+      { role: 'user', content: 'earlier question' },
+      { role: 'assistant', content: 'earlier answer' },
+      { role: 'user', content: 'next question' },
+    ],
+  });
+
+  assert.equal(calls.filter((call) => call.mode === 'resume').length, 0);
+  const open = calls.find((call) => call.mode === 'open');
+  assert.ok(open, 'a mismatched binding must open a fresh session');
+  const prompt = calls.find((call) => call.mode === 'prompt');
+  assert.match(prompt.task, /你接手了一段已经在进行的对话/u);
+  assert.match(prompt.task, /earlier question/u);
+  assert.match(prompt.task, /用户：\nnext question/u);
+  assert.deepEqual(switches, [
+    { fromHostId: 'another-host', toHostId: 'fake', reason: 'host-changed' },
+  ]);
+  assert.deepEqual(bindings.at(-1), {
+    hostId: 'fake',
+    providerSessionId: 'session-1',
+  });
+});
+
 test('chat runtime fails closed when the host does not finish the turn', async () => {
   const runtime = new DshChatRuntime({
     host: hostWith({ status: 'refused', message: 'provider rejected' }),
