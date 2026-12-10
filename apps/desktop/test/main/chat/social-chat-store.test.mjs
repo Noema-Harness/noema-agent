@@ -3630,6 +3630,18 @@ test('a reply keeps its execution traces, upserting one row per key', () => {
       message.traces.map((trace) => trace.kind),
       ['tool', 'file'],
     );
+    social.recordMessageTrace({
+      messageId,
+      key: 'approval:req-1',
+      kind: 'approval',
+      name: '运行 npm test',
+      status: 'running',
+      detail: '允许 / 拒绝',
+    });
+    const withApproval = social
+      .getRoomSnapshot('room-noema')
+      .messages.find((item) => item.id === messageId);
+    assert.equal(withApproval.traces.at(-1).kind, 'approval');
     assert.throws(
       () =>
         social.recordMessageTrace({

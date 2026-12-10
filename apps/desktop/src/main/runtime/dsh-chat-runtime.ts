@@ -226,11 +226,17 @@ export class DshChatRuntime {
     model = this.model,
     signal,
     onEvent = null,
+    onPermission = null,
   }: {
     messages?: ChatMessage[];
     model?: string | null;
     signal?: AbortSignal;
     onEvent?: ((event: HostEvent) => void) | null;
+    onPermission?:
+      | ((
+          request: import('../host/port.ts').HostPermissionRequest,
+        ) => Promise<import('../host/port.ts').HostPermissionDecision>)
+      | null;
   } = {}) {
     if (!model) {
       throw new HostRuntimeError(
@@ -285,6 +291,7 @@ export class DshChatRuntime {
       sessionId: `noema-chat-${this.sessionId ?? 'new'}`,
       mcpServers: servers,
       permissionMode: this.getPermissionMode(),
+      ...(onPermission ? { onPermission } : {}),
       ...(this.modelBaseUrl
         ? { config: { model, baseURL: this.modelBaseUrl } }
         : {}),

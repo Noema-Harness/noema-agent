@@ -205,6 +205,19 @@ export function useSocialChatController() {
     events: LiveTraceEvent[];
     done?: boolean;
   } | null>(null);
+  const [approvals, setApprovals] = useState<
+    Record<
+      string,
+      {
+        approvalId: string;
+        roomId: string;
+        messageId: string;
+        title: string;
+        options: Array<{ id: string; label: string; kind: string }>;
+        resolved: { label: string | null; timedOut: boolean } | null;
+      }
+    >
+  >({});
   const [showRoomList, setShowRoomList] = useState(false);
   const navigation = useConversationNavigation();
   const shellRef = useRef<HTMLElement>(null);
@@ -977,6 +990,34 @@ export function useSocialChatController() {
   useEffect(() => {
     const unsubscribe = window.noema.onSocialEvent(
       (event: NoemaSocialEvent) => {
+        if (event.type === 'chat-approval') {
+          setApprovals((current) => ({
+            ...current,
+            [event.approvalId]: {
+              approvalId: event.approvalId,
+              roomId: event.roomId,
+              messageId: event.messageId,
+              title: event.title,
+              options: event.options,
+              resolved: null,
+            },
+          }));
+          return;
+        }
+        if (event.type === 'chat-approval-resolved') {
+          setApprovals((current) => {
+            const existing = current[event.approvalId];
+            if (!existing) return current;
+            return {
+              ...current,
+              [event.approvalId]: {
+                ...existing,
+                resolved: { label: event.label, timedOut: event.timedOut },
+              },
+            };
+          });
+          return;
+        }
         if (event.type === 'chat-trace') {
           setLiveTrace((current) => {
             if (
@@ -2857,6 +2898,12 @@ export function useSocialChatController() {
       setBusy(false);
     }
   };
+  const respondApproval = async (
+    approvalId: string,
+    optionId: string | null,
+  ) => {
+    await window.noema.respondChatApproval(approvalId, optionId);
+  };
   const resetChat = async () => {
     const reset = await window.noema.resetSocialChat();
     if (!reset) return false;
@@ -2869,6 +2916,8 @@ export function useSocialChatController() {
   return {
     resetChat,
     liveTrace,
+    approvals,
+    respondApproval,
     messageAgent,
     handleStopProjectWork,
     handleResumeProjectWork,

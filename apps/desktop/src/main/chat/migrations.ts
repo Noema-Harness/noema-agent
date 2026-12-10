@@ -1407,4 +1407,46 @@ export function migrateSocialChatSchema(
       ).run(isoNow());
     })();
   }
+  if (current < 47 && targetVersion >= 47) {
+    db.transaction(() => {
+      // 轨迹里的审批也要能回溯：kind 增加 approval。SQLite 改 CHECK 只能重建表。
+      const alreadyAllows = Boolean(
+        (
+          db
+            .prepare(
+              "SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'table' AND name = 'social_message_traces' AND sql LIKE '%approval%'",
+            )
+            .get() as { count: number }
+        ).count,
+      );
+      if (!alreadyAllows) {
+        db.exec(`
+          CREATE TABLE social_message_traces_v47 (
+            id TEXT PRIMARY KEY,
+            message_id TEXT NOT NULL REFERENCES social_messages(id) ON DELETE CASCADE,
+            seq INTEGER NOT NULL,
+            kind TEXT NOT NULL
+              CHECK (kind IN ('tool', 'file', 'plan', 'notice', 'approval')),
+            name TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('running', 'completed', 'failed')),
+            detail TEXT,
+            diff TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          );
+          INSERT INTO social_message_traces_v47
+            (id, message_id, seq, kind, name, status, detail, diff, created_at, updated_at)
+            SELECT id, message_id, seq, kind, name, status, detail, diff, created_at, updated_at
+            FROM social_message_traces;
+          DROP TABLE social_message_traces;
+          ALTER TABLE social_message_traces_v47 RENAME TO social_message_traces;
+          CREATE INDEX IF NOT EXISTS social_message_traces_message
+            ON social_message_traces(message_id, seq);
+        `);
+      }
+      db.prepare(
+        'INSERT INTO social_schema_migrations(version, applied_at) VALUES (47, ?)',
+      ).run(isoNow());
+    })();
+  }
 }

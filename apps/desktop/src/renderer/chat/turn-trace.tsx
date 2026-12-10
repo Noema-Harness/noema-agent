@@ -9,14 +9,14 @@ export type LiveTraceEvent = {
   output?: string | null;
   diff?: string | null;
   /** 轨迹类别；缺省按工具处理。 */
-  kind?: 'tool' | 'file' | 'plan' | null;
+  kind?: 'tool' | 'file' | 'plan' | 'approval' | null;
 };
 
 /** 把落库的轨迹还原成同一条渲染路径，刷新后不必重新配对。 */
 export function eventsFromTraces(
   traces: readonly {
     id: string;
-    kind: 'tool' | 'file' | 'plan' | 'notice';
+    kind: 'tool' | 'file' | 'plan' | 'notice' | 'approval';
     name: string;
     status: 'running' | 'completed' | 'failed';
     detail: string | null;
@@ -53,7 +53,7 @@ type TraceRow = {
   output: string | null;
   diff: string | null;
   status: 'running' | 'completed' | 'failed';
-  kind: 'tool' | 'file' | 'plan';
+  kind: 'tool' | 'file' | 'plan' | 'approval';
 };
 
 function label(name: string | null | undefined) {
@@ -73,15 +73,18 @@ function rowsOf(events: LiveTraceEvent[]) {
   const rows: TraceRow[] = [];
   for (const [index, event] of events.entries()) {
     const kind = event.kind ?? 'tool';
+    const kindLabel =
+      kind === 'file'
+        ? '文件改动'
+        : kind === 'plan'
+          ? '计划'
+          : kind === 'approval'
+            ? '审批'
+            : label(event.name);
     if (event.type === 'tool_call') {
       rows.push({
         id: event.stepId ?? `step-${index}`,
-        label:
-          kind === 'file'
-            ? '文件改动'
-            : kind === 'plan'
-              ? '计划'
-              : label(event.name),
+        label: kindLabel,
         detail: event.detail ?? (kind === 'file' ? (event.name ?? null) : null),
         output: event.output ?? null,
         diff: event.diff ?? null,
@@ -98,12 +101,7 @@ function rowsOf(events: LiveTraceEvent[]) {
       // 只有结果、没有调用的事件（例如文件改动）也要显示，不能静默丢掉。
       rows.push({
         id: event.stepId ?? `step-${index}`,
-        label:
-          kind === 'file'
-            ? '文件改动'
-            : kind === 'plan'
-              ? '计划'
-              : label(event.name),
+        label: kindLabel,
         detail: event.detail ?? (kind === 'file' ? (event.name ?? null) : null),
         output: event.output ?? null,
         diff: event.diff ?? null,

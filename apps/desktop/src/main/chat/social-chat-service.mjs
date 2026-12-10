@@ -528,6 +528,9 @@ export class SocialChatService {
       startTicket: this.startTicket,
       emit: (event) => this.emit(event),
     });
+    /** 等待用户回答的审批：approvalId → resolve。超时或关停按拒绝处理。 */
+    this.pendingApprovals = new Map();
+    this.approvalTimeoutMs = 120_000;
     this.runMessages = new RunMessageWriter({
       store: this.store,
       emit: (event) => this.emit(event),
@@ -1003,6 +1006,103 @@ export class SocialChatService {
           },
         });
       }
+    };
+  }
+
+  /** 用户的审批回答：找到等待中的请求并解决它；没有就返回 false。 */
+  /**
+   * @param {string} approvalId
+   * @param {string | null} [optionId] 为 null 表示拒绝
+   */
+  respondChatApproval(approvalId, optionId = null) {
+    const pending = this.pendingApprovals.get(String(approvalId ?? ''));
+    if (!pending) return false;
+    this.pendingApprovals.delete(String(approvalId));
+    pending.settle(optionId ?? null);
+    return true;
+  }
+
+  /** 关停时把还在等的审批一律按拒绝解决，别让回合挂着。 */
+  settlePendingApprovals() {
+    for (const [approvalId, pending] of this.pendingApprovals) {
+      this.pendingApprovals.delete(approvalId);
+      pending.settle(null);
+    }
+  }
+
+  /**
+   * 宿主的权限请求 → 时间线上的一条审批：先落库为 running，等人回答，
+   * 再落库为完成/拒绝。超时按拒绝，不默认放行。
+   */
+  chatApprovalFor(run) {
+    const messageId =
+      typeof run?.assistantMessageId === 'string'
+        ? run.assistantMessageId
+        : null;
+    if (!messageId) return undefined;
+    return async (request) => {
+      const approvalId = `${messageId}:${request.requestId}`;
+      const options = (request.options ?? []).map((option) => ({
+        id: option.id,
+        label: option.label,
+        kind: option.kind,
+      }));
+      const key = `approval:${request.requestId}`;
+      const write = (status, detail) => {
+        try {
+          this.store.recordMessageTrace({
+            messageId,
+            key,
+            kind: 'approval',
+            name: request.title,
+            status,
+            detail,
+          });
+        } catch {
+          // 观测失败不影响审批本身。
+        }
+      };
+      write('running', options.map((option) => option.label).join(' / '));
+      this.emitRunEvent(run, 'chat-approval', {
+        approvalId,
+        roomId: run.roomId,
+        messageId,
+        title: request.title,
+        options,
+      });
+      const answer = await new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          if (!this.pendingApprovals.has(approvalId)) return;
+          this.pendingApprovals.delete(approvalId);
+          resolve({ optionId: null, timedOut: true });
+        }, this.approvalTimeoutMs);
+        timer.unref?.();
+        this.pendingApprovals.set(approvalId, {
+          settle: (optionId) => {
+            clearTimeout(timer);
+            resolve({ optionId, timedOut: false });
+          },
+        });
+      });
+      const chosen =
+        options.find((option) => option.id === answer.optionId) ?? null;
+      write(
+        chosen ? 'completed' : 'failed',
+        chosen
+          ? chosen.label
+          : answer.timedOut
+            ? '超时未确认；按拒绝处理'
+            : '已拒绝',
+      );
+      this.emitRunEvent(run, 'chat-approval-resolved', {
+        approvalId,
+        roomId: run.roomId,
+        messageId,
+        optionId: chosen?.id ?? null,
+        label: chosen?.label ?? null,
+        timedOut: Boolean(answer.timedOut),
+      });
+      return { optionId: chosen?.id ?? null };
     };
   }
 
@@ -1805,6 +1905,7 @@ export class SocialChatService {
       ).streamChat({
         model: run.model,
         onEvent: this.hostTraceFor(run),
+        onPermission: this.chatApprovalFor(run),
         messages,
         signal: run.controller.signal,
         usageOperation: 'social_project_tool_continuation',
@@ -2882,6 +2983,7 @@ export class SocialChatService {
       ).streamChat({
         model,
         onEvent: this.hostTraceFor(run),
+        onPermission: this.chatApprovalFor(run),
         messages,
         signal: controller.signal,
         onEvent: (event) => {
@@ -3145,6 +3247,7 @@ export class SocialChatService {
           ).streamChat({
             model,
             onEvent: this.hostTraceFor(run),
+            onPermission: this.chatApprovalFor(run),
             messages,
             signal: controller.signal,
             usageOperation: 'social_project_growth_followup',
@@ -3270,6 +3373,7 @@ export class SocialChatService {
           ).streamChat({
             model,
             onEvent: this.hostTraceFor(run),
+            onPermission: this.chatApprovalFor(run),
             messages,
             signal: controller.signal,
             usageOperation: 'social_specialist_followup',
@@ -4087,6 +4191,7 @@ export class SocialChatService {
           ).streamChat({
             model,
             onEvent: this.hostTraceFor(run),
+            onPermission: this.chatApprovalFor(run),
             messages,
             signal: controller.signal,
             usageOperation: 'social_personal_memory_followup',
@@ -4270,6 +4375,7 @@ export class SocialChatService {
           ).streamChat({
             model,
             onEvent: this.hostTraceFor(run),
+            onPermission: this.chatApprovalFor(run),
             messages,
             signal: controller.signal,
             usageOperation: 'social_asset_followup',
@@ -4380,6 +4486,7 @@ export class SocialChatService {
           ).streamChat({
             model,
             onEvent: this.hostTraceFor(run),
+            onPermission: this.chatApprovalFor(run),
             messages,
             signal: controller.signal,
             usageOperation: 'social_user_followup_confirmation',
@@ -4580,6 +4687,7 @@ export class SocialChatService {
   }
 
   async shutdown() {
+    this.settlePendingApprovals();
     return this.lifecycle.shutdown();
   }
 }

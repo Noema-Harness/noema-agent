@@ -4645,7 +4645,9 @@ export class SocialChatStore {
     const normalizedMessageId = requireText(messageId, 'message ID', 200);
     const normalizedKey = requireText(key, 'trace key', 200);
     const normalizedKind = requireText(kind, 'trace kind', 20);
-    if (!['tool', 'file', 'plan', 'notice'].includes(normalizedKind)) {
+    if (
+      !['tool', 'file', 'plan', 'notice', 'approval'].includes(normalizedKind)
+    ) {
       throw new TypeError('trace kind 不受支持');
     }
     const normalizedStatus = requireText(status, 'trace status', 20);

@@ -87,6 +87,10 @@ export function createBridge(
     getSocialState: (): Promise<NoemaSocialState> => call('noema:social-state'),
     getExecutionPermissions: (): Promise<NoemaExecutionPermissions> =>
       call('noema:execution-permissions'),
+    respondChatApproval: (
+      approvalId: string,
+      optionId: string | null,
+    ): Promise<boolean> => call('noema:chat-approval', approvalId, optionId),
     setExecutionPermissions: (
       permissions: Partial<NoemaExecutionPermissions>,
     ): Promise<NoemaExecutionPermissions> =>

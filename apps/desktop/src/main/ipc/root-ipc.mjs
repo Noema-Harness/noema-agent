@@ -98,11 +98,12 @@ const CHANNELS = Object.freeze({
   diagnosticsExportSave: 'noema:diagnostics-export-save',
   windowsRunnerCapability: 'noema:windows-runner-capability',
   setupWindowsRunner: 'noema:setup-windows-runner',
+  chatApproval: 'noema:chat-approval',
 });
 
 /**
  * Registers shared provider/model operations and Social-owned operations.
- * @param {{ipcMain: {handle: Function, removeHandler: Function}, rootAgent: object, socialChatService?:object, socialProjectStore?:object, socialTeamStore?:object, socialWorkService?:object, getWorkTaskUsage?:(taskId:string)=>{requests:number,usageReportedRequests:number,inputTokens:number|null,outputTokens:number|null,totalTokens:number|null,reasoningTokens:number|null,models:string[]}|null, getWorkTaskStepDetail?:(taskId:string,stepId:string)=>object|null, getWorkTaskTouchedFiles?:(taskId:string)=>Array<{path:string,toolName:string,ordinal:number}>, exportWorkTicket?:(taskId:string)=>Promise<{saved:boolean,path?:string,canceled?:boolean,errorCode?:string}>, exportConversation?:(roomId:string)=>Promise<{saved:boolean,path?:string,canceled?:boolean,errorCode?:string}>, workspaceFileService?:{list:(input:{workspacePath:string,relativePath?:string})=>Promise<object>,read:(input:{workspacePath:string,relativePath:string})=>Promise<object>,search:(input:{workspacePath:string,query:string})=>Promise<object>,readImage:(input:{workspacePath:string,relativePath:string})=>Promise<object>,openFolder:(input:{workspacePath:string})=>Promise<object>}|null, chooseProjectWorkspace?:()=>Promise<{workspacePath:string,identity:object}|null>, resetChatSession?:()=>Promise<boolean>|boolean, getExecutionPermissions?:()=>{externalFiles:'read-only'|'ask'|'allow'}, setExecutionPermissions?:(permissions:{externalFiles?:'read-only'|'ask'|'allow'})=>{externalFiles:'read-only'|'ask'|'allow'}, diagnosticsQueryService?:object, getDiagnosticsDatabaseHealth?:()=>string, openUserDataDirectory?:()=>Promise<object>,saveDiagnosticsExport?:(previewId:string)=>Promise<object>, getWindowsRunnerCapability?:()=>object,setupWindowsRunner?:()=>Promise<object>, shouldInjectDiagnosticsReadFailures?:()=>boolean, shouldInjectSocialWorkReverseSnapshot?:()=>boolean, isTrustedSender: (sender: object) => boolean,markSocialChatReady?:()=>boolean,recordSocialReadiness?:(readiness:{available:boolean,reasonCode:string|null,reason:string|null})=>void,recordDiagnosticEvent?:(event:Record<string,unknown>)=>boolean|void}} options
+ * @param {{ipcMain: {handle: Function, removeHandler: Function}, rootAgent: object, socialChatService?:object, socialProjectStore?:object, socialTeamStore?:object, socialWorkService?:object, getWorkTaskUsage?:(taskId:string)=>{requests:number,usageReportedRequests:number,inputTokens:number|null,outputTokens:number|null,totalTokens:number|null,reasoningTokens:number|null,models:string[]}|null, getWorkTaskStepDetail?:(taskId:string,stepId:string)=>object|null, getWorkTaskTouchedFiles?:(taskId:string)=>Array<{path:string,toolName:string,ordinal:number}>, exportWorkTicket?:(taskId:string)=>Promise<{saved:boolean,path?:string,canceled?:boolean,errorCode?:string}>, exportConversation?:(roomId:string)=>Promise<{saved:boolean,path?:string,canceled?:boolean,errorCode?:string}>, workspaceFileService?:{list:(input:{workspacePath:string,relativePath?:string})=>Promise<object>,read:(input:{workspacePath:string,relativePath:string})=>Promise<object>,search:(input:{workspacePath:string,query:string})=>Promise<object>,readImage:(input:{workspacePath:string,relativePath:string})=>Promise<object>,openFolder:(input:{workspacePath:string})=>Promise<object>}|null, chooseProjectWorkspace?:()=>Promise<{workspacePath:string,identity:object}|null>, resetChatSession?:()=>Promise<boolean>|boolean, respondChatApproval?:(approvalId:string, optionId:string|null)=>boolean, getExecutionPermissions?:()=>{externalFiles:'read-only'|'ask'|'allow'}, setExecutionPermissions?:(permissions:{externalFiles?:'read-only'|'ask'|'allow'})=>{externalFiles:'read-only'|'ask'|'allow'}, diagnosticsQueryService?:object, getDiagnosticsDatabaseHealth?:()=>string, openUserDataDirectory?:()=>Promise<object>,saveDiagnosticsExport?:(previewId:string)=>Promise<object>, getWindowsRunnerCapability?:()=>object,setupWindowsRunner?:()=>Promise<object>, shouldInjectDiagnosticsReadFailures?:()=>boolean, shouldInjectSocialWorkReverseSnapshot?:()=>boolean, isTrustedSender: (sender: object) => boolean,markSocialChatReady?:()=>boolean,recordSocialReadiness?:(readiness:{available:boolean,reasonCode:string|null,reason:string|null})=>void,recordDiagnosticEvent?:(event:Record<string,unknown>)=>boolean|void}} options
  */
 export function registerRootIpc({
   ipcMain,
@@ -125,6 +126,7 @@ export function registerRootIpc({
   workspaceFileService = null,
   chooseProjectWorkspace = async () => null,
   resetChatSession = null,
+  respondChatApproval = () => false,
   getExecutionPermissions = () => ({ externalFiles: 'ask' }),
   setExecutionPermissions = () => ({ externalFiles: 'ask' }),
   diagnosticsQueryService = null,
@@ -234,6 +236,9 @@ export function registerRootIpc({
     getWindowsRunnerCapability(),
   );
   register(CHANNELS.setupWindowsRunner, () => setupWindowsRunner());
+  register(CHANNELS.chatApproval, (approvalId, optionId) =>
+    respondChatApproval(approvalId, optionId),
+  );
   register(CHANNELS.executionPermissions, () => getExecutionPermissions());
   register(CHANNELS.setExecutionPermissions, (permissions) =>
     setExecutionPermissions(permissions),

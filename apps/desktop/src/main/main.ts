@@ -1079,6 +1079,8 @@ async function startNoema() {
         rootStore?.setAgentChatSession('noema', null);
         return reset;
       },
+      respondChatApproval: (approvalId: string, optionId: string | null) =>
+        socialChatService?.respondChatApproval(approvalId, optionId) ?? false,
       getExecutionPermissions: () =>
         rootStore?.getExecutionPermissions() ?? { externalFiles: 'ask' },
       setExecutionPermissions: (permissions) =>

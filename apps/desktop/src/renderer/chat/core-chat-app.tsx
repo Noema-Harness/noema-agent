@@ -10,6 +10,7 @@ import { visibleTimelineTurns } from '../../shared/chat/timeline-visibility.ts';
 import { NoemaButton } from '../ui/noema-button';
 import { Icon } from './presentation';
 import { markdownComponents } from './markdown';
+import { ChatApproval } from './chat-approval';
 import { TurnTrace, eventsFromTraces, type LiveTraceEvent } from './turn-trace';
 import { useSocialChatController } from './use-social-chat-controller';
 import { WorkspaceFilesDialog } from './dialogs/workspace-files-dialog';
@@ -353,6 +354,8 @@ export function CoreChatApp() {
     setSettingsOpen,
     notice,
     liveTrace,
+    approvals,
+    respondApproval,
     windowMaximized,
     setWindowMaximized,
     draftRef,
@@ -736,6 +739,17 @@ export function CoreChatApp() {
           <span>{messageTime(message.createdAt)}</span>
         </div>
         <div className="message-content">
+          {!user
+            ? Object.values(approvals)
+                .filter((approval) => approval.messageId === message.id)
+                .map((approval) => (
+                  <ChatApproval
+                    key={approval.approvalId}
+                    approval={approval}
+                    onAnswer={respondApproval}
+                  />
+                ))
+            : null}
           {!user &&
           ((liveTrace?.messageId === message.id && liveTrace.events.length) ||
             (message.traces?.length ?? 0) > 0) ? (

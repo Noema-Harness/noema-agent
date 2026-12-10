@@ -1117,6 +1117,23 @@ export type NoemaSocialEvent =
     }
   | { type: 'agent-state-updated'; agentId: string }
   | {
+      type: 'chat-approval';
+      approvalId: string;
+      roomId: string;
+      messageId: string;
+      title: string;
+      options: Array<{ id: string; label: string; kind: string }>;
+    }
+  | {
+      type: 'chat-approval-resolved';
+      approvalId: string;
+      roomId: string;
+      messageId: string;
+      optionId: string | null;
+      label: string | null;
+      timedOut: boolean;
+    }
+  | {
       type: 'chat-turn-started';
       turnId: string;
       assistantMessageId: string;
@@ -1325,6 +1342,11 @@ export interface NoemaBridge {
     errorCode: string | null;
   }>;
   getSocialState(): Promise<NoemaSocialState>;
+  /** 回答一条等待中的执行审批；optionId 为 null 表示拒绝。 */
+  respondChatApproval(
+    approvalId: string,
+    optionId: string | null,
+  ): Promise<boolean>;
   getExecutionPermissions(): Promise<NoemaExecutionPermissions>;
   setExecutionPermissions(
     permissions: Partial<NoemaExecutionPermissions>,
