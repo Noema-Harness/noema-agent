@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import Database from 'better-sqlite3';
 import { createSocialTestStore } from './social-team.mjs';
 import { DiagnosticsEventStore } from '../src/main/storage/diagnostics-event-store.mjs';
-import { NoemaProjectExecutor } from '../src/main/execution/noema-project-executor.mjs';
+import { NoemaProjectExecutor } from '../src/main/host/native/executor.mjs';
 import { SocialWorkService } from '../src/main/execution/social-work-service.mjs';
 import { RootStore } from '../src/main/storage/root-store.mjs';
 

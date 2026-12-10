@@ -12,8 +12,8 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { NoemaProjectExecutor } from '../../../src/main/execution/noema-project-executor.mjs';
-import { windowsOnly } from '../../support/platform-cases.mjs';
+import { NoemaProjectExecutor } from '../../../../src/main/host/native/executor.mjs';
+import { windowsOnly } from '../../../support/platform-cases.mjs';
 
 function toolCall(id, name, args) {
   return {

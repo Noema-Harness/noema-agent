@@ -11,7 +11,7 @@ import {
   compareWorkspaceIdentities,
   isWorkspaceIdentity,
 } from '../platform/workspace-identity.ts';
-import { scanWorkspaceFileBoundary } from './workspace-file-boundary.ts';
+import { scanWorkspaceFileBoundary } from '../workspace/file-boundary.ts';
 import { reviewWorkspaceGitState } from './workspace-git-review.ts';
 import { MAX_COMMAND_RECOVERY_BLOB_BYTES } from './workspace-command-quotas.ts';
 import { normalizeSocialWorkPhase } from '../../shared/execution/social-work-phase.ts';

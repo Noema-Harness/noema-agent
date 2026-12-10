@@ -1,8 +1,8 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { scanWorkspaceFileBoundary } from './workspace-file-boundary.ts';
-import { createWorkspaceFileDiff } from './workspace-file-diff.ts';
+import { scanWorkspaceFileBoundary } from '../workspace/file-boundary.ts';
+import { createWorkspaceFileDiff } from '../workspace/file-diff.ts';
 import type { ExecFileException } from 'node:child_process';
 import type { WorkspaceIdentity } from '../platform/workspace-identity.ts';
 

@@ -35,7 +35,10 @@ function isCoreModule(name) {
 }
 
 /** 宿主名字只能出现在方言里：别的层一旦按名字分支，加第三个宿主就要改一遍所有地方。 */
-const hostNamePattern = /\b(?:dsh|deepseek|codex|claude|cursor|copilot|gemini|opencode|qwen)\b/iu;
+// 只拦"把宿主名字当值来判断"的地方：字符串字面量与反引号里的宿主名。
+// 普通标识符（例如循环变量 cursor）和散文里的产品名不算分支。
+const hostNamePattern =
+  /(['"`])(?:dsh|deepseek|codex|claude|cursor|copilot|gemini|opencode|qwen)\1/iu;
 
 function isPlatformDependency(name) {
   return (

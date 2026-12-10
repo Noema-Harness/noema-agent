@@ -1,6 +1,6 @@
 /**
  * LEGACY FALLBACK (2026-11-12): not the primary runtime.
- * Used only when DSH is unavailable or selected as the native fallback.
+ * Used only when no external host is available, or when the native fallback is selected.
  * Keep until the native fallback path is removed by a product decision.
  */
 import { randomUUID } from 'node:crypto';
@@ -8,21 +8,21 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
-import { redactSensitiveText } from '../../shared/text/sensitive-text.ts';
-import { scanWorkspaceFileBoundary } from './workspace-file-boundary.ts';
+import { redactSensitiveText } from '../../../shared/text/sensitive-text.ts';
+import { scanWorkspaceFileBoundary } from '../../workspace/file-boundary.ts';
 import {
   captureWorkspaceIdentity,
   compareWorkspaceIdentities,
   isWorkspaceIdentity,
-} from '../platform/workspace-identity.ts';
+} from '../../platform/workspace-identity.ts';
 import {
   createWorkspaceFileDiff,
   workspaceFileContentHash,
-} from './workspace-file-diff.ts';
+} from '../../workspace/file-diff.ts';
 import {
   MAX_SOCIAL_WORK_TOOL_CALLS,
   MAX_SOCIAL_WORK_TOOL_ROUNDS,
-} from '../../shared/execution/social-work-limits.ts';
+} from '../../../shared/execution/social-work-limits.ts';
 
 const MAX_TOOL_CALLS = MAX_SOCIAL_WORK_TOOL_CALLS;
 const MAX_TOOL_ROUNDS = MAX_SOCIAL_WORK_TOOL_ROUNDS;

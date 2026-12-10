@@ -3,7 +3,7 @@
  *
  * Owns: the contract between `SocialWorkService` (core) and the backends the
  * host wires in — the host-port work adapter (`host/work.ts`) and the native
- * executor (`execution/noema-project-executor.mjs`).
+ * executor (`host/native/executor.mjs`).
  * Entry: `WorkRuntime.startTask(input)`; backends are registered through
  * `createWorkRuntimeRegistry` in `work-runtime-registry.ts`.
  * Invariant: this module is platform-free — no Electron, no child processes,

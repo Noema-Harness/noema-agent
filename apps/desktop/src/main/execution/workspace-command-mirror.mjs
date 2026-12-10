@@ -13,11 +13,11 @@ import {
   MAX_COMMAND_MIRROR_ENTRIES,
   MAX_COMMAND_RECOVERY_BLOB_BYTES,
 } from './workspace-command-quotas.ts';
-import { createWorkspaceFileDiff } from './workspace-file-diff.ts';
+import { createWorkspaceFileDiff } from '../workspace/file-diff.ts';
 import {
   scanWorkspaceFileBoundary,
   MAX_WORKSPACE_FILE_SCAN_DEPTH,
-} from './workspace-file-boundary.ts';
+} from '../workspace/file-boundary.ts';
 
 export const COMMAND_MIRROR_MANIFEST_VERSION = 2;
 const SUPPORTED_COMMAND_MIRROR_MANIFEST_VERSIONS = new Set([1, 2]);

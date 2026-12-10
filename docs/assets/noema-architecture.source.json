@@ -3,7 +3,7 @@
   "purpose": "Noema 用户向架构图：已实现与计划分层。改 docs/ARCHITECTURE.md 后运行 npm run figure:build 重出图。",
   "source": {
     "doc": "docs/ARCHITECTURE.md",
-    "sha256": "a75ee27ea583884f54cc11de93066181d1acc554ee7a50ca25e3e98431bc63b7",
+    "sha256": "47a16b04214e6876b3b530688b1b23347e353fb6154c238def38bd7927d6c3e8",
     "sections": [
       {
         "title": "2. 进程与依赖方向",
@@ -19,13 +19,13 @@
       },
       {
         "title": "6. 代码地图",
-        "sha256": "6ab2d43f4aea0631cd6f469917721f3a85fccca12c3f74e638d38f7340fd18a2"
+        "sha256": "536e007d02a2427873fdb649a104785ac998050e1da7c39bd1067761ab341d56"
       }
     ],
     "candidateSha256": "df8326c2910e99660a7f8e64bb365c2cc15994c107cae7dbb199e1aa7dedae26",
     "rationale": {
-      "text": "去掉 integrations 节点、补 host 工单适配；执行路径体现在同一宿主层，图里的连线未变",
-      "sectionsDigest": "d9675ae7a0f26a636492d0e3a85ba52719d2bbe1c226fa9838209b1265ace287"
+      "text": "代码地图里 native 执行器与共享文件工具换了位置，图里的节点与连线未变",
+      "sectionsDigest": "727307314b04cc4e479120fd702bbeb7e878b74a808dfa761ae4836d8d5b4a55"
     }
   },
   "assets": {
@@ -40,7 +40,7 @@
       "bytes": 187281
     }
   },
-  "updatedAt": "2026-12-10T14:40:59.610Z",
+  "updatedAt": "2026-12-10T15:06:23.741Z",
   "candidate": {
     "schema_version": 1,
     "diagram_type": "architecture",

@@ -170,9 +170,10 @@ apps/desktop/src/main/                     层：核心 / 端口 / 宿主（D-20
   app/                       宿主  窗口、social-runtime、agent、provider、runner、smoke/e2e 模块
   platform/                  宿主  workspace identity、host-platform、托盘与生命周期、通知、密钥存储
   ipc/                       宿主  root IPC 参数解析、bridge 通道分发与转发
-  host/                      宿主  宿主端口、ACP 实现、方言注册、工单适配（方言是唯一出现宿主名字的地方）
+  host/                      宿主  宿主端口、ACP 实现、方言注册、工单适配；native/ 是内置执行引擎（方言是唯一出现宿主名字的地方）
+  workspace/                 宿主  文件边界扫描与 diff（多个执行器共用）
   testing/                   宿主  渲染冒烟与 e2e 辅助
-  execution/                 暂例外  SocialWorkService（核心逻辑）与 native 执行器、Windows Runner、git 审查（子进程）同目录，待拆
+  execution/                 暂例外  SocialWorkService（核心逻辑）与命令镜像、Windows Runner、git 审查（子进程）同目录，待拆
   runtime/                   核心  work-runtime.ts（执行后端端口）、work/chat runtime 注册表、Agent 档案
   chat/                      核心  Core Chat 回合、social chat service、store、连续性
   agents/                    核心  AgentRuntime 核心、事件日志；RootAgent 为旧路径
@@ -216,7 +217,7 @@ SQLite 是主要产品事实源；`.work/` 只放过程材料。Agent 个体事�
 - 文件/命令写入只能通过工单和工作区；Noema 不直接写文件。
 - 工作区外的读取/写入需要显式授权；每次授权按命令/路径，不默认永久。
 - 网络默认禁止；需要外部信息时通过明确的搜索/连接器，并记录来源。
-- 宿主（默认是能说 ACP 的那个）是首选执行内核；native 执行器是回退。两者都必须服从同一工单、工作区和证据协议。
+- 宿主（默认是能说 ACP 的那个）是首选执行内核；`host/native/executor.mjs` 是内置回退引擎。两者都必须服从同一工单、工作区和证据协议。
 - Windows Runner 使用 AppContainer/命令策略；不把宿主环境当成无边界沙箱。
 - 失败必须保留原始错误、失败步骤和用户消息；中断后不自动重跑未知副作用。
 

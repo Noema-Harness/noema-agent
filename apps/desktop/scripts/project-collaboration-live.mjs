@@ -489,7 +489,7 @@ if (!process.versions.electron) {
       const { SocialWorkService } =
         await import('../src/main/execution/social-work-service.mjs');
       const { NoemaProjectExecutor } =
-        await import('../src/main/execution/noema-project-executor.mjs');
+        await import('../src/main/host/native/executor.mjs');
       work = new SocialWorkService({
         store,
         projectStore: projects,
