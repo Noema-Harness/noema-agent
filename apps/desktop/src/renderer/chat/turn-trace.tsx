@@ -89,7 +89,23 @@ function rowsOf(events: LiveTraceEvent[]) {
     const row = event.stepId
       ? rows.find((candidate) => candidate.id === event.stepId)
       : rows.find((candidate) => candidate.status === 'running');
-    if (!row) continue;
+    if (!row) {
+      // 只有结果、没有调用的事件（例如文件改动）也要显示，不能静默丢掉。
+      rows.push({
+        id: event.stepId ?? `step-${index}`,
+        label:
+          kind === 'file'
+            ? '文件改动'
+            : kind === 'plan'
+              ? '计划'
+              : label(event.name),
+        detail: event.detail ?? (kind === 'file' ? (event.name ?? null) : null),
+        output: event.output ?? null,
+        status: event.status === 'failed' ? 'failed' : 'completed',
+        kind,
+      });
+      continue;
+    }
     row.status = event.status === 'failed' ? 'failed' : 'completed';
     if (!row.output && event.output) row.output = event.output;
   }

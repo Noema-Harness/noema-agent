@@ -977,6 +977,16 @@ export class SocialChatService {
           status: 'completed',
           detail,
         });
+        this.emitRunEvent(run, 'chat-trace', {
+          event: {
+            type: 'tool_result',
+            name: '计划',
+            status: 'completed',
+            stepId: 'plan',
+            kind: 'plan',
+            detail,
+          },
+        });
       }
     };
   }
