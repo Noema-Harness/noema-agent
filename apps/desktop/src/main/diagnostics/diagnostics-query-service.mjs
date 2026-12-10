@@ -68,9 +68,17 @@ function safeTask(task) {
 
 function safeRootTask(task) {
   if (!task) return null;
+  // 旧记录里 harness 写着宿主名；对外的执行器标识统一成中性值。
+  const legacyHarness = task.harness;
+  const engine =
+    task.executionEngine ??
+    (typeof legacyHarness === 'string' && legacyHarness.startsWith('dsh')
+      ? 'host'
+      : legacyHarness) ??
+    'host';
   return safeTask({
     ...task,
-    executionEngine: task.harness ?? 'dsh',
+    executionEngine: engine,
     verificationStatus: task.verificationStatus ?? null,
     executionSteps: [],
   });
@@ -239,7 +247,9 @@ export class DiagnosticsQueryService {
         ...(executionId
           ? requestOrder.size
             ? { requestIds: [...requestOrder.keys()] }
-            : taskRecord?.executionEngine === 'dsh' && taskEvent
+            : (taskRecord?.executionEngine === 'host' ||
+                  taskRecord?.executionEngine === 'dsh') &&
+                taskEvent
               ? { taskId: taskEvent }
               : { executionId }
           : { taskId: taskEvent }),

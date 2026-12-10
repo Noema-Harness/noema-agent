@@ -978,7 +978,7 @@ test('a DSH task cannot resume through the Noema checkpoint state machine', () =
     });
 
     const task = social.getSocialWorkTask('task-dsh-noema-resume');
-    assert.equal(task.executionEngine, 'dsh');
+    assert.equal(task.executionEngine, 'host');
     assert.equal(task.canResume, false);
     assert.throws(
       () => social.resumeSocialWorkTask(task.id),

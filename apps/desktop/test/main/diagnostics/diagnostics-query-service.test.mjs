@@ -556,7 +556,7 @@ test('RootAgent timeline includes correlated DSH process and task evidence', () 
 
     const timeline = service.getTimeline({ executionId: 'turn-1' });
     assert.equal(timeline.task.id, dshTask.id);
-    assert.equal(timeline.task.executionEngine, 'dsh');
+    assert.equal(timeline.task.executionEngine, 'host');
     assert.ok(
       timeline.events.some((event) => event.operation === 'process.exited'),
     );

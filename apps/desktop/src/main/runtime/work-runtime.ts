@@ -88,7 +88,7 @@ export interface WorkRuntime {
 }
 
 /**
- * 旧执行器名字：数据库 `runtime` 列与既有决策仍按这个值记录，改名要一次迁移。
- * 宿主层只引用这个常量，不在自己的代码里写宿主名字。
+ * 执行器标识：写进 `social_work_tasks.runtime` / `execution_engine`，是中性值，不指向具体宿主。
+ * 迁移 48 把旧值 `'dsh'` 改成 `'host'`；宿主层只引用这个常量。
  */
-export const LEGACY_HOST_ENGINE = 'dsh';
+export const HOST_ENGINE = 'host';

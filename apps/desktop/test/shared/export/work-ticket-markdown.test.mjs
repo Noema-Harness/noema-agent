@@ -11,7 +11,7 @@ test('formats a ticket with result, steps and usage', () => {
     task: {
       taskPrompt: '创建 detail.md 并回读。',
       status: 'completed',
-      executionEngine: 'dsh',
+      executionEngine: 'host',
       runtimeSessionId: 'session-1',
       workspacePath: 'C:\\workspace',
       model: 'deepseek-flash',

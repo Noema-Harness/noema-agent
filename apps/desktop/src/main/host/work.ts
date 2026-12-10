@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 
 import { HostRuntimeError } from './errors.ts';
 import type { HostAdapter, HostEvent, HostSession, HostTurn } from './port.ts';
-import { LEGACY_HOST_ENGINE } from '../runtime/work-runtime.ts';
+import { HOST_ENGINE } from '../runtime/work-runtime.ts';
 import type { WorkRuntimeEvent } from '../runtime/work-runtime.ts';
 
 const MAX_TASK_LENGTH = 40_000;
@@ -168,7 +168,7 @@ export function createHostWorkAdapter(options: {
 
   return {
     /** 数据库与既有决策仍按旧名字记录执行器；改名需要一次迁移。 */
-    executionEngine: LEGACY_HOST_ENGINE,
+    executionEngine: HOST_ENGINE,
 
     /** 设置模型网关时同步到下一次派发的补丁（root-agent 在重新配置后直接写这个字段）。 */
     get providerBaseUrl(): string {

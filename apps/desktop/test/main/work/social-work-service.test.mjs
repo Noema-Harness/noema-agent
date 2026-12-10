@@ -702,7 +702,7 @@ test('DSH project execution uses the currently selected provider model', async (
     path.join(tmpdir(), 'noema-dsh-route-contract-'),
   );
   const { db, store } = makeStore();
-  const adapter = Object.assign(makeAdapter(), { executionEngine: 'dsh' });
+  const adapter = Object.assign(makeAdapter(), { executionEngine: 'host' });
   const service = createWorkService({
     store,
     adapter,
@@ -719,7 +719,7 @@ test('DSH project execution uses the currently selected provider model', async (
     const task = await service.waitForTask(accepted.taskId);
     assert.equal(task.status, 'completed');
     assert.equal(task.model, 'free-router');
-    assert.equal(task.executionEngine, 'dsh');
+    assert.equal(task.executionEngine, 'host');
   } finally {
     await service.shutdown();
     db.close();
@@ -2915,7 +2915,7 @@ test('continuing an interrupted DSH ticket reuses its session and workspace', as
       workspaceIdentity: workspace.identity,
       taskPrompt: '完成未结束的工单。',
       model: 'test-model',
-      executionEngine: 'dsh',
+      executionEngine: 'host',
     });
     store.finishSocialWorkTask('continue-ticket', {
       status: 'interrupted',
@@ -2963,7 +2963,7 @@ test('continuing a completed DSH ticket starts a new turn in the same session', 
       workspaceIdentity: workspace.identity,
       taskPrompt: '已经完成的工单。',
       model: 'test-model',
-      executionEngine: 'dsh',
+      executionEngine: 'host',
     });
     store.finishSocialWorkTask('completed-ticket', {
       status: 'completed',

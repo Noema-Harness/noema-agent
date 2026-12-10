@@ -1449,4 +1449,81 @@ export function migrateSocialChatSchema(
       ).run(isoNow());
     })();
   }
+  if (current < 48 && targetVersion >= 48) {
+    // 重建父表会让 ON DELETE CASCADE 把子表行一起带走，所以这一步临时关外键；
+    // pragma 不能在事务内改，必须在 transaction 外面切。
+    const foreignKeysOn = Boolean(
+      db.pragma('foreign_keys', { simple: true }) as number,
+    );
+    if (foreignKeysOn) db.pragma('foreign_keys = OFF');
+    try {
+      db.transaction(() => {
+        // 执行器标识从宿主名（'dsh'）改成中性值（'host'）。CHECK 只能靠重建表改，
+        // 所以从现有 DDL 生成新表，按列写回并替换这两个值。
+        const row = db
+          .prepare(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'social_work_tasks'",
+          )
+          .get() as { sql: string } | undefined;
+        const existing = row?.sql ?? '';
+        if (!existing.includes("'dsh'")) {
+          db.prepare(
+            'INSERT INTO social_schema_migrations(version, applied_at) VALUES (48, ?)',
+          ).run(isoNow());
+          return;
+        }
+        const columns = (
+          db
+            .prepare(
+              "SELECT name FROM pragma_table_info('social_work_tasks') ORDER BY cid",
+            )
+            .all() as { name: string }[]
+        ).map((column) => column.name);
+        const indexSql = (
+          db
+            .prepare(
+              "SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'social_work_tasks' AND sql IS NOT NULL",
+            )
+            .all() as { sql: string }[]
+        ).map((index) => index.sql);
+        const newDdl = existing
+          .replace(
+            /(CREATE TABLE\s+(?:IF NOT EXISTS\s+)?)(["'`]?)social_work_tasks\2/i,
+            '$1$2social_work_tasks_v48$2',
+          )
+          .replace("CHECK (runtime IN ('dsh'))", "CHECK (runtime IN ('host'))")
+          .replace(
+            "execution_engine TEXT NOT NULL DEFAULT 'dsh'",
+            "execution_engine TEXT NOT NULL DEFAULT 'host'",
+          );
+        if (!newDdl.includes('social_work_tasks_v48')) {
+          throw new Error('迁移 48：无法从现有 DDL 生成新表');
+        }
+        const selected = columns
+          .map((column) => {
+            if (column === 'runtime') return "'host' AS runtime";
+            if (column === 'execution_engine') {
+              return "CASE execution_engine WHEN 'dsh' THEN 'host' ELSE execution_engine END AS execution_engine";
+            }
+            return column;
+          })
+          .join(', ');
+        db.exec(newDdl);
+        db.exec(
+          `INSERT INTO social_work_tasks_v48 (${columns.join(', ')})
+         SELECT ${selected} FROM social_work_tasks`,
+        );
+        db.exec('DROP TABLE social_work_tasks');
+        db.exec(
+          'ALTER TABLE social_work_tasks_v48 RENAME TO social_work_tasks',
+        );
+        for (const sql of indexSql) db.exec(sql);
+        db.prepare(
+          'INSERT INTO social_schema_migrations(version, applied_at) VALUES (48, ?)',
+        ).run(isoNow());
+      })();
+    } finally {
+      if (foreignKeysOn) db.pragma('foreign_keys = ON');
+    }
+  }
 }

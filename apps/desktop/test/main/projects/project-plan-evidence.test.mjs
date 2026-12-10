@@ -52,7 +52,7 @@ function fixture() {
     now,
   );
   db.prepare(`INSERT INTO social_work_tasks (id,room_id,agent_id,workspace_path,workspace_key,task_prompt,model,runtime,status,result_text,verification_status,created_at,updated_at)
-    VALUES ('task',?,?,?,?,'核对','fixture','dsh','completed','真实执行结果','verified',?,?)`).run(
+    VALUES ('task',?,?,?,?,'核对','fixture','host','completed','真实执行结果','verified',?,?)`).run(
     roomId,
     agent,
     directory,

@@ -1500,7 +1500,7 @@ export class SocialChatStore {
       projectId = null,
       sourceMessageId = null,
       model,
-      executionEngine = 'dsh',
+      executionEngine = 'host',
       verificationChecks = [],
       caseReuseRequested = false,
       caseSnapshot = null,
@@ -1655,7 +1655,7 @@ export class SocialChatStore {
              verification_checks_json, case_snapshot_json, case_reuse_requested,
              practice_snapshot_json, interaction_adjustment_ids_json,
              interaction_adjustment_snapshots_json, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'dsh', ?, 'starting', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'host', ?, 'starting', ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `)
         .run(
           id,
