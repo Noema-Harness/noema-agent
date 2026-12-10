@@ -3519,38 +3519,84 @@ test('conversation threads expose titles and rewind only the active thread', () 
   }
 });
 
-test('job templates seed lineage and template updates do not rewrite individuals', () => {
+test('official marketplace listings are real roles and fork without memory', () => {
   const { db, social } = makeStores();
   try {
-    const template = social.getJobTemplate('frontend-engineer');
-    assert.equal(template.version, 1);
+    const official = social.listMarketplaceListings({ kind: 'official' });
+    assert.ok(official.length >= 8, '至少播种 8 个真实岗位');
+    const names = official.map((listing) => listing.name);
+    for (const expected of [
+      '前端工程师',
+      '后端工程师',
+      '质量工程师',
+      '技术研究员',
+    ]) {
+      assert.ok(names.includes(expected), `缺少官方岗位：${expected}`);
+    }
+    const listing = official.find(
+      (item) => item.id === 'official-frontend-engineer',
+    );
+    assert.equal(listing.status, 'approved');
+    assert.ok(listing.suggested.tools.includes('start_work_ticket'));
+
+    const forked = social.forkMarketplaceListing(listing.id, {
+      name: '前端小赵',
+    });
+    const agentId = forked.members[0].id;
+    const row = db
+      .prepare(
+        'SELECT origin_listing_id AS originListingId, origin_version AS originVersion FROM social_agents WHERE id = ?',
+      )
+      .get(agentId);
+    assert.equal(row.originListingId, listing.id);
+    assert.equal(row.originVersion, listing.version);
+    const grants = social.listAgentToolGrants(agentId);
+    assert.ok(
+      grants.some(
+        (grant) => grant.toolName === 'start_work_ticket' && !grant.revoked,
+      ),
+    );
+    assert.deepEqual(
+      social.listAgentAssets(agentId),
+      [],
+      'fork 不复制记忆与技能文件',
+    );
+  } finally {
+    db.close();
+  }
+});
+
+test('publishing a member waits for review, and only approved listings can be forked', () => {
+  const { db, social } = makeStores();
+  try {
     const created = social.createAgent({
-      name: '模板前端',
-      jobTemplateId: template.id,
+      name: '待审核成员',
+      headline: '接口实现',
+      description: '负责接口与数据。',
     });
     const agentId = created.members[0].id;
-    const lineage = db
-      .prepare(
-        'SELECT job_template_id, job_template_version FROM social_agents WHERE id = ?',
-      )
-      .get(agentId);
-    assert.equal(lineage.job_template_id, 'frontend-engineer');
-    assert.equal(lineage.job_template_version, 1);
-
-    const updated = social.updateJobTemplate({
-      jobTemplateId: 'frontend-engineer',
-      title: '前端工程师',
-      headline: 'Web 前端实现与静态交付（新版本）',
-      description: '模板更新后的职责说明。',
+    const listing = social.publishMemberToMarket(agentId);
+    assert.equal(listing.status, 'pending');
+    assert.equal(social.listMarketplaceListings({ kind: 'user' }).length, 0);
+    assert.throws(
+      () => social.forkMarketplaceListing(listing.id),
+      /还没有上架/u,
+    );
+    const rejected = social.reviewMarketplaceListing(listing.id, {
+      decision: 'reject',
+      note: '职责描述太笼统。',
     });
-    assert.equal(updated.version, 2);
-    const after = db
-      .prepare(
-        'SELECT headline, job_template_version FROM social_agents WHERE id = ?',
-      )
-      .get(agentId);
-    assert.equal(after.job_template_version, 1);
-    assert.equal(after.headline, template.headline);
+    assert.equal(rejected.status, 'rejected');
+    const second = social.publishMemberToMarket(agentId);
+    const approved = social.reviewMarketplaceListing(second.id, {
+      decision: 'approve',
+    });
+    assert.equal(approved.status, 'approved');
+    const forked = social.forkMarketplaceListing(second.id, {
+      name: '审核后成员',
+    });
+    assert.equal(forked.members[0].name, '审核后成员');
+    assert.equal(social.listReviewQueue().length, 0);
   } finally {
     db.close();
   }

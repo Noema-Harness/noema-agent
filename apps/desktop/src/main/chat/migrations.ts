@@ -1546,4 +1546,222 @@ export function migrateSocialChatSchema(
       ).run(isoNow());
     })();
   }
+  if (current < 50 && targetVersion >= 50) {
+    const foreignKeysOn = Boolean(
+      db.pragma('foreign_keys', { simple: true }) as number,
+    );
+    if (foreignKeysOn) db.pragma('foreign_keys = OFF');
+    try {
+      db.transaction(() => {
+        db.exec(`
+          CREATE TABLE IF NOT EXISTS social_marketplace_listings (
+            id TEXT PRIMARY KEY,
+            kind TEXT NOT NULL CHECK (kind IN ('official', 'user')),
+            name TEXT NOT NULL,
+            headline TEXT NOT NULL,
+            description TEXT NOT NULL,
+            system_prompt TEXT NOT NULL DEFAULT '',
+            skills_json TEXT NOT NULL DEFAULT '[]',
+            suggested_tools_json TEXT NOT NULL DEFAULT '[]',
+            mcp_requirements_json TEXT NOT NULL DEFAULT '[]',
+            version INTEGER NOT NULL DEFAULT 1,
+            status TEXT NOT NULL CHECK (
+              status IN ('draft', 'pending', 'approved', 'rejected', 'revoked')
+            ),
+            owner_agent_id TEXT,
+            review_note TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            published_at TEXT
+          );
+          CREATE INDEX IF NOT EXISTS social_marketplace_status
+            ON social_marketplace_listings(status, kind, updated_at DESC);
+
+          CREATE TABLE IF NOT EXISTS social_mcp_servers (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL UNIQUE,
+            transport TEXT NOT NULL CHECK (transport IN ('stdio', 'http')),
+            command TEXT,
+            args_json TEXT NOT NULL DEFAULT '[]',
+            url TEXT,
+            headers_json TEXT NOT NULL DEFAULT '{}',
+            enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+            installed_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          );
+        `);
+
+        // 1) 成员记录来源（市场条目），不再有岗位模板外键。
+        const agentColumns = (
+          db.prepare('PRAGMA table_info(social_agents)').all() as Array<{
+            name: string;
+          }>
+        ).map((column) => column.name);
+        if (!agentColumns.includes('origin_listing_id')) {
+          db.exec(
+            'ALTER TABLE social_agents ADD COLUMN origin_listing_id TEXT',
+          );
+        }
+        if (!agentColumns.includes('origin_version')) {
+          db.exec(
+            'ALTER TABLE social_agents ADD COLUMN origin_version INTEGER',
+          );
+        }
+
+        // 2) 删掉岗位模板列：SQLite 只能重建表；重建父表会级联删子表行，
+        //    所以外键已在事务外关闭。
+        const row = db
+          .prepare(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'social_agents'",
+          )
+          .get() as { sql: string } | undefined;
+        const existing = row?.sql ?? '';
+        if (existing.includes('job_template_id')) {
+          const columns = (
+            db
+              .prepare(
+                "SELECT name FROM pragma_table_info('social_agents') ORDER BY cid",
+              )
+              .all() as { name: string }[]
+          ).map((column) => column.name);
+          const kept = columns.filter(
+            (column) =>
+              column !== 'job_template_id' && column !== 'job_template_version',
+          );
+          const indexSql = (
+            db
+              .prepare(
+                "SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'social_agents' AND sql IS NOT NULL",
+              )
+              .all() as { sql: string }[]
+          ).map((index) => index.sql);
+          const newDdl = existing
+            .replace(
+              /,\s*job_template_id TEXT REFERENCES job_templates\(id\) ON DELETE SET NULL/giu,
+              '',
+            )
+            .replace(/,\s*job_template_version INTEGER/giu, '')
+            .replace(
+              /(CREATE TABLE\s+(?:IF NOT EXISTS\s+)?)(["'`]?)social_agents\2/i,
+              '$1$2social_agents_v50$2',
+            );
+          if (!newDdl.includes('social_agents_v50')) {
+            throw new Error('迁移 50：无法从现有 DDL 生成新的成员表');
+          }
+          db.exec(newDdl);
+          db.exec(
+            `INSERT INTO social_agents_v50 (${kept.join(', ')})
+             SELECT ${kept.join(', ')} FROM social_agents`,
+          );
+          db.exec('DROP TABLE social_agents');
+          db.exec('ALTER TABLE social_agents_v50 RENAME TO social_agents');
+          for (const sql of indexSql) db.exec(sql);
+        }
+
+        db.exec('DROP TABLE IF EXISTS job_templates');
+
+        // 3) 官方市场条目：现实岗位，粒度可区分；原模板不复用。
+        const now = isoNow();
+        const insert = db.prepare(`
+          INSERT OR IGNORE INTO social_marketplace_listings
+            (id, kind, name, headline, description, system_prompt,
+             skills_json, suggested_tools_json, mcp_requirements_json,
+             version, status, created_at, updated_at, published_at)
+          VALUES (?, 'official', ?, ?, ?, ?, '[]', ?, '[]', 1, 'approved', ?, ?, ?)
+        `);
+        const seeds = [
+          [
+            'official-frontend-engineer',
+            '前端工程师',
+            '前端实现与交互交付',
+            '负责界面结构、状态管理、可访问性与浏览器兼容；交付可运行的前端代码并自测。',
+            ['read_file', 'list_files', 'search_text', 'start_work_ticket'],
+            ['read', 'edit', 'shell'],
+          ],
+          [
+            'official-backend-engineer',
+            '后端工程师',
+            '服务端接口、数据与集成',
+            '负责接口设计、数据持久化、任务调度与第三方集成；关注失败路径与可回滚。',
+            ['read_file', 'list_files', 'search_text', 'start_work_ticket'],
+            ['read', 'edit', 'shell'],
+          ],
+          [
+            'official-quality-engineer',
+            '质量工程师',
+            '测试设计与独立验收',
+            '负责用例设计、回归、边界与失败复现；只依据可复现证据下结论。',
+            ['read_file', 'list_files', 'search_text', 'start_work_ticket'],
+            ['read', 'shell'],
+          ],
+          [
+            'official-devops-engineer',
+            'DevOps 工程师',
+            '构建、部署与运行环境',
+            '负责流水线、打包、环境与可观测性；变更前说明回退路径。',
+            ['read_file', 'list_files', 'search_text', 'start_work_ticket'],
+            ['read', 'edit', 'shell'],
+          ],
+          [
+            'official-data-analyst',
+            '数据分析师',
+            '数据整理、指标与结论',
+            '负责数据清洗、指标定义与可视化；区分相关与因果，标注样本局限。',
+            ['read_file', 'list_files', 'search_text'],
+            ['read', 'shell'],
+          ],
+          [
+            'official-ui-designer',
+            'UI 设计师',
+            '界面结构与视觉规范',
+            '负责信息层级、组件规范与视觉一致性；产出可实现的样式说明而非空泛描述。',
+            ['read_file', 'list_files', 'search_text'],
+            ['read'],
+          ],
+          [
+            'official-technical-writer',
+            '技术文档工程师',
+            '文档结构与可读性',
+            '负责把实现与约束写成可执行说明；保持术语一致，删掉无信息量的段落。',
+            ['read_file', 'list_files', 'search_text'],
+            ['read', 'edit'],
+          ],
+          [
+            'official-technical-researcher',
+            '技术研究员',
+            '技术可行性与方案比较',
+            '负责路线、约束与可行性研究；区分已验证结论、推断和未知项，给出出处。',
+            ['read_file', 'list_files', 'search_text'],
+            ['read'],
+          ],
+        ] as Array<[string, string, string, string, string[], string[]]>;
+        for (const [
+          id,
+          name,
+          headline,
+          description,
+          tools,
+          capabilities,
+        ] of seeds) {
+          insert.run(
+            id,
+            name,
+            headline,
+            description,
+            '',
+            JSON.stringify({ tools, capabilities }),
+            now,
+            now,
+            now,
+          );
+        }
+
+        db.prepare(
+          'INSERT INTO social_schema_migrations(version, applied_at) VALUES (50, ?)',
+        ).run(isoNow());
+      })();
+    } finally {
+      if (foreignKeysOn) db.pragma('foreign_keys = ON');
+    }
+  }
 }

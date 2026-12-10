@@ -27,6 +27,24 @@ import {
 } from './records.ts';
 import { migrateSocialChatSchema } from './migrations.ts';
 
+function hydrateListing(row) {
+  const rawTools = JSON.parse(row.suggestedToolsJson ?? '[]');
+  const suggested = Array.isArray(rawTools)
+    ? { tools: rawTools, capabilities: [] }
+    : {
+        tools: Array.isArray(rawTools?.tools) ? rawTools.tools : [],
+        capabilities: Array.isArray(rawTools?.capabilities)
+          ? rawTools.capabilities
+          : [],
+      };
+  return {
+    ...row,
+    skills: JSON.parse(row.skillsJson ?? '[]'),
+    suggested,
+    mcpRequirements: JSON.parse(row.mcpRequirementsJson ?? '[]'),
+  };
+}
+
 export const CONVERSATION_BOUNDARY_MARKER = 'noema:conversation-boundary';
 import { WorkspaceChangeBlobStore } from './workspace-change-blob-store.ts';
 import { PersonalMemoryStore } from './personal-memory-store.ts';
@@ -550,40 +568,175 @@ export class SocialChatStore {
     if (room.closedAt) throw new Error('这个主题已结束；重新打开后才能继续。');
   }
 
-  getJobTemplate(jobTemplateId) {
-    const id = requireText(jobTemplateId, '岗位模板 ID', 120);
-    const template = this.db
+  // ── Agent 市场 ────────────────────────────────────────────────────────
+  // 条目是"可 fork 的角色预设"：复制定位、系统提示词与技能，不复制记忆、
+  // 会话、文件或凭据。发布要人工审核，审核通过才出现在市场里。
+
+  listMarketplaceListings({
+    status = 'approved',
+    kind = null,
+    limit = 50,
+  } = {}) {
+    const safeLimit = Math.max(1, Math.min(Number(limit) || 50, 200));
+    const clauses = ['status = ?'];
+    const params = [String(status)];
+    if (kind) {
+      clauses.push('kind = ?');
+      params.push(String(kind));
+    }
+    return this.db
       .prepare(`
-        SELECT id, title, role, headline, description, version
-        FROM job_templates
-        WHERE id = ? AND archived_at IS NULL
+        SELECT id, kind, name, headline, description,
+               skills_json AS skillsJson,
+               suggested_tools_json AS suggestedToolsJson,
+               mcp_requirements_json AS mcpRequirementsJson,
+               version, status, owner_agent_id AS ownerAgentId,
+               review_note AS reviewNote,
+               created_at AS createdAt, updated_at AS updatedAt,
+               published_at AS publishedAt
+        FROM social_marketplace_listings
+        WHERE ${clauses.join(' AND ')}
+        ORDER BY kind = 'official' DESC, updated_at DESC
+        LIMIT ?
       `)
-      .get(id);
-    if (!template) throw new Error('岗位模板不存在或已归档。');
-    return template;
+      .all(...params, safeLimit)
+      .map(hydrateListing);
   }
 
-  updateJobTemplate({ jobTemplateId, title, headline, description }) {
-    const current = this.getJobTemplate(jobTemplateId);
-    const normalizedTitle = requireText(title, '岗位名称', 60);
-    const normalizedHeadline = requireText(headline, '专业范围', 140);
-    const normalizedDescription = requireText(description, '合作方式', 800);
+  getMarketplaceListing(listingId) {
+    const id = requireText(listingId, '市场条目', 120);
+    const row = this.db
+      .prepare(`
+        SELECT id, kind, name, headline, description, system_prompt AS systemPrompt,
+               skills_json AS skillsJson,
+               suggested_tools_json AS suggestedToolsJson,
+               mcp_requirements_json AS mcpRequirementsJson,
+               version, status, owner_agent_id AS ownerAgentId,
+               review_note AS reviewNote,
+               created_at AS createdAt, updated_at AS updatedAt,
+               published_at AS publishedAt
+        FROM social_marketplace_listings WHERE id = ?
+      `)
+      .get(id);
+    if (!row) throw new Error('市场条目不存在。');
+    return hydrateListing(row);
+  }
+
+  /** 成员 → 待审核条目：只发定位、提示词与技能文本。 */
+  publishMemberToMarket(agentId, { name = null } = {}) {
+    const agent = this.getAgent(agentId);
+    if (agent.kind !== 'specialist') {
+      throw new Error('只有成员可以发布到市场。');
+    }
+    const skills = this.listAgentAssets(agentId)
+      .filter((asset) => asset.path.startsWith('skills/'))
+      .map((asset) => {
+        const full = this.getAgentAsset(agentId, asset.path);
+        return { path: asset.path, content: full?.content ?? '' };
+      })
+      .filter((skill) => skill.content.trim());
+    const now = isoNow();
+    const id = `user-${randomUUID()}`;
+    this.db
+      .prepare(`
+        INSERT INTO social_marketplace_listings
+          (id, kind, name, headline, description, system_prompt,
+           skills_json, suggested_tools_json, mcp_requirements_json,
+           version, status, owner_agent_id, created_at, updated_at)
+        VALUES (?, 'user', ?, ?, ?, ?, ?, ?, '[]', 1, 'pending', ?, ?, ?)
+      `)
+      .run(
+        id,
+        requireText(name ?? agent.name, '市场名称', 60),
+        agent.headline,
+        agent.description,
+        agent.systemPrompt ?? '',
+        JSON.stringify(skills),
+        JSON.stringify({
+          tools: this.listAgentToolGrants(agentId)
+            .filter((grant) => !grant.revoked)
+            .map((grant) => grant.toolName),
+          capabilities: agent.capabilities.includes('project-work')
+            ? ['project-work']
+            : [],
+        }),
+        agentId,
+        now,
+        now,
+      );
+    return this.getMarketplaceListing(id);
+  }
+
+  reviewMarketplaceListing(listingId, { decision, note = null } = {}) {
+    const current = this.getMarketplaceListing(listingId);
+    if (current.status !== 'pending') {
+      throw new Error('只有待审核的条目可以审核。');
+    }
+    if (!['approve', 'reject'].includes(decision)) {
+      throw new TypeError('审核决定必须是 approve 或 reject。');
+    }
     const now = isoNow();
     this.db
       .prepare(`
-        UPDATE job_templates
-        SET title = ?, headline = ?, description = ?,
-            version = version + 1, updated_at = ?
+        UPDATE social_marketplace_listings
+        SET status = ?, review_note = ?, published_at = ?, updated_at = ?
         WHERE id = ?
       `)
       .run(
-        normalizedTitle,
-        normalizedHeadline,
-        normalizedDescription,
+        decision === 'approve' ? 'approved' : 'rejected',
+        note === null ? null : requireText(note, '审核说明', 500),
+        decision === 'approve' ? now : null,
         now,
         current.id,
       );
-    return this.getJobTemplate(current.id);
+    return this.getMarketplaceListing(current.id);
+  }
+
+  revokeMarketplaceListing(listingId) {
+    const current = this.getMarketplaceListing(listingId);
+    this.db
+      .prepare(
+        "UPDATE social_marketplace_listings SET status = 'revoked', updated_at = ? WHERE id = ?",
+      )
+      .run(isoNow(), current.id);
+    return this.getMarketplaceListing(current.id);
+  }
+
+  listReviewQueue({ limit = 50 } = {}) {
+    return this.listMarketplaceListings({ status: 'pending', limit });
+  }
+
+  /** fork：复制定位与技能、授予建议工具，记录来源；记忆与凭据不在条目里。 */
+  forkMarketplaceListing(listingId, { name = null } = {}) {
+    const listing = this.getMarketplaceListing(listingId);
+    if (listing.status !== 'approved') {
+      throw new Error('这个条目还没有上架。');
+    }
+    const snapshot = this.createAgent({
+      name: name ?? listing.name,
+      headline: listing.headline,
+      description: listing.description,
+      projectWork: listing.suggested.capabilities.includes('project-work'),
+      originListingId: listing.id,
+      originVersion: listing.version,
+    });
+    const agentId = snapshot.agent?.id ?? snapshot.members?.[0]?.id ?? null;
+    if (!agentId) return snapshot;
+    for (const toolName of listing.suggested.tools ?? []) {
+      this.setAgentToolGrant(agentId, toolName, false);
+    }
+    for (const skill of listing.skills ?? []) {
+      const path = typeof skill.path === 'string' ? skill.path : '';
+      const content = typeof skill.content === 'string' ? skill.content : '';
+      if (!path.startsWith('skills/') || !content.trim()) continue;
+      this.writeAgentAsset({
+        agentId,
+        path,
+        content,
+        reason: `从市场条目 ${listing.id} fork`,
+      });
+    }
+    return snapshot;
   }
 
   createAgent({
@@ -591,27 +744,16 @@ export class SocialChatStore {
     headline,
     description,
     projectWork = false,
-    jobTemplateId = null,
-    job_template_id = null,
+    originListingId = null,
+    originVersion = null,
   }) {
-    const templateId = jobTemplateId ?? job_template_id ?? null;
-    const template = templateId ? this.getJobTemplate(templateId) : null;
-    const normalizedName = requireText(
-      name ?? template?.title,
-      '联系人名称',
-      60,
-    );
-    const normalizedHeadline = requireText(
-      template?.headline ?? headline,
-      '专业范围',
-      140,
-    );
-    const normalizedDescription = requireText(
-      template?.description ?? description,
-      '合作方式',
-      800,
-    );
-    const normalizedProjectWork = template ? true : projectWork;
+    const normalizedName = requireText(name, '联系人名称', 60);
+    const normalizedHeadline = requireText(headline, '专业范围', 140);
+    const normalizedDescription = requireText(description, '合作方式', 800);
+    const normalizedProjectWork = projectWork;
+    const originListing = originListingId
+      ? this.getMarketplaceListing(originListingId)
+      : null;
     if (typeof normalizedProjectWork !== 'boolean') {
       throw new TypeError('项目工作能力必须明确选择。');
     }
@@ -638,7 +780,7 @@ export class SocialChatStore {
         .prepare(`
           INSERT INTO social_agents
             (id, name, kind, headline, description, system_prompt,
-             capabilities_json, job_template_id, job_template_version,
+             capabilities_json, origin_listing_id, origin_version,
              created_at, updated_at)
           VALUES (?, ?, 'specialist', ?, ?, ?, ?, ?, ?, ?, ?)
         `)
@@ -649,8 +791,8 @@ export class SocialChatStore {
           normalizedDescription,
           systemPrompt,
           JSON.stringify(capabilities),
-          template?.id ?? null,
-          template?.version ?? null,
+          originListing?.id ?? null,
+          originVersion ?? originListing?.version ?? null,
           now,
           now,
         );
