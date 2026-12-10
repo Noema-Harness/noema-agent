@@ -325,7 +325,7 @@ export function PartnerSettingsDialog({
           >
             <div>
               <h3 id="execution-permissions-title">执行权限</h3>
-              <p>决定 Noema 命令和 DSH 执行器能访问什么。</p>
+              <p>决定 Noema 命令和执行器能访问什么。</p>
             </div>
             <div className="permission-row">
               <div>
@@ -377,10 +377,10 @@ export function PartnerSettingsDialog({
             ) : (
               <p className="dialog-footnote">
                 {executionPermissions.externalFiles === 'allow'
-                  ? 'Noema 和 DSH 执行器都不再逐条确认工作区外文件；网络仍禁止。'
+                  ? 'Noema 和执行器都不再逐条确认工作区外文件；网络仍禁止。'
                   : executionPermissions.externalFiles === 'read-only'
-                    ? 'Noema 和 DSH 执行器只能读取文件，不能写入；网络仍禁止。'
-                    : 'Noema 和 DSH 执行器可写项目文件夹，访问外部文件时请求确认。'}
+                    ? 'Noema 和执行器只能读取文件，不能写入；网络仍禁止。'
+                    : 'Noema 和执行器可写项目文件夹，访问外部文件时请求确认。'}
               </p>
             )}
           </section>

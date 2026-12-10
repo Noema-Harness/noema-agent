@@ -36,7 +36,7 @@ const GAP_LABELS: Record<string, string> = {
   task_owner_record_unavailable: '原 task 状态记录暂不可用。',
   diagnostic_event_details_unavailable: '部分事件详情损坏或超限，已安全隐藏。',
   os_child_process_lifecycle_not_recorded:
-    '该 DSH 任务缺少子进程启动或退出记录。',
+    '该执行任务没有留下进程启动或退出记录（宿主自理进程时属正常）。',
   business_store_row_writes_not_recorded: '当前不逐条记录业务数据库写入。',
   tool_arguments_and_results_not_recorded:
     '该轮记录了工具批次，但不会记录工具参数或返回正文。',

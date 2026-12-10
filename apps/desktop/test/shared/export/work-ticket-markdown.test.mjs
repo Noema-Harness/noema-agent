@@ -26,7 +26,7 @@ test('formats a ticket with result, steps and usage', () => {
   });
   assert.match(markdown, /^# 创建 detail\.md 并回读。/u);
   assert.match(markdown, /状态：已完成/u);
-  assert.match(markdown, /执行引擎：DSH/u);
+  assert.match(markdown, /执行引擎：宿主执行器/u);
   assert.match(markdown, /会话：session-1/u);
   assert.match(markdown, /- 1 · write · completed/u);
   assert.match(markdown, /2 次请求 · 输入 10 · 输出 5/u);

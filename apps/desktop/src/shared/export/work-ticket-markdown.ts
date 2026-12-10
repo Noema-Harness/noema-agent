@@ -72,7 +72,7 @@ export function formatWorkTicketMarkdown({
     '',
     `导出时间：${exportedAt.toISOString()}`,
     `状态：${STATUS_LABELS[task?.status] ?? task?.status ?? '未知'}`,
-    `执行引擎：${task?.executionEngine === 'dsh' ? 'DSH' : 'Noema'}`,
+    `执行引擎：${task?.executionEngine === 'noema' ? '内置引擎' : '宿主执行器'}`,
   ];
   if (task?.runtimeSessionId) lines.push(`会话：${task.runtimeSessionId}`);
   if (task?.workspacePath) lines.push(`工作区：${task.workspacePath}`);
