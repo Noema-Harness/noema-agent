@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { WindowsRunnerExecutionService } from '../../../src/main/execution/windows-runner-execution-service.mjs';
+import { WindowsRunnerExecutionService } from '../../../../src/main/platform/windows-runner/windows-runner-execution-service.mjs';
 
 const identity = {
   requestId: 'request-identity-0001',

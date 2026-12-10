@@ -6,7 +6,7 @@ import { createWindowsRunnerCapabilityGrants } from './windows-runner-capability
 import {
   compareWorkspaceIdentities,
   isWorkspaceIdentity,
-} from '../platform/workspace-identity.ts';
+} from '../workspace-identity.ts';
 
 const TRACE_ID = /^[A-Za-z0-9_.:-]{1,160}$/u;
 const REQUEST_ID = /^[A-Za-z0-9_-]{16,128}$/u;

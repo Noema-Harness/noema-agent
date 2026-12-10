@@ -487,7 +487,7 @@ if (!process.versions.electron) {
     const workspace = process.env.NOEMA_COLLABORATION_LIVE_WORKSPACE;
     if (workspace) {
       const { SocialWorkService } =
-        await import('../src/main/execution/social-work-service.mjs');
+        await import('../src/main/work/social-work-service.mjs');
       const { NoemaProjectExecutor } =
         await import('../src/main/host/native/executor.mjs');
       work = new SocialWorkService({

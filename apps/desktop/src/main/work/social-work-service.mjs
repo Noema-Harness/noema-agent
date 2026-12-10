@@ -12,8 +12,8 @@ import {
   isWorkspaceIdentity,
 } from '../platform/workspace-identity.ts';
 import { scanWorkspaceFileBoundary } from '../workspace/file-boundary.ts';
-import { reviewWorkspaceGitState } from './workspace-git-review.ts';
-import { MAX_COMMAND_RECOVERY_BLOB_BYTES } from './workspace-command-quotas.ts';
+import { reviewWorkspaceGitState } from '../workspace/workspace-git-review.ts';
+import { MAX_COMMAND_RECOVERY_BLOB_BYTES } from '../workspace/workspace-command-quotas.ts';
 import { normalizeSocialWorkPhase } from '../../shared/execution/social-work-phase.ts';
 
 const MAX_ROOM_CONTEXT_CHARS = 12_000;

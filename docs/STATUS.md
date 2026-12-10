@@ -72,6 +72,8 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 后台任务不再记 token usage：ACP 回合不回报 usage，端口暂无 usage 事件（行会缺，不会编数字）。
 - `tool-result` 的 `effectStatus` 只在收到 diff 时是 `applied`，否则 `unknown`（不再按参数猜）。
 - 真宿主下的完整模型回合并未在工单路径实跑（会花额度）；假模型 e2e 已覆盖执行与沙箱。
+- `execution/` 已拆空：Windows Runner 归 `platform/windows-runner/`，命令镜像/文件服务/git 审查归
+  `workspace/`，工单编排归 `work/`，内置引擎归 `host/native/`；死模块 `project-command-sandbox` 已删除。
 - 界面方向仍待用户定（用户已明确此项要与模型分开讨论）。
 
 ## 最后一次全量

@@ -2,7 +2,7 @@ import type { NoemaProviderState } from '../../shared/contracts/noema-bridge.d.t
 import { dialog, type BrowserWindow } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
-import { SocialWorkService } from '../execution/social-work-service.mjs';
+import { SocialWorkService } from '../work/social-work-service.mjs';
 import type { SocialChatStore } from '../chat/social-chat-store.mjs';
 import type { SocialProjectStore } from '../projects/social-project-store.mjs';
 import { captureWorkspaceIdentity } from '../platform/workspace-identity.ts';

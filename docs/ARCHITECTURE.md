@@ -168,12 +168,12 @@ Noema 和执行者共用同一套个体结构：
 apps/desktop/src/main/                     层：核心 / 端口 / 宿主（D-20261116-platform-layers）
   main.ts                    宿主  启动、服务装配、窗口/托盘、IPC 组合
   app/                       宿主  窗口、social-runtime、agent、provider、runner、smoke/e2e 模块
-  platform/                  宿主  workspace identity、host-platform、托盘与生命周期、通知、密钥存储
+  platform/                  宿主  workspace identity、host-platform、托盘与生命周期、通知、密钥存储、windows-runner/（命令隔离边界）
   ipc/                       宿主  root IPC 参数解析、bridge 通道分发与转发
   host/                      宿主  宿主端口、ACP 实现、方言注册、工单适配；native/ 是内置执行引擎（方言是唯一出现宿主名字的地方）
-  workspace/                 宿主  文件边界扫描与 diff（多个执行器共用）
+  work/                      核心  工单编排（SocialWorkService）与命令批次执行器
+  workspace/                 宿主  文件边界扫描、diff、文件服务、命令镜像与配额、git 审查（多个执行器共用）
   testing/                   宿主  渲染冒烟与 e2e 辅助
-  execution/                 暂例外  SocialWorkService（核心逻辑）与命令镜像、Windows Runner、git 审查（子进程）同目录，待拆
   runtime/                   核心  work-runtime.ts（执行后端端口）、work/chat runtime 注册表、Agent 档案
   chat/                      核心  Core Chat 回合、social chat service、store、连续性
   agents/                    核心  AgentRuntime 核心、事件日志；RootAgent 为旧路径

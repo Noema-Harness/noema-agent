@@ -9,7 +9,7 @@ import type { BrowserWindow } from 'electron';
 import type { RootAgent } from '../../src/main/agents/root-agent.mjs';
 import type { RootStore } from '../../src/main/storage/root-store.mjs';
 import type { SocialChatStore } from '../../src/main/chat/social-chat-store.mjs';
-import type { SocialWorkService } from '../../src/main/execution/social-work-service.mjs';
+import type { SocialWorkService } from '../../src/main/work/social-work-service.mjs';
 type DevelopmentScenarioContext = {
   socialAgentE2eValid: boolean;
   socialAgentE2eDirectory: string | null;

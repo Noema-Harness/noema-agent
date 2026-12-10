@@ -1,4 +1,4 @@
-﻿import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { requireText, isoNow } from './records.ts';
 import {
   isWorkspaceIdentity,
@@ -7,7 +7,7 @@ import {
 import {
   MAX_COMMAND_TASK_RECOVERY_BYTES,
   MAX_COMMAND_APP_RECOVERY_BYTES,
-} from '../execution/workspace-command-quotas.ts';
+} from '../workspace/workspace-command-quotas.ts';
 import { workspaceFileChangeError } from './workspace-change-error.ts';
 
 const MAX_SOCIAL_WORK_TASK_BLOB_BYTES = MAX_COMMAND_TASK_RECOVERY_BYTES;

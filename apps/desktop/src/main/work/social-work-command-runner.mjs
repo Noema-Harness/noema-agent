@@ -11,9 +11,9 @@ import {
   readCommandMirrorManifest,
   removeCommandDirectories,
   writeCommandChange,
-} from './workspace-command-mirror.mjs';
+} from '../workspace/workspace-command-mirror.mjs';
 import { scanWorkspaceFileBoundary } from '../workspace/file-boundary.ts';
-import { MAX_COMMAND_CHANGE_PATHS } from './workspace-command-quotas.ts';
+import { MAX_COMMAND_CHANGE_PATHS } from '../workspace/workspace-command-quotas.ts';
 
 function runnerError(code, message, effectStatus = 'not_applied') {
   const error = new Error(message);

@@ -4,10 +4,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { WindowsRunnerNativeHelper } from '../../../src/main/execution/windows-runner-native-helper.mjs';
-import { WindowsRunnerAclJournalStore } from '../../../src/main/execution/windows-runner-acl-journal.mjs';
-import { windowsOnly } from '../../support/platform-cases.mjs';
-import { WindowsRunnerAclTransactionService } from '../../../src/main/execution/windows-runner-acl-transaction.ts';
+import { WindowsRunnerNativeHelper } from '../../../../src/main/platform/windows-runner/windows-runner-native-helper.mjs';
+import { WindowsRunnerAclJournalStore } from '../../../../src/main/platform/windows-runner/windows-runner-acl-journal.mjs';
+import { windowsOnly } from '../../../support/platform-cases.mjs';
+import { WindowsRunnerAclTransactionService } from '../../../../src/main/platform/windows-runner/windows-runner-acl-transaction.ts';
 
 const operationId = 'native-helper-operation-01';
 const traceIdentity = {

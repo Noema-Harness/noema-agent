@@ -45,7 +45,7 @@ import {
   MAX_COMMAND_DIFF_BYTES,
   MAX_COMMAND_TASK_RECOVERY_BYTES,
   MAX_COMMAND_APP_RECOVERY_BYTES,
-} from '../execution/workspace-command-quotas.ts';
+} from '../workspace/workspace-command-quotas.ts';
 
 const MAX_WORKSPACE_FILE_SNAPSHOT_BYTES = 1_000_000;
 const MAX_SOCIAL_WORK_TASK_FILE_CHANGE_BYTES = 20 * 1024 * 1024;

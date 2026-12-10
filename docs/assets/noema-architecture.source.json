@@ -3,7 +3,7 @@
   "purpose": "Noema 用户向架构图：已实现与计划分层。改 docs/ARCHITECTURE.md 后运行 npm run figure:build 重出图。",
   "source": {
     "doc": "docs/ARCHITECTURE.md",
-    "sha256": "47a16b04214e6876b3b530688b1b23347e353fb6154c238def38bd7927d6c3e8",
+    "sha256": "62733e67546f8df8a003eafc759d3b8fa7eb1bb1d85a037831d07fd36c416645",
     "sections": [
       {
         "title": "2. 进程与依赖方向",
@@ -19,13 +19,13 @@
       },
       {
         "title": "6. 代码地图",
-        "sha256": "536e007d02a2427873fdb649a104785ac998050e1da7c39bd1067761ab341d56"
+        "sha256": "f02043f4acbd270591cc496f03ebd13bfe4bf5528594ea19c1f90556ca8fc56a"
       }
     ],
     "candidateSha256": "df8326c2910e99660a7f8e64bb365c2cc15994c107cae7dbb199e1aa7dedae26",
     "rationale": {
-      "text": "代码地图里 native 执行器与共享文件工具换了位置，图里的节点与连线未变",
-      "sectionsDigest": "727307314b04cc4e479120fd702bbeb7e878b74a808dfa761ae4836d8d5b4a55"
+      "text": "代码地图中 execution/ 拆成 work、workspace、platform/windows-runner；图里的层与连线未变",
+      "sectionsDigest": "d9a869b09bd29a26395c3a066805712eb2ce3d69dc926eef91eb8af34950fb34"
     }
   },
   "assets": {
@@ -40,7 +40,7 @@
       "bytes": 187281
     }
   },
-  "updatedAt": "2026-12-10T15:06:23.741Z",
+  "updatedAt": "2026-12-10T15:21:35.278Z",
   "candidate": {
     "schema_version": 1,
     "diagram_type": "architecture",

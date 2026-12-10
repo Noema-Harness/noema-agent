@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import Database from 'better-sqlite3';
 import { RootStore } from '../../../src/main/storage/root-store.mjs';
-import { SocialWorkService } from '../../../src/main/execution/social-work-service.mjs';
+import { SocialWorkService } from '../../../src/main/work/social-work-service.mjs';
 import { SocialChatService } from '../../../src/main/chat/social-chat-service.mjs';
 import { SocialProjectStore } from '../../../src/main/projects/social-project-store.mjs';
 import { NoemaProjectExecutor } from '../../../src/main/host/native/executor.mjs';

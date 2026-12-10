@@ -20,7 +20,7 @@ import { resolveElectronProxy } from './platform/electron-proxy.ts';
 import { createPendingFollowupNavigationDelivery } from './platform/pending-followup-navigation.ts';
 import { OpenAICompatibleClient } from './providers/openai-compatible-client.mjs';
 import { registerRootIpc, CHANNELS } from './ipc/root-ipc.mjs';
-import { WorkspaceFileService } from './execution/workspace-file-service.ts';
+import { WorkspaceFileService } from './workspace/workspace-file-service.ts';
 import { registerLegacyHistoryArchiveIpc } from './ipc/legacy-history-archive-ipc.ts';
 import { RootAgent } from './agents/root-agent.mjs';
 import { RootStore } from './storage/root-store.mjs';
@@ -45,7 +45,7 @@ import { SocialProjectStore } from './projects/social-project-store.mjs';
 import { SocialTeamStore } from './chat/social-team-store.ts';
 import { SocialChatService } from './chat/social-chat-service.mjs';
 import { searchAndReadWeb } from './tools/web-search.ts';
-import { SocialWorkService } from './execution/social-work-service.mjs';
+import { SocialWorkService } from './work/social-work-service.mjs';
 import {
   createWindowsRunnerRuntime,
   type WindowsRunnerRuntime,
