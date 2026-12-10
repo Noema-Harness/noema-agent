@@ -79,6 +79,7 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 真宿主下的完整模型回合并未在工单路径实跑（会花额度）；假模型 e2e 已覆盖执行与沙箱。
 - `execution/` 已拆空：Windows Runner 归 `platform/windows-runner/`，命令镜像/文件服务/git 审查归
   `workspace/`，工单编排归 `work/`，内置引擎归 `host/native/`；死模块 `project-command-sandbox` 已删除。
+- 换宿主：交接说明按时间顺序、先保留最早的目标消息、每条消息单独截断，并把「已经发生的变化」（工单 id/状态/文件改动/命令批次）放在对话之前；新执行器没有 MCP 工具通道时，host.switched 的 reason 记成 host-changed-without-tools（界面还没有提示条）。工单执行者仍绑启动时选定的宿主，跨宿主续做未实现。
 - 界面观感可复现验证：
 pm run ui:capture 逐个界面截图并写 manifest。2026-12-11 本机跑过 chat / team / projects / members / settings / chat-narrow 六屏，尺寸与文案都对；设置对话框、窄窗口布局亲眼确认过。诊断面板与工单检查器（需要种子数据）还没有截图入口。- 界面方向仍待用户定（用户已明确此项要与模型分开讨论）。
 

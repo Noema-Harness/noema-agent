@@ -1430,6 +1430,22 @@ export class SocialChatStore {
     );
   }
 
+  /** 换宿主交接用：最近有副作用的工单（文件改动、命令批次、还在跑的）。 */
+  listRecentWorkEffects({ limit = 5 } = {}) {
+    const safeLimit = Math.max(1, Math.min(Number(limit) || 5, 20));
+    return this.db
+      .prepare(`
+        SELECT t.id, t.status, t.agent_id AS agentId,
+               t.updated_at AS updatedAt,
+               (SELECT COUNT(*) FROM social_work_file_changes c WHERE c.task_id = t.id) AS fileChanges,
+               (SELECT COUNT(*) FROM social_work_command_batches b WHERE b.task_id = t.id) AS commandBatches
+        FROM social_work_tasks t
+        ORDER BY t.updated_at DESC
+        LIMIT ?
+      `)
+      .all(safeLimit);
+  }
+
   listSocialWorkCommandBatches(taskId) {
     return this.workspaceCommandBatches.listSocialWorkCommandBatches(taskId);
   }

@@ -18,7 +18,13 @@ const CAPABILITIES = {
 };
 
 function hostWith(
-  { text = 'final answer', status = 'accepted', message, usage = null } = {},
+  {
+    text = 'final answer',
+    status = 'accepted',
+    message,
+    usage = null,
+    capabilities = CAPABILITIES,
+  } = {},
   calls = [],
 ) {
   const configOptions = [
@@ -37,7 +43,7 @@ function hostWith(
     return {
       id: options.sessionId,
       providerSessionId: options.providerSessionId ?? 'session-1',
-      capabilities: CAPABILITIES,
+      capabilities,
       options: configOptions,
       async setOption(configId, value) {
         calls.push({ mode: 'setOption', configId, value });
@@ -63,7 +69,7 @@ function hostWith(
   return {
     id: 'fake',
     label: 'Fake host',
-    capabilities: CAPABILITIES,
+    capabilities,
     modelValue: (model) => JSON.stringify(['gateway', model]),
     async probe() {
       return true;
@@ -236,6 +242,7 @@ test('chat runtime resumes only when the binding belongs to the current host', a
       { role: 'assistant', content: 'earlier answer' },
       { role: 'user', content: 'next question' },
     ],
+    handoffEffects: () => '改过 src/a.ts（+3/−1）',
   });
 
   assert.equal(calls.filter((call) => call.mode === 'resume').length, 0);
@@ -360,5 +367,31 @@ test('host-reported usage reaches the caller once per turn', async () => {
   });
   assert.deepEqual(usage, [
     { inputTokens: 9, outputTokens: 4, totalTokens: 13 },
+  ]);
+});
+
+test('switching to a host without an MCP channel is reported, not disguised', async () => {
+  const calls = [];
+  const switches = [];
+  const runtime = new DshChatRuntime({
+    host: hostWith(
+      { text: 'answer', capabilities: { ...CAPABILITIES, mcpTransports: [] } },
+      calls,
+    ),
+    workspacePath: 'C:\\workspace',
+    model: 'deepseek-flash',
+    sessionId: 'session-1',
+    hostId: 'another-host',
+    onHostSwitch: (info) => switches.push(info),
+  });
+  await drain(runtime, {
+    messages: [{ role: 'user', content: 'continue' }],
+  });
+  assert.deepEqual(switches, [
+    {
+      fromHostId: 'another-host',
+      toHostId: 'fake',
+      reason: 'host-changed-without-tools',
+    },
   ]);
 });

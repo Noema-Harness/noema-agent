@@ -228,6 +228,7 @@ export class DshChatRuntime {
     onEvent = null,
     onPermission = null,
     onUsage = null,
+    handoffEffects = null,
   }: {
     messages?: ChatMessage[];
     model?: string | null;
@@ -239,6 +240,8 @@ export class DshChatRuntime {
         ) => Promise<import('../host/port.ts').HostPermissionDecision>)
       | null;
     onUsage?: ((usage: import('../host/port.ts').HostUsage) => void) | null;
+    /** 换宿主时用来读'已经发生了什么'（文件/命令/工单）；返回 null 表示没有。 */
+    handoffEffects?: (() => string | null) | null;
   } = {}) {
     if (!model) {
       throw new HostRuntimeError(
@@ -250,10 +253,13 @@ export class DshChatRuntime {
     const resumed = Boolean(this.sessionId) && sameHost;
     const switched = Boolean(this.sessionId) && !sameHost;
     if (switched) {
+      // 新执行器没有 MCP 工具通道时，Noema 自己的工具到不了它——这不是"同一件事换个引擎"，
+      // 诊断里要能查出来。
+      const toolsAvailable = this.host.capabilities.mcpTransports.length > 0;
       this.onHostSwitch?.({
         fromHostId: this.hostId,
         toHostId: this.host.id,
-        reason: 'host-changed',
+        reason: toolsAvailable ? 'host-changed' : 'host-changed-without-tools',
       });
     }
     const list = Array.isArray(messages) ? messages : [];
@@ -272,6 +278,7 @@ export class DshChatRuntime {
                 from: this.hostId,
                 to: this.host.id,
                 workspace: this.workspacePath,
+                effects: handoffEffects?.() ?? null,
               }),
               '',
               '用户：',

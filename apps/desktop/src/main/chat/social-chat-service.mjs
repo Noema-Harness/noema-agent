@@ -929,6 +929,31 @@ export class SocialChatService {
    * 宿主事件 → 回复的执行轨迹：先落库（刷新后仍在），再推一条实时事件给界面。
    * 轨迹是观测信息，写不进去不打断回复。
    */
+  /**
+   * 换宿主时的"已经发生了什么"：从 Noema 自己的工单记录里读，不读宿主日志。
+   * 读不到就返回 null——交接说明宁可少一段，也不要编。
+   */
+  handoffEffects() {
+    try {
+      const rows = this.store.listRecentWorkEffects({ limit: 5 });
+      const lines = rows
+        .filter(
+          (row) =>
+            row.fileChanges > 0 ||
+            row.commandBatches > 0 ||
+            row.status === 'running' ||
+            row.status === 'verifying',
+        )
+        .map(
+          (row) =>
+            `工单 ${row.id}（${row.agentId}）：${row.status}，${row.fileChanges} 个文件改动、${row.commandBatches} 条命令批次。`,
+        );
+      return lines.length ? lines.join('\n') : null;
+    } catch {
+      return null;
+    }
+  }
+
   hostTraceFor(run) {
     const messageId =
       typeof run?.assistantMessageId === 'string'
@@ -1847,6 +1872,7 @@ export class SocialChatService {
         model: run.model,
         onEvent: this.hostTraceFor(run),
         onPermission: this.chatApprovalFor(run),
+        handoffEffects: () => this.handoffEffects(),
         messages,
         signal: run.controller.signal,
         usageOperation: 'social_project_tool_continuation',
@@ -2930,6 +2956,7 @@ export class SocialChatService {
       ).streamChat({
         model,
         onPermission: this.chatApprovalFor(run),
+        handoffEffects: () => this.handoffEffects(),
         messages,
         signal: controller.signal,
         onEvent: (event) => {
@@ -3206,6 +3233,7 @@ export class SocialChatService {
             model,
             onEvent: this.hostTraceFor(run),
             onPermission: this.chatApprovalFor(run),
+            handoffEffects: () => this.handoffEffects(),
             messages,
             signal: controller.signal,
             usageOperation: 'social_project_growth_followup',
@@ -3332,6 +3360,7 @@ export class SocialChatService {
             model,
             onEvent: this.hostTraceFor(run),
             onPermission: this.chatApprovalFor(run),
+            handoffEffects: () => this.handoffEffects(),
             messages,
             signal: controller.signal,
             usageOperation: 'social_specialist_followup',
@@ -4150,6 +4179,7 @@ export class SocialChatService {
             model,
             onEvent: this.hostTraceFor(run),
             onPermission: this.chatApprovalFor(run),
+            handoffEffects: () => this.handoffEffects(),
             messages,
             signal: controller.signal,
             usageOperation: 'social_personal_memory_followup',
@@ -4334,6 +4364,7 @@ export class SocialChatService {
             model,
             onEvent: this.hostTraceFor(run),
             onPermission: this.chatApprovalFor(run),
+            handoffEffects: () => this.handoffEffects(),
             messages,
             signal: controller.signal,
             usageOperation: 'social_asset_followup',
@@ -4445,6 +4476,7 @@ export class SocialChatService {
             model,
             onEvent: this.hostTraceFor(run),
             onPermission: this.chatApprovalFor(run),
+            handoffEffects: () => this.handoffEffects(),
             messages,
             signal: controller.signal,
             usageOperation: 'social_user_followup_confirmation',
