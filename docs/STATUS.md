@@ -14,8 +14,9 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 ## 今天能用到哪
 
 - Noema 桌面端 0.7.6 可安装、可运行；Windows 安装包未签名；macOS/Linux 未做真机验收。
-- 宿主层已立起：`main/host` 的端口、ACP 实现与 `dsh` 方言；**主聊对话已经改走宿主端口**（流式文本、
-  会话恢复、MCP 工具、三档权限、只在宿主列出的值里设模型）。**工单执行尚未切换**，仍走 `integrations/`。
+- 宿主层已立起：`main/host` 的端口、ACP 实现与方言；**主聊对话与工单执行都已走宿主端口**
+  （流式文本、会话恢复、MCP 工具、三档权限、只在宿主列出的值里设模型）。
+  旧的 headless 适配器已删除；native 执行器仍是回退路径。
 - 会话与宿主绑定：会话记录同时存 `hostId`；换宿主时不会误 resume，而是按现有对话生成有界交接说明、
   新建会话、记一条 `host.switched`。宿主内部的压缩摘要、子会话与运行中回合不迁移。
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
