@@ -6,6 +6,10 @@
  */
 import { spawn, spawnSync } from 'node:child_process';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import {
   ClientApp,
@@ -44,7 +48,14 @@ export type AcpDialect = Readonly<{
   id: string;
   label: string;
   /** 完整的启动命令；第一个元素是可执行文件 */
-  command(env: Readonly<Record<string, string | undefined>>): readonly string[];
+  command(
+    env: Readonly<Record<string, string | undefined>>,
+    context: { patchPath: string | null },
+  ): readonly string[];
+  /** 启动前的覆盖补丁（YAML）；不需要就返回 null。 */
+  launchPatch?(config: Readonly<Record<string, string>>): string | null;
+  /** 我方模型名在这个宿主里的取值（例如 `["provider","model"]`）。 */
+  modelValue?(model: string): string | null;
   /** 注入给宿主的额外环境变量 */
   extraEnv?(
     env: Readonly<Record<string, string | undefined>>,
@@ -227,7 +238,16 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
       ...dialect.extraEnv?.(process.env),
       ...options.env,
     };
-    const child = spawnCommand(dialect.command(env), {
+    // 宿主需要的覆盖补丁先落临时文件，由方言决定放在启动命令的哪个位置。
+    let patchPath: string | null = null;
+    if (dialect.launchPatch && options.config) {
+      const patch = dialect.launchPatch(options.config);
+      if (patch) {
+        patchPath = path.join(os.tmpdir(), `noema-host-${randomUUID()}.yml`);
+        fs.writeFileSync(patchPath, patch, { encoding: 'utf8', flag: 'wx' });
+      }
+    }
+    const child = spawnCommand(dialect.command(env, { patchPath }), {
       cwd: options.workspace,
       env,
     });
@@ -311,6 +331,13 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
             child.kill();
         }
         await exited;
+        if (patchPath) {
+          try {
+            fs.rmSync(patchPath, { force: true });
+          } catch {
+            // 临时补丁删不掉不影响会话结束。
+          }
+        }
       },
     };
   }
@@ -405,10 +432,11 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
     id: dialect.id,
     label: dialect.label,
     capabilities: dialect.fallbackCapabilities,
+    ...(dialect.modelValue ? { modelValue: dialect.modelValue } : {}),
 
     async probe() {
       if (dialect.available) return dialect.available();
-      const [binary] = dialect.command(process.env);
+      const [binary] = dialect.command(process.env, { patchPath: null });
       return executableExists(binary);
     },
 

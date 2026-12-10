@@ -110,6 +110,8 @@ export type HostOpenOptions = Readonly<{
   env?: Readonly<Record<string, string>>;
   /** 递给宿主的 MCP 服务声明，格式由方言决定 */
   mcpServers?: readonly unknown[];
+  /** 宿主启动前需要的配置（模型、网关地址等）；怎么用由方言决定 */
+  config?: Readonly<Record<string, string>>;
   /** 已有的三档权限设置；缺省 ask（没有处理器时即拒绝） */
   permissionMode?: 'read-only' | 'ask' | 'allow';
   onPermission?: (
@@ -125,6 +127,8 @@ export interface HostAdapter {
   /** 本机能不能跑：可执行文件在不在、版本够不够 */
   probe(): Promise<boolean>;
   open(options: HostOpenOptions): Promise<HostSession>;
+  /** 方言知道"我方模型名"在宿主里的写法（例如复合值）；不知道就不提供。 */
+  modelValue?(model: string): string | null;
   /** 恢复宿主自己的会话；宿主不支持时应当拒绝，而不是开新的。 */
   resume?(
     options: HostOpenOptions,

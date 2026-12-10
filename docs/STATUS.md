@@ -37,6 +37,10 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
   角色标签、工作区，长度有界且保留最新轮次，未知宿主不编名字。
 - 换宿主路径：`test/main/runtime/dsh-chat-runtime.test.mjs` 覆盖"绑定不属于当前宿主时不 resume、
   改走交接重建并上报 switch"。
+- `node --test test/main/host/dsh-dialect.test.mjs` **3/3**：模型补丁只接 `noema-model` 路由；
+  缺模型或缺网关就返回空补丁（宿主用默认）；`file://`、非 URL、超长模型名拒绝。
+- 真 DSH 实测补丁：启动后模型选项多出 `["noema-model","deepseek-v4-flash"]`，
+  `session/set_config_option` 可选中它（currentValue 变为该值）。
 - `node --test test/main/runtime/host-diagnostics.test.mjs` **4/4**：工具分类按宿主报的
   `toolKind`（execute→command、edit→write…）而不是工具名字符串；工具与回合诊断字段有界；
   只有 accepted 记成 completed。主聊现在会写 `host.tool.started/completed`、`host.turn.completed/failed`。

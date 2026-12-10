@@ -51,7 +51,9 @@ Noema 保留差异化与数据主权：个体身份与记忆、房间与成员�
 
 模型访问归宿主：Noema 不再把自家网关的模型名硬塞进去。宿主列出的值里能匹配上就选它，匹配不上就用
 宿主默认路由；宿主没有那条路由的凭据时，它会给出明确错误（实测 `deepseek-official` 无 key、
-`deepseek-account` 可用）。
+`deepseek-account` 可用）。需要在宿主里接回 Noema 的网关时，走方言的 `launchPatch`（启动前写一份
+临时补丁，把宿主的默认 provider 指向 `noema-model`）＋`modelValue`（我方模型在宿主里的复合写法）；
+已实测补丁生效后宿主会多出 `["noema-model","<model>"]` 选项并可被选中。
 
 **不变量：宿主会话是可丢弃的缓存。** Noema 的对话记录与证据才是唯一真相；任何宿主都必须能只靠重建
 路径接上，`resume` 只用来省 token，不用来保证连续性。会话记录绑定 `hostId`（`app_settings` 的

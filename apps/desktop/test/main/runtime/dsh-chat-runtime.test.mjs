@@ -28,6 +28,7 @@ function hostWith(
       currentValue: 'plain',
       choices: [
         { value: 'plain', label: 'Plain' },
+        { value: '["other","deepseek-flash"]', label: 'other route' },
         { value: '["gateway","deepseek-flash"]', label: 'flash' },
       ],
     },
@@ -62,6 +63,7 @@ function hostWith(
     id: 'fake',
     label: 'Fake host',
     capabilities: CAPABILITIES,
+    modelValue: (model) => JSON.stringify(['gateway', model]),
     async probe() {
       return true;
     },
@@ -249,6 +251,26 @@ test('chat runtime resumes only when the binding belongs to the current host', a
     hostId: 'fake',
     providerSessionId: 'session-1',
   });
+});
+
+test('chat runtime prefers the dialect value over an earlier matching choice', async () => {
+  const calls = [];
+  const runtime = new DshChatRuntime({
+    host: hostWith({ text: 'ok' }, calls),
+    workspacePath: 'C:\\workspace',
+    model: 'deepseek-flash',
+  });
+  await drain(runtime, { messages: [{ role: 'user', content: 'hello' }] });
+  assert.deepEqual(
+    calls.filter((call) => call.mode === 'setOption'),
+    [
+      {
+        mode: 'setOption',
+        configId: 'model',
+        value: '["gateway","deepseek-flash"]',
+      },
+    ],
+  );
 });
 
 test('chat runtime fails closed when the host does not finish the turn', async () => {

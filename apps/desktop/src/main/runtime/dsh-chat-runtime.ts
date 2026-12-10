@@ -73,8 +73,21 @@ export function toHostMcpServer(descriptor: McpServerDescriptor) {
 }
 
 /**
+ * 宿主的值可能是复合标识（例如 `["provider","model"]`）：先按原值比，再按数组包含比。
+ */
+export function valueServesModel(value: string, model: string): boolean {
+  if (value === model) return true;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) && parsed.includes(model);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * 只有宿主自己列出来的值才能设；找不到就不设，让宿主用自己的默认。
- * 宿主的值可能是复合标识（例如 `["provider","model"]`），所以先按原值比，再按数组包含比。
+ * 当前值已经服务于这个模型时也不设——覆盖补丁已经把默认接到 Noema 的网关上。
  */
 export function findModelChoice(
   options: readonly HostConfigOption[],
@@ -82,16 +95,13 @@ export function findModelChoice(
 ): string | null {
   const selector = options.find((option) => option.id === 'model');
   if (!selector) return null;
-  for (const choice of selector.choices) {
-    if (choice.value === model) return choice.value;
-    try {
-      const parsed: unknown = JSON.parse(choice.value);
-      if (Array.isArray(parsed) && parsed.includes(model)) return choice.value;
-    } catch {
-      // 不是 JSON 的值就只按原值比。
-    }
-  }
-  return null;
+  const current = selector.currentValue;
+  if (typeof current === 'string' && valueServesModel(current, model))
+    return null;
+  const match = selector.choices.find((choice) =>
+    valueServesModel(choice.value, model),
+  );
+  return match?.value ?? null;
 }
 
 /**
@@ -109,6 +119,8 @@ export class DshChatRuntime {
   declare mcpServers: McpServerDescriptor[];
   declare toolSession: { descriptor: ToolSessionDescriptor | null } | null;
   declare getPermissionMode: () => 'read-only' | 'ask' | 'allow';
+  declare modelBaseUrl: string | null;
+  declare modelEnv: Readonly<Record<string, string>> | null;
   declare onSessionId: ((sessionId: string) => void) | null;
   declare onHostSwitch:
     | ((switchInfo: {
@@ -134,6 +146,8 @@ export class DshChatRuntime {
     mcpServers = [],
     toolSession = null,
     getPermissionMode = () => 'ask',
+    modelBaseUrl = null,
+    modelEnv = null,
     onSessionId = null,
     onHostSwitch = null,
     onBinding = null,
@@ -150,6 +164,10 @@ export class DshChatRuntime {
     mcpServers?: McpServerDescriptor[];
     toolSession?: { descriptor: ToolSessionDescriptor | null } | null;
     getPermissionMode?: () => 'read-only' | 'ask' | 'allow';
+    /** Noema 自己的网关地址；给了就把宿主默认模型接到这里 */
+    modelBaseUrl?: string | null;
+    /** 随宿主启动的环境（例如 NOEMA_MODEL_API_KEY） */
+    modelEnv?: Readonly<Record<string, string>> | null;
     onSessionId?: ((sessionId: string) => void) | null;
     onHostSwitch?:
       | ((switchInfo: {
@@ -180,6 +198,8 @@ export class DshChatRuntime {
     this.mcpServers = Array.isArray(mcpServers) ? mcpServers : [];
     this.toolSession = toolSession;
     this.getPermissionMode = getPermissionMode;
+    this.modelBaseUrl = modelBaseUrl;
+    this.modelEnv = modelEnv;
     this.onSessionId = typeof onSessionId === 'function' ? onSessionId : null;
     this.onHostSwitch =
       typeof onHostSwitch === 'function' ? onHostSwitch : null;
@@ -265,6 +285,10 @@ export class DshChatRuntime {
       sessionId: `noema-chat-${this.sessionId ?? 'new'}`,
       mcpServers: servers,
       permissionMode: this.getPermissionMode(),
+      ...(this.modelBaseUrl
+        ? { config: { model, baseURL: this.modelBaseUrl } }
+        : {}),
+      ...(this.modelEnv ? { env: this.modelEnv } : {}),
     };
 
     const session: HostSession =
@@ -280,10 +304,16 @@ export class DshChatRuntime {
       for (const resolve of wake.splice(0)) resolve();
     };
 
-    /** 只有宿主列出的值才能设；匹配不到就让宿主用自己的默认。 */
+    /** 只有宿主列出的值才能设；方言能给出"我方模型"的写法时优先用它。 */
     if (session.capabilities.configOptions) {
-      const value = findModelChoice(session.options, model);
-      if (value) await session.setOption('model', value);
+      const selector = session.options.find((option) => option.id === 'model');
+      const preferred = this.host.modelValue?.(model) ?? null;
+      const advertised =
+        preferred &&
+        selector?.choices.some((choice) => choice.value === preferred)
+          ? preferred
+          : findModelChoice(session.options, model);
+      if (advertised) await session.setOption('model', advertised);
     }
 
     const forward = (event: HostEvent) => {
