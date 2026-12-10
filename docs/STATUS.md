@@ -51,14 +51,26 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
   同一路径下未选可用路由时，宿主明确报「no API key for provider route "deepseek-official"」——错误清楚，不会静默。
 - `npm run check`：见「最后一次全量」。
 
-**未验证**：
+## 最后一次验证（2026-12-10，工单执行也切到宿主端口）
 
-- 真 DSH 的完整回合（prompt 与工具调用）没有实跑：会消耗用户额度，等用户决定何时花这笔。
-- 工单执行仍走 `integrations/`。切到端口前还差四项对齐（都不在产品代码里现成可读）：
-  ① 文件改动的 journal 钩子（端口已有 `file` 事件，需接到 `prepare/completeSocialWorkFileChange`）；
-  ② checkpoint 续做（宿主会话恢复 + 已完成步骤的记录）；
-  ③ 工作区身份校验（端点侧的 workspaceIdentity）；
-  ④ usage 记账（端口暂无 usage 事件）。
+**改了什么**：`host/work.ts` 实现 `WorkRuntime.startTask`（`open/resume` + `prompt` + 端口事件），
+`app/agent-runtime.ts` 改用它；`integrations/dsh-headless-adapter.mjs`（1,275 行）与其测试整段删除；
+`scripts/host-fake-model-e2e.mjs` 取代旧的适配器 e2e，跑在端口上。
+
+**证据**：
+
+- `node --test test/main/host/work.test.mjs` **9/9**：开会话/流式文本/完成、read-only 档不透传执行权限、
+  工具调用与文件事件（`effectStatus: applied`）、重复工具调用触发 `dsh_tool_loop`、中断无 errorCode、
+  HTTP 401 归 `dsh_provider_rejected`、无凭据拒启、限流/超限分类、工具名到类别。
+- `npm run e2e:host-fake-model`（真宿主 + 本地假模型，无模型额度）四项全过：
+  `ls` 读到工作区、工作区内建文件成功、read-only 拒绝写、workspace-write 拒绝写到用户主目录。
+- `npm run check` **913/913**，`check: milestone OK`。
+
+**未验证 / 已知缺口**：
+
+- 后台任务不再记 token usage：ACP 回合不回报 usage，端口暂无 usage 事件（行会缺，不会编数字）。
+- `tool-result` 的 `effectStatus` 只在收到 diff 时是 `applied`，否则 `unknown`（不再按参数猜）。
+- 真宿主下的完整模型回合并未在工单路径实跑（会花额度）；假模型 e2e 已覆盖执行与沙箱。
 - 界面方向仍待用户定（用户已明确此项要与模型分开讨论）。
 
 ## 最后一次全量

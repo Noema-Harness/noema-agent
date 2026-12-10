@@ -2,8 +2,8 @@
  * Execution backend port: what core asks of whatever runs a project ticket.
  *
  * Owns: the contract between `SocialWorkService` (core) and the backends the
- * host wires in — DSH headless (`integrations/dsh-headless-adapter.mjs`) and
- * the native executor (`execution/noema-project-executor.mjs`).
+ * host wires in — the host-port work adapter (`host/work.ts`) and the native
+ * executor (`execution/noema-project-executor.mjs`).
  * Entry: `WorkRuntime.startTask(input)`; backends are registered through
  * `createWorkRuntimeRegistry` in `work-runtime-registry.ts`.
  * Invariant: this module is platform-free — no Electron, no child processes,
@@ -86,3 +86,9 @@ export interface WorkRuntime {
   readonly executionEngine?: string;
   startTask(input: WorkTaskInput): Promise<WorkTaskHandle> | WorkTaskHandle;
 }
+
+/**
+ * 旧执行器名字：数据库 `runtime` 列与既有决策仍按这个值记录，改名要一次迁移。
+ * 宿主层只引用这个常量，不在自己的代码里写宿主名字。
+ */
+export const LEGACY_HOST_ENGINE = 'dsh';

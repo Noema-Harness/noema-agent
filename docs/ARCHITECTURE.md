@@ -46,8 +46,8 @@ Noema 保留差异化与数据主权：个体身份与记忆、房间与成员�
 新增宿主只加方言。当前登记 `dsh`（它自带 `dsh-acp` 标准 ACP 服务端，用 `dsh --profile acp` 启动）。
 
 现状：**主聊对话已经走宿主端口**（`runtime/dsh-chat-runtime.ts` 按 `open`/`resume` + `prompt` 工作，
-模型只在宿主列出的值里设，列不出来就用宿主默认）；**工单执行仍走 `integrations/`** 的既有适配器，
-切换是下一步。宿主自报的配置项（`HostSession.options`）是对外契约的一部分：不在列表里的值不许设。
+模型只在宿主列出的值里设，列不出来就用宿主默认）；**工单执行也已经走宿主端口**（`host/work.ts` 实现
+`WorkRuntime.startTask`，事件仍按 `WorkRuntimeEvent` 回给 core）。旧的 headless 适配器已删除。宿主自报的配置项（`HostSession.options`）是对外契约的一部分：不在列表里的值不许设。
 
 模型访问归宿主：Noema 不再把自家网关的模型名硬塞进去。宿主列出的值里能匹配上就选它，匹配不上就用
 宿主默认路由；宿主没有那条路由的凭据时，它会给出明确错误（实测 `deepseek-official` 无 key、
@@ -170,8 +170,7 @@ apps/desktop/src/main/                     层：核心 / 端口 / 宿主（D-20
   app/                       宿主  窗口、social-runtime、agent、provider、runner、smoke/e2e 模块
   platform/                  宿主  workspace identity、host-platform、托盘与生命周期、通知、密钥存储
   ipc/                       宿主  root IPC 参数解析、bridge 通道分发与转发
-  integrations/              宿主  执行后端适配器：DSH headless、Codex app-server
-  host/                      宿主  宿主端口、ACP 实现、方言注册（方言是唯一出现宿主名字的地方）
+  host/                      宿主  宿主端口、ACP 实现、方言注册、工单适配（方言是唯一出现宿主名字的地方）
   testing/                   宿主  渲染冒烟与 e2e 辅助
   execution/                 暂例外  SocialWorkService（核心逻辑）与 native 执行器、Windows Runner、git 审查（子进程）同目录，待拆
   runtime/                   核心  work-runtime.ts（执行后端端口）、work/chat runtime 注册表、Agent 档案
@@ -217,7 +216,7 @@ SQLite 是主要产品事实源；`.work/` 只放过程材料。Agent 个体事�
 - 文件/命令写入只能通过工单和工作区；Noema 不直接写文件。
 - 工作区外的读取/写入需要显式授权；每次授权按命令/路径，不默认永久。
 - 网络默认禁止；需要外部信息时通过明确的搜索/连接器，并记录来源。
-- DSH headless 是首选执行内核；native 执行器是回退。两者都必须服从同一工单、工作区和证据协议。
+- 宿主（默认是能说 ACP 的那个）是首选执行内核；native 执行器是回退。两者都必须服从同一工单、工作区和证据协议。
 - Windows Runner 使用 AppContainer/命令策略；不把宿主环境当成无边界沙箱。
 - 失败必须保留原始错误、失败步骤和用户消息；中断后不自动重跑未知副作用。
 

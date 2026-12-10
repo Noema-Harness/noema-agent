@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { App } from 'electron';
-import type { DshHeadlessAdapter } from '../integrations/dsh-headless-adapter.mjs';
+import type { WorkRuntime } from '../runtime/work-runtime.ts';
 import type { OpenAICompatibleClient } from '../providers/openai-compatible-client.mjs';
 
 export interface SocialE2eOptions {
@@ -44,7 +44,7 @@ export interface SocialE2eRuntime {
   useSyntheticSocialWork: boolean;
   practiceRouteMetadata: string[];
   practiceProvider: OpenAICompatibleClient;
-  syntheticSocialWorkAdapter: DshHeadlessAdapter | null;
+  syntheticSocialWorkAdapter: WorkRuntime | null;
   practiceConfirmationEvidence: Array<Record<string, unknown>>;
 }
 
@@ -297,7 +297,7 @@ export function createSocialE2eRuntime(
           };
         },
       }
-    : null) as unknown as DshHeadlessAdapter | null;
+    : null) as unknown as WorkRuntime | null;
   const practiceConfirmationEvidence: Array<Record<string, unknown>> = [];
 
   return {

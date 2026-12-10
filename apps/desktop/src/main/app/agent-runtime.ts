@@ -1,10 +1,9 @@
 import type { BrowserWindow } from 'electron';
 import { createAgentRuntimePair } from '../agents/agent-runtime-core.ts';
 import { RootAgent } from '../agents/root-agent.mjs';
-import {
-  DshHeadlessAdapter,
-  resolveDshHeadlessRuntime,
-} from '../integrations/dsh-headless-adapter.mjs';
+import { firstHost } from '../host/catalog.ts';
+import { HostRuntimeError } from '../host/errors.ts';
+import { createHostWorkAdapter } from '../host/work.ts';
 import { CHANNELS } from '../ipc/root-ipc.mjs';
 import type { RootStore } from '../storage/root-store.mjs';
 import type { ProviderRuntime } from './provider-runtime';
@@ -25,7 +24,7 @@ export interface AgentRuntimeOptions {
 }
 
 export interface AgentRuntime {
-  dshProjectExecutor: DshHeadlessAdapter | null;
+  dshProjectExecutor: ReturnType<typeof createHostWorkAdapter> | null;
   rootAgent: RootAgent;
   agentRuntimes: Awaited<ReturnType<typeof createAgentRuntimePair>>;
 }
@@ -47,7 +46,8 @@ export async function createAgentRuntime(
     webSearchSecretStore,
   } = providerRuntime;
 
-  let dshProjectExecutor: DshHeadlessAdapter | null = null;
+  let dshProjectExecutor: ReturnType<typeof createHostWorkAdapter> | null =
+    null;
   try {
     const rawBaseUrl = providerSecretStore.getBaseUrl() ?? null;
     if (
@@ -58,42 +58,36 @@ export async function createAgentRuntime(
       const baseUrl = rawBaseUrl.endsWith('/v1')
         ? rawBaseUrl
         : `${rawBaseUrl.replace(/\/+$/u, '')}/v1`;
-      const dshRuntime = await resolveDshHeadlessRuntime();
+      const host = firstHost({ userDataPath });
+      if (!(await host.probe())) {
+        throw new HostRuntimeError(
+          'dsh_not_found',
+          '找不到可用的 agent 宿主；请先安装 dsh 并让它出现在 PATH 上。',
+        );
+      }
       const executionPermission =
         rootStore.getExecutionPermissions().externalFiles ?? 'ask';
-      const dshPermissionMode =
-        executionPermission === 'allow'
-          ? 'danger-full-access'
-          : executionPermission === 'read-only'
-            ? 'read-only'
-            : 'workspace-write';
-      dshProjectExecutor = new DshHeadlessAdapter({
-        runtime: dshRuntime,
-        userDataPath,
+      dshProjectExecutor = createHostWorkAdapter({
+        host,
         providerBaseUrl: baseUrl,
         getApiKey: () => providerSecretStore.get(),
-        getPermissionMode: () => {
-          const value =
-            rootStore.getExecutionPermissions().externalFiles ?? 'ask';
-          return value === 'allow'
-            ? 'danger-full-access'
-            : value === 'read-only'
-              ? 'read-only'
-              : 'workspace-write';
-        },
-        onUsage: (usage) => modelUsageStore.record(usage),
+        getPermissionMode: () =>
+          (rootStore.getExecutionPermissions().externalFiles ?? 'ask') as
+            | 'read-only'
+            | 'ask'
+            | 'allow',
       });
       recordDiagnosticEvent({
-        module: 'dsh',
+        module: 'host',
         operation: 'runtime.startup',
         status: 'ready',
-        details: { phase: 'startup' },
+        details: { phase: 'startup', host: host.id },
       });
       recordDiagnosticEvent({
-        module: 'dsh',
+        module: 'host',
         operation: 'runtime.permission',
         status: 'ready',
-        details: { capability: dshPermissionMode },
+        details: { capability: executionPermission },
       });
     }
   } catch (error) {
@@ -102,7 +96,7 @@ export async function createAgentRuntime(
         ? (error as { code: string }).code
         : 'dsh_runtime_unavailable';
     recordDiagnosticEvent({
-      module: 'dsh',
+      module: 'host',
       operation: 'runtime.startup',
       status: 'unavailable',
       errorCode: code,

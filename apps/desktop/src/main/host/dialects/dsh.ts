@@ -61,6 +61,16 @@ export function dshDialect(options: { userDataPath: string }): AcpDialect {
         : [binary, '--profile', 'acp'];
     },
     launchPatch: buildModelPatch,
+    /** 宿主的沙箱档由它的环境变量决定；端口只表达三档。 */
+    launchEnv(options) {
+      const mode =
+        options.permissionMode === 'allow'
+          ? 'danger-full-access'
+          : options.permissionMode === 'read-only'
+            ? 'read-only'
+            : 'workspace-write';
+      return { DSH_PERMISSION_MODE: mode };
+    },
     /** 补丁把 provider 设成 noema-model；模型选项里就是这个复合值。 */
     modelValue(model: string) {
       return model ? JSON.stringify(['noema-model', model]) : null;

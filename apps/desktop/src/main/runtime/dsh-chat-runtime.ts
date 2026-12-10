@@ -1,4 +1,4 @@
-import { DshHeadlessError } from '../integrations/dsh-headless-adapter.mjs';
+import { HostRuntimeError } from '../host/errors.ts';
 import { buildHandoffBrief } from './host-handoff.ts';
 import type {
   HostAdapter,
@@ -233,7 +233,7 @@ export class DshChatRuntime {
     onEvent?: ((event: HostEvent) => void) | null;
   } = {}) {
     if (!model) {
-      throw new DshHeadlessError(
+      throw new HostRuntimeError(
         'model_not_selected',
         '尚未选择模型，不能启动对话。',
       );
@@ -273,7 +273,7 @@ export class DshChatRuntime {
               .trim()
           : renderChatTask(messages);
     if (!task) {
-      throw new DshHeadlessError('chat_empty', '本轮没有可发送的内容。');
+      throw new HostRuntimeError('chat_empty', '本轮没有可发送的内容。');
     }
 
     const descriptor = this.toolSession?.descriptor;
@@ -353,14 +353,14 @@ export class DshChatRuntime {
       const settled = await turn;
       this.onTurn?.(settled);
       if (settled.status !== 'accepted') {
-        throw new DshHeadlessError(
+        throw new HostRuntimeError(
           'dsh_chat_failed',
           settled.message ??
             `宿主没有完成这一轮（${settled.stopReason ?? settled.status}）。`,
         );
       }
       if (!produced.trim()) {
-        throw new DshHeadlessError(
+        throw new HostRuntimeError(
           'dsh_chat_empty_result',
           '宿主没有返回可显示的内容。',
         );

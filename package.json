@@ -13,7 +13,7 @@
     "typecheck": "npm run typecheck --workspace noema-desktop",
     "test": "npm test --workspace noema-desktop",
     "smoke": "npm run smoke --workspace noema-desktop",
-    "e2e:dsh-fake-model": "npm run e2e:dsh-fake-model --workspace noema-desktop",
+    "e2e:host-fake-model": "npm run e2e:host-fake-model --workspace noema-desktop",
     "smoke:package": "npm run smoke:package --workspace noema-desktop",
     "smoke:installer": "pwsh -NoProfile -File apps/desktop/scripts/smoke-installer-lifecycle.ps1",
     "host:smoke": "npm run host:smoke --workspace noema-desktop",

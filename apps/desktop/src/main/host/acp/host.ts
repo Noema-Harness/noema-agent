@@ -54,6 +54,8 @@ export type AcpDialect = Readonly<{
   ): readonly string[];
   /** 启动前的覆盖补丁（YAML）；不需要就返回 null。 */
   launchPatch?(config: Readonly<Record<string, string>>): string | null;
+  /** 按端口选项给出的启动环境（宿主自己的权限档等）。 */
+  launchEnv?(options: HostOpenOptions): Record<string, string>;
   /** 我方模型名在这个宿主里的取值（例如 `["provider","model"]`）。 */
   modelValue?(model: string): string | null;
   /** 注入给宿主的额外环境变量 */
@@ -245,6 +247,7 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
     const env: Record<string, string | undefined> = {
       ...process.env,
       ...dialect.extraEnv?.(process.env),
+      ...dialect.launchEnv?.(options),
       ...options.env,
     };
     // 宿主需要的覆盖补丁先落临时文件，由方言决定放在启动命令的哪个位置。
