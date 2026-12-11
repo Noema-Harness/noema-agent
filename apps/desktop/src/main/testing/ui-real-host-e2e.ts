@@ -202,7 +202,17 @@ const hireScript = `(() => {
   button.click();
   return 'clicked';
 })()`;
-const hiredScript = `document.querySelector('.n-list-pane')?.innerText.includes('前端工程师') ?? false`;
+const navChatScript = `(() => {
+  const button = [...document.querySelectorAll('.n-nav button, .n-nav a, .n-nav div')].find((candidate) =>
+    candidate.textContent?.trim() === '对话',
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const hiredScript = `[...document.querySelectorAll('.n-list-pane .n-list-row')].some((row) =>
+  row.innerText.includes('前端工程师'),
+)`;
 const fillMcpScript = `(() => {
   const name = document.querySelector('input[placeholder="名称"]');
   const url = document.querySelector('input[placeholder="http(s) 地址"]');
@@ -306,7 +316,18 @@ export async function runUiRealHostE2e(
     );
     await run('confirm-end', confirmEndScript, meetingEndedScript, '会议结束');
     await run('view-市场', navMarketScript, marketScript, '市场条目');
-    await run('hire', hireScript, hiredScript, '市场招入');
+    await run(
+      'hire',
+      hireScript,
+      `Boolean(document.querySelector('.n-team-view button'))`,
+      '招入已触发',
+    );
+    await run(
+      'view-对话',
+      navChatScript,
+      hiredScript,
+      '市场招入的成员进入对话列表',
+    );
     await run('view-团队', navTeamsScript, teamListScript, '团队列表');
     await run('enter-team', enterTeamScript, teamViewScript, '团队详情');
     await run(
