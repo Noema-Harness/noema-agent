@@ -594,7 +594,12 @@ function App() {
                       title: teamName.trim(),
                       leadAgentId: lead.id,
                     })
-                    .then(() => window.noema.getSocialState())
+                    .then((created) => {
+                      setSelectedId(
+                        String((created as { id?: string }).id ?? ''),
+                      );
+                      return window.noema.getSocialState();
+                    })
                     .then((next) => {
                       setTeamName('');
                       setState(next as SocialState);
@@ -1442,9 +1447,10 @@ function App() {
                         workspacePath: projectWorkspace.workspacePath,
                         workspaceIdentity: projectWorkspace.identity,
                       })
-                      .then(() => {
+                      .then((created) => {
                         setProjectTitle('');
                         setProjectWorkspace(null);
+                        setSelectedId(String(created.id ?? ''));
                         refreshState();
                       });
                   }}

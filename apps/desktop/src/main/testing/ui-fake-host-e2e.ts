@@ -150,7 +150,9 @@ const openProjectScript = `(() => {
   const row = [...document.querySelectorAll('.n-team-view .n-list-row')].find((candidate) =>
     candidate.innerText.includes('新项目'),
   );
-  if (!row) return 'missing';
+  if (!row) {
+    return document.body.innerText.includes('事项') ? 'already' : 'missing';
+  }
   row.click();
   return 'clicked';
 })()`;
