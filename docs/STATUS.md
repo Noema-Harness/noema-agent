@@ -31,6 +31,15 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
   会话状态机、任务/发现/签收记录、治理台与治理图已移除，开发直接改、`npm run check` 过门即可。
 
+## 待办：附着到已运行的宿主（2026-12-11 探查结论）
+
+- DSH 的模型目录是 `session/new` 的 `configOptions`，由 `dsh-acp` 用 `llm.listProviders()` × `llm.listModels()` 生成；它属于**具体 profile**。
+- 用户配好的 provider 在由桌面应用独占的 `desktop` profile 里，CLI 启动被拒：
+  `error: profile "desktop" is managed exclusively by the Electron application`。
+- 因此自起 `--profile acp` 永远看不到这些 provider。正确方向是附着到已运行宿主；
+  DSH 暴露的是 `/api` 上的 Typert RPC（`@deepseek-ai/dsh-api-gateway/client`），
+  未认证请求返回 401，需要配对凭据。拿到凭据前不改现有 ACP 路径。
+
 ## 最后一次验证（2026-12-11，Agent 市场、统一工具层与宿主切换）
 
 **改了什么**：
