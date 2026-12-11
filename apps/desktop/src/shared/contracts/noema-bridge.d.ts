@@ -1758,6 +1758,10 @@ export interface NoemaBridge {
   setApprovalPolicy(
     policy: Record<string, string>,
   ): Promise<Record<string, string>>;
+  getMatter(id: string): Promise<unknown>;
+  getMatterDetail(id: string): Promise<unknown>;
+  acceptMatter(id: string): Promise<unknown>;
+  rollbackMatter(id: string, reason?: string): Promise<unknown>;
   listMatters(query?: {
     scope?: string;
     scopeId?: string;

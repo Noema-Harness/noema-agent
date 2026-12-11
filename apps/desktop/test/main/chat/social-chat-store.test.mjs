@@ -3968,3 +3968,27 @@ test('teams can be created with a lead, gains members, and refuse removing the l
     db.close();
   }
 });
+
+test('matters can be accepted and rolled back into a change matter', () => {
+  const { db, social } = makeStores();
+  try {
+    const matter = social.createMatter({
+      type: 'change',
+      scope: 'project',
+      scopeId: 'p-x',
+      title: '调整配置',
+      status: 'review',
+    });
+    const detail = social.getMatterDetail(matter.id);
+    assert.equal(detail.tasks.length, 0);
+    const accepted = social.acceptMatter(matter.id);
+    assert.equal(accepted.status, 'done');
+    const result = social.rollbackMatter(matter.id, '配置有误');
+    assert.equal(result.original.status, 'rolled_back');
+    assert.equal(result.rollback.type, 'change');
+    assert.equal(result.rollback.rollbackOf, matter.id);
+    assert.equal(result.rollback.status, 'approved');
+  } finally {
+    db.close();
+  }
+});

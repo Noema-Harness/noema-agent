@@ -2053,6 +2053,26 @@ export class SocialChatService {
     return this.store.getMeeting(meetingId);
   }
 
+  getMatter(matterId) {
+    return this.store.getMatter(matterId);
+  }
+
+  getMatterDetail(matterId) {
+    return this.store.getMatterDetail(matterId);
+  }
+
+  acceptMatter(matterId) {
+    const matter = this.store.acceptMatter(matterId);
+    this.emit({ type: 'social-state-changed' });
+    return matter;
+  }
+
+  rollbackMatter(matterId, reason) {
+    const result = this.store.rollbackMatter(matterId, reason);
+    this.emit({ type: 'social-state-changed' });
+    return result;
+  }
+
   listMatters(query) {
     return this.store.listMatters(query ?? {});
   }

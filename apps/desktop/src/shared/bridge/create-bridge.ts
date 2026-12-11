@@ -434,6 +434,11 @@ export function createBridge(
     setApprovalPolicy: (policy: unknown) =>
       call('noema:approval-policy-set', policy),
     listMatters: (query?: unknown) => call('noema:matters-list', query),
+    getMatter: (id: string) => call('noema:matter-get', id),
+    getMatterDetail: (id: string) => call('noema:matter-detail', id),
+    acceptMatter: (id: string) => call('noema:matter-accept', id),
+    rollbackMatter: (id: string, reason?: string) =>
+      call('noema:matter-rollback', id, reason),
     reviewMatter: (id: string, decision: unknown) =>
       call('noema:matter-review', id, decision),
     selectHostMode: (id: string) => call('noema:host-mode', id),

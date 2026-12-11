@@ -1151,6 +1151,7 @@ export class SocialChatStore {
           `SELECT id, type, scope, scope_id AS scopeId, title, brief, status,
                   source_meeting_id AS sourceMeetingId,
                   source_message_id AS sourceMessageId,
+                  rollback_of AS rollbackOf,
                   created_at AS createdAt, updated_at AS updatedAt
            FROM formal_matters WHERE id = ?`,
         )
@@ -1182,6 +1183,75 @@ export class SocialChatStore {
          ORDER BY created_at DESC`,
       )
       .all(...params);
+  }
+
+  /** 事项详情：绑定到该事项的执行任务、步骤、文件与命令。 */
+  getMatterDetail(matterId) {
+    const matter = this.getMatter(matterId);
+    if (!matter) return null;
+    const tasks = this.db
+      .prepare(
+        `SELECT id, room_id AS roomId, agent_id AS agentId, status,
+                task_prompt AS taskPrompt, result_text AS resultText,
+                created_at AS createdAt, completed_at AS completedAt
+         FROM social_work_tasks WHERE matter_id = ? ORDER BY created_at ASC`,
+      )
+      .all(matter.id);
+    return {
+      ...matter,
+      tasks: tasks.map((task) => ({
+        ...task,
+        steps: this.listSocialWorkExecutionSteps(task.id),
+        fileChanges: this.listSocialWorkFileChanges(task.id),
+        commandBatches: this.listPublicSocialWorkCommandBatches(task.id),
+      })),
+    };
+  }
+
+  /** 验收：review → done。 */
+  acceptMatter(matterId) {
+    const matter = this.getMatter(requireText(matterId, '事项 ID', 120));
+    if (!matter) throw new Error('事项不存在。');
+    if (matter.status !== 'review')
+      throw new Error('只有待验收的事项可以验收。');
+    this.db
+      .prepare(
+        'UPDATE formal_matters SET status = ?, updated_at = ? WHERE id = ?',
+      )
+      .run('done', isoNow(), matter.id);
+    return this.getMatterDetail(matter.id);
+  }
+
+  /** 回滚：完成的事项生成一条 change 事项，原事项标记 rolled_back。 */
+  rollbackMatter(matterId, reason = '') {
+    const matter = this.getMatter(requireText(matterId, '事项 ID', 120));
+    if (!matter) throw new Error('事项不存在。');
+    if (matter.status !== 'done') throw new Error('只有已完成的事项可以回滚。');
+    const now = isoNow();
+    const rollback = this.createMatter({
+      type: 'change',
+      scope: matter.scope,
+      scopeId: matter.scopeId,
+      title: `回滚：${matter.title}`,
+      brief: String(reason ?? ''),
+      status: 'approved',
+      sourceMeetingId: null,
+      sourceMessageId: matter.sourceMessageId,
+    });
+    this.db
+      .prepare(
+        'UPDATE formal_matters SET rollback_of = ?, updated_at = ? WHERE id = ?',
+      )
+      .run(matter.id, now, rollback.id);
+    this.db
+      .prepare(
+        'UPDATE formal_matters SET status = ?, updated_at = ? WHERE id = ?',
+      )
+      .run('rolled_back', now, matter.id);
+    return {
+      original: this.getMatter(matter.id),
+      rollback: this.getMatter(rollback.id),
+    };
   }
 
   reviewMatter(matterId, { approve }) {
@@ -2554,9 +2624,7 @@ export class SocialChatStore {
     if (!row?.matterId) return;
     const next =
       status === 'completed'
-        ? verificationStatus === 'verified'
-          ? 'done'
-          : 'review'
+        ? 'review'
         : status === 'failed'
           ? 'cancelled'
           : status === 'interrupted'

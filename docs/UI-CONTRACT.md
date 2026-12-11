@@ -221,7 +221,7 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 | 会话与消息 | `getSocialState`、`getSocialRoom`、`sendSocialMessage`、`stopSocialReply`、`retrySocialReply`、`respondChatApproval`、`markRoomRead`、`listUnreadCounts` | — |
 | 团队 | `listTeams`、`createTeam`、`updateTeam`、`setTeamLead`、`addTeamMember`、`removeTeamMember` | — |
 | 项目 | `createSocialProject`、`archiveSocialProject`、`restoreSocialProject`、`completeSocialProject`、计划读写 | — |
-| 事项 | `listMatters`、`createMatter`、`reviewMatter` | `getMatter`（含证据索引） |
+| 事项 | `listMatters`、`createMatter`、`reviewMatter`、`getMatter`、`getMatterDetail`、`acceptMatter`、`rollbackMatter` | — |
 | 会议 | `createMeeting`、`endMeeting`、`joinMeeting`、`leaveMeeting`、`listMeetings`、`getMeeting` | — |
 | 成员 | `createSocialAgent`、`updateSocialAgentProfile`、`setSocialAgentArchived`、资产接口 | `updateAgentCapabilities`（工具/技能/MCP/记忆/工作区/模型偏好） |
 | 市场 | 列表/审核队列/招入/发布/审核/撤销 | 条目详情（技能、工具建议、版本） |

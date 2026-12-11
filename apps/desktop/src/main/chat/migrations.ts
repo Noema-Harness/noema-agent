@@ -1928,5 +1928,49 @@ export function migrateSocialChatSchema(
         'INSERT INTO social_schema_migrations(version, applied_at) VALUES (51, ?)',
       ).run(isoNow());
     })();
+    if (current < 56 && targetVersion >= 56) {
+      const foreignKeysOn = db.pragma('foreign_keys', { simple: true }) === 1;
+      if (foreignKeysOn) db.pragma('foreign_keys = OFF');
+      try {
+        db.transaction(() => {
+          db.exec(`
+          CREATE TABLE formal_matters_v56 (
+            id TEXT PRIMARY KEY,
+            type TEXT NOT NULL CHECK (
+              type IN ('launch', 'assignment', 'milestone', 'acceptance', 'change', 'decision')
+            ),
+            scope TEXT NOT NULL CHECK (scope IN ('agent', 'project', 'team')),
+            scope_id TEXT,
+            title TEXT NOT NULL,
+            brief TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'draft' CHECK (
+              status IN ('draft', 'pending_review', 'approved', 'running', 'review',
+                         'done', 'cancelled', 'rolled_back')
+            ),
+            source_meeting_id TEXT REFERENCES social_meetings(id) ON DELETE SET NULL,
+            source_message_id TEXT REFERENCES social_messages(id) ON DELETE SET NULL,
+            rollback_of TEXT REFERENCES formal_matters(id) ON DELETE SET NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          );
+          INSERT INTO formal_matters_v56
+            (id, type, scope, scope_id, title, brief, status,
+             source_meeting_id, source_message_id, created_at, updated_at)
+          SELECT id, type, scope, scope_id, title, brief, status,
+                 source_meeting_id, source_message_id, created_at, updated_at
+          FROM formal_matters;
+          DROP TABLE formal_matters;
+          ALTER TABLE formal_matters_v56 RENAME TO formal_matters;
+          CREATE INDEX IF NOT EXISTS formal_matters_scope
+            ON formal_matters(scope, scope_id, status);
+        `);
+          db.prepare(
+            'INSERT INTO social_schema_migrations(version, applied_at) VALUES (56, ?)',
+          ).run(isoNow());
+        })();
+      } finally {
+        if (foreignKeysOn) db.pragma('foreign_keys = ON');
+      }
+    }
   }
 }

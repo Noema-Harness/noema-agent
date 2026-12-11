@@ -12,6 +12,10 @@ const CHANNELS = Object.freeze({
   meetingEnd: 'noema:meeting-end',
   meetingList: 'noema:meeting-list',
   mattersList: 'noema:matters-list',
+  matterGet: 'noema:matter-get',
+  matterDetail: 'noema:matter-detail',
+  matterAccept: 'noema:matter-accept',
+  matterRollback: 'noema:matter-rollback',
   matterReview: 'noema:matter-review',
   teamList: 'noema:team-list',
   teamCreate: 'noema:team-create',
@@ -780,6 +784,14 @@ export function registerRootIpc({
     socialChatService?.setApprovalPolicy(policy),
   );
   register(CHANNELS.meetingGet, (id) => socialChatService?.getMeeting(id));
+  register(CHANNELS.matterGet, (id) => socialChatService?.getMatter(id));
+  register(CHANNELS.matterDetail, (id) =>
+    socialChatService?.getMatterDetail(id),
+  );
+  register(CHANNELS.matterAccept, (id) => socialChatService?.acceptMatter(id));
+  register(CHANNELS.matterRollback, (id, reason) =>
+    socialChatService?.rollbackMatter(id, reason),
+  );
   register(CHANNELS.matterReview, (id, decision) =>
     socialChatService?.reviewMatter(id, decision),
   );
