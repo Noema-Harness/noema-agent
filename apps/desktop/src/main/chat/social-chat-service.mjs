@@ -2089,6 +2089,16 @@ export class SocialChatService {
     return this.store.getMatterDetail(matterId);
   }
 
+  appendMatterMessage(matterId, input) {
+    const message = this.store.appendMatterMessage(matterId, input ?? {});
+    this.emit({ type: 'social-state-changed' });
+    return message;
+  }
+
+  listMatterMessages(matterId) {
+    return this.store.listMatterMessages(matterId);
+  }
+
   acceptMatter(matterId) {
     const matter = this.store.acceptMatter(matterId);
     this.emit({ type: 'social-state-changed' });

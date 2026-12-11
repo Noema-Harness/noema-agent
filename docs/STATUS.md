@@ -31,6 +31,14 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
   会话状态机、任务/发现/签收记录、治理台与治理图已移除，开发直接改、`npm run check` 过门即可。
 
+## S0 前后端语义补齐（2026-12-12）
+
+- 迁移 58：`social_matter_messages`；事项线程可读写并并入事项详情，桥已暴露。
+- 权限按 Agent 覆盖：`capabilities.permissions` 优先于全局 `approval_policy`；未知类型/模式被拒。
+- 测试数据清理：`npm run social:reset -- --db <path> --yes`，清空 social_* 与 formal_*（保留 schema 版本表）。
+- 提案流程：团队/立项仍走原 proposal/decide，未生成事项记录（文档已标注）。
+- store 66/66，全量 check 通过。
+
 ## 通信与权限模型确认（2026-12-12）
 
 - 通信三原语：私聊（用户↔成员）、会议（同步决策）、事项线程（异步汇报/追问）；团队空间是结构化面板，不是聊天。

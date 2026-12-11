@@ -4053,3 +4053,45 @@ test('settings validate known keys and scoped search spans matters and agents', 
     db.close();
   }
 });
+
+test('agent permissions override global routing and matter threads keep authors', () => {
+  const { db, social } = makeStores();
+  try {
+    const agent = social.createAgent({
+      name: '线程测试',
+      headline: '汇报',
+      description: '测试用成员。',
+    });
+    const id = agent.members[0].id;
+    social.updateAgentCapabilities(id, { permissions: { assignment: 'user' } });
+    const matter = social.createMatter({
+      type: 'assignment',
+      scope: 'agent',
+      scopeId: id,
+      title: '需要用户确认',
+    });
+    assert.equal(matter.status, 'pending_review');
+
+    social.appendMatterMessage(matter.id, {
+      authorKind: 'noema',
+      text: '请汇报进度',
+    });
+    social.appendMatterMessage(matter.id, {
+      authorKind: 'agent',
+      authorAgentId: id,
+      text: '已完成初版',
+    });
+    const detail = social.getMatterDetail(matter.id);
+    assert.equal(detail.messages.length, 2);
+    assert.equal(detail.messages[1].authorName, '线程测试');
+    assert.throws(
+      () =>
+        social.updateAgentCapabilities(id, {
+          permissions: { assignment: 'maybe' },
+        }),
+      /权限模式/u,
+    );
+  } finally {
+    db.close();
+  }
+});

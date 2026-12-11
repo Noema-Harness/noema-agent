@@ -8,6 +8,7 @@
     "apps/*"
   ],
   "scripts": {
+    "social:reset": "node scripts/reset-social.mjs",
     "dev": "npm run start --workspace noema-desktop",
     "lint": "npm run lint --workspace noema-desktop",
     "typecheck": "npm run typecheck --workspace noema-desktop",

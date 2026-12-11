@@ -14,6 +14,8 @@ const CHANNELS = Object.freeze({
   mattersList: 'noema:matters-list',
   matterGet: 'noema:matter-get',
   matterDetail: 'noema:matter-detail',
+  matterMessageAdd: 'noema:matter-message-add',
+  matterMessageList: 'noema:matter-message-list',
   matterAccept: 'noema:matter-accept',
   matterRollback: 'noema:matter-rollback',
   matterReview: 'noema:matter-review',
@@ -809,6 +811,12 @@ export function registerRootIpc({
   register(CHANNELS.matterGet, (id) => socialChatService?.getMatter(id));
   register(CHANNELS.matterDetail, (id) =>
     socialChatService?.getMatterDetail(id),
+  );
+  register(CHANNELS.matterMessageAdd, (id, input) =>
+    socialChatService?.appendMatterMessage(id, input),
+  );
+  register(CHANNELS.matterMessageList, (id) =>
+    socialChatService?.listMatterMessages(id),
   );
   register(CHANNELS.matterAccept, (id) => socialChatService?.acceptMatter(id));
   register(CHANNELS.matterRollback, (id, reason) =>

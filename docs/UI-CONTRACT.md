@@ -228,7 +228,7 @@ S0–S5 只验结构与交互；S6 才做审美，先改画廊再改页面。
 | 会话与消息 | `getSocialState`、`getSocialRoom`、`sendSocialMessage`、`stopSocialReply`、`retrySocialReply`、`respondChatApproval`、`markRoomRead`、`listUnreadCounts` | 已具备 |
 | 团队 | `listTeams`、`createTeam`、`updateTeam`、`setTeamLead`、`addTeamMember`、`removeTeamMember` | 已具备 |
 | 项目 | `createSocialProject`、`archiveSocialProject`、`restoreSocialProject`、`completeSocialProject`、计划读写 | 已具备 |
-| 事项 | `listMatters`、`createMatter`、`reviewMatter`、`getMatter`、`getMatterDetail`、`acceptMatter`、`rollbackMatter` | 已具备 |
+| 事项 | `listMatters`、`createMatter`、`reviewMatter`、`getMatter`、`getMatterDetail`、`acceptMatter`、`rollbackMatter`、`appendMatterMessage`、`listMatterMessages` | 已具备 |
 | 会议 | `createMeeting`、`endMeeting`、`joinMeeting`、`leaveMeeting`、`listMeetings`、`getMeeting` | 已具备 |
 | 成员 | `createSocialAgent`、`updateSocialAgentProfile`、`setSocialAgentArchived`、资产接口、`getAgentCapabilities`、`updateAgentCapabilities` | 已具备 |
 | 市场 | 列表/详情/审核队列/招入（fork）/发布/审核/撤销；邀请=团队加人 | 已具备 |
@@ -245,8 +245,8 @@ v1 加法已全部补齐并标记为“已具备”（2026-12-12）。实现顺�
 - 回滚只落到事项状态，工作区文件快照/恢复未实现。
 - 设置项只做存储与校验，界面接线在 P1。
 - 搜索只做范围过滤，无多用户可见性模型（当前单用户）。
-- 事项线程尚未落表：汇报仍可能落进私聊或会议。
-- 权限仍是全局 `approval_policy`，尚未按 Agent 的个人空间覆盖。
+- 事项线程已落表（`social_matter_messages`），桥已暴露；界面在 S3。
+- 权限已支持按 Agent 覆盖全局 `approval_policy`；提案流程仍走原 `proposal/decide`，未生成事项记录。
 
 ## 12. 通信原语
 

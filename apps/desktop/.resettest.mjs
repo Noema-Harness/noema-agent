@@ -1,0 +1,11 @@
+import Database from 'better-sqlite3';
+import { RootStore } from './src/main/storage/root-store.mjs';
+import { createSocialTestStore } from './test-support/social-team.mjs';
+import fs from 'node:fs';
+const path = './.reset-test.sqlite3';
+fs.rmSync(path, { force: true });
+const db = new Database(path);
+new RootStore(db);
+const social = createSocialTestStore(db);
+social.createAgent({ name: '清理测试', headline: 'x', description: 'x' });
+db.close();

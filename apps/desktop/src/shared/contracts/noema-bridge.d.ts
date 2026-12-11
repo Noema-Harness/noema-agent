@@ -1768,6 +1768,15 @@ export interface NoemaBridge {
   ): Promise<Record<string, string>>;
   getMatter(id: string): Promise<unknown>;
   getMatterDetail(id: string): Promise<unknown>;
+  appendMatterMessage(
+    id: string,
+    input: {
+      authorKind: 'user' | 'noema' | 'agent';
+      authorAgentId?: string;
+      text: string;
+    },
+  ): Promise<unknown>;
+  listMatterMessages(id: string): Promise<unknown>;
   acceptMatter(id: string): Promise<unknown>;
   rollbackMatter(id: string, reason?: string): Promise<unknown>;
   listMatters(query?: {

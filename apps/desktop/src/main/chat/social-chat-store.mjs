@@ -1227,6 +1227,20 @@ export class SocialChatStore {
     return next;
   }
 
+  /** 生效的审核模式：Agent 个人空间优先，回退全局策略。 */
+  getApprovalMode(type, agentId = null) {
+    if (agentId) {
+      try {
+        const caps = this.getAgentCapabilities(agentId);
+        const mode = caps.permissions?.[type];
+        if (mode) return mode;
+      } catch {
+        // Agent 不存在时回退全局策略。
+      }
+    }
+    return this.getApprovalPolicy()[type] ?? 'user';
+  }
+
   createMatter({
     type = 'assignment',
     scope = 'agent',
@@ -1239,11 +1253,15 @@ export class SocialChatStore {
   }) {
     const id = `matter-${randomUUID()}`;
     const now = isoNow();
+    const mode = this.getApprovalMode(
+      type,
+      scope === 'agent' ? (scopeId ?? null) : null,
+    );
     const routedStatus =
       status ??
-      (this.getApprovalPolicy()[type] === 'auto'
+      (mode === 'auto'
         ? 'approved'
-        : this.getApprovalPolicy()[type] === 'deny'
+        : mode === 'deny'
           ? 'cancelled'
           : 'pending_review');
     this.db
@@ -1310,6 +1328,48 @@ export class SocialChatStore {
       .all(...params);
   }
 
+  appendMatterMessage(matterId, { authorKind, authorAgentId = null, text }) {
+    const matter = this.getMatter(requireText(matterId, '事项 ID', 120));
+    if (!matter) throw new Error('事项不存在。');
+    const kind =
+      authorKind === 'user'
+        ? 'user'
+        : authorKind === 'noema'
+          ? 'noema'
+          : 'agent';
+    if (kind === 'agent' && !authorAgentId)
+      throw new Error('Agent 发言必须带作者。');
+    const id = randomUUID();
+    this.db
+      .prepare(
+        `INSERT INTO social_matter_messages
+           (id, matter_id, author_kind, author_agent_id, text, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        id,
+        matter.id,
+        kind,
+        authorAgentId,
+        requireText(text, '内容', 20_000),
+        isoNow(),
+      );
+    return this.listMatterMessages(matter.id).at(-1);
+  }
+
+  listMatterMessages(matterId) {
+    return this.db
+      .prepare(
+        `SELECT m.id, m.author_kind AS authorKind, m.author_agent_id AS authorAgentId,
+                a.name AS authorName, m.text, m.created_at AS createdAt
+         FROM social_matter_messages AS m
+         LEFT JOIN social_agents AS a ON a.id = m.author_agent_id
+         WHERE m.matter_id = ?
+         ORDER BY m.created_at ASC, m.rowid ASC`,
+      )
+      .all(requireText(matterId, '事项 ID', 120));
+  }
+
   /** 事项详情：绑定到该事项的执行任务、步骤、文件与命令。 */
   getMatterDetail(matterId) {
     const matter = this.getMatter(matterId);
@@ -1324,6 +1384,7 @@ export class SocialChatStore {
       .all(matter.id);
     return {
       ...matter,
+      messages: this.listMatterMessages(matter.id),
       tasks: tasks.map((task) => ({
         ...task,
         steps: this.listSocialWorkExecutionSteps(task.id),
@@ -2356,6 +2417,7 @@ export class SocialChatStore {
       memoryScope: stored.memoryScope ?? 'personal',
       workspace: stored.workspace ?? 'none',
       modelPreference: stored.modelPreference ?? null,
+      permissions: stored.permissions ?? {},
     };
   }
 
@@ -2368,6 +2430,7 @@ export class SocialChatStore {
       memoryScope: patch.memoryScope ?? current.memoryScope,
       workspace: patch.workspace ?? current.workspace,
       modelPreference: patch.modelPreference ?? current.modelPreference,
+      permissions: patch.permissions ?? current.permissions,
     };
     if (!['personal', 'team', 'project'].includes(next.memoryScope)) {
       throw new Error('记忆范围无效。');
@@ -2377,6 +2440,26 @@ export class SocialChatStore {
     }
     for (const key of ['tools', 'skills', 'mcp']) {
       if (!Array.isArray(next[key])) throw new Error(`${key} 必须是数组。`);
+    }
+    if (typeof next.permissions !== 'object' || next.permissions === null) {
+      throw new Error('权限必须是对象。');
+    }
+    for (const [type, mode] of Object.entries(next.permissions)) {
+      if (
+        ![
+          'launch',
+          'assignment',
+          'milestone',
+          'acceptance',
+          'change',
+          'decision',
+        ].includes(type)
+      ) {
+        throw new Error(`未知事项类型：${type}`);
+      }
+      if (!['auto', 'user', 'deny'].includes(mode)) {
+        throw new Error('权限模式无效。');
+      }
     }
     this.db.transaction(() => {
       this.db

@@ -1928,6 +1928,25 @@ export function migrateSocialChatSchema(
         'INSERT INTO social_schema_migrations(version, applied_at) VALUES (51, ?)',
       ).run(isoNow());
     })();
+    if (current < 58 && targetVersion >= 58) {
+      db.transaction(() => {
+        db.exec(`
+        CREATE TABLE IF NOT EXISTS social_matter_messages (
+          id TEXT PRIMARY KEY,
+          matter_id TEXT NOT NULL REFERENCES formal_matters(id) ON DELETE CASCADE,
+          author_kind TEXT NOT NULL CHECK (author_kind IN ('user', 'noema', 'agent')),
+          author_agent_id TEXT REFERENCES social_agents(id) ON DELETE SET NULL,
+          text TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS social_matter_messages_order
+          ON social_matter_messages(matter_id, created_at ASC);
+      `);
+        db.prepare(
+          'INSERT INTO social_schema_migrations(version, applied_at) VALUES (58, ?)',
+        ).run(isoNow());
+      })();
+    }
     if (current < 57 && targetVersion >= 57) {
       db.transaction(() => {
         const columns = db
