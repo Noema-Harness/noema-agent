@@ -171,3 +171,22 @@ export function Dialog({
     </div>
   );
 }
+
+type NavItemProps = {
+  children: ReactNode;
+  active?: boolean;
+  onClick?: () => void;
+};
+
+export function NavItem({ children, active, onClick }: NavItemProps) {
+  return (
+    <button
+      type="button"
+      className="n-nav-item"
+      data-active={active}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}

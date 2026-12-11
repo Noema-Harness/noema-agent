@@ -298,13 +298,18 @@ export function createMainWindow(options: MainWindowOptions): void {
     }
   });
 
+  const rebuildPage =
+    process.env.NOEMA_UI_REBUILD === '1' ? 'renderer-next.html' : 'index.html';
   if (options.testRendererUrl) {
     void window.loadURL(options.testRendererUrl);
   } else if (options.devServerUrl) {
-    void window.loadURL(options.devServerUrl);
+    void window.loadURL(new URL(rebuildPage, options.devServerUrl).toString());
   } else {
     void window.loadFile(
-      path.join(options.dirname, `../renderer/${options.viteName}/index.html`),
+      path.join(
+        options.dirname,
+        `../renderer/${options.viteName}/${rebuildPage}`,
+      ),
     );
   }
 

@@ -31,6 +31,12 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
   会话状态机、任务/发现/签收记录、治理台与治理图已移除，开发直接改、`npm run check` 过门即可。
 
+### S1 外壳（2026-12-12）
+
+- `src/renderer-next` 增加 `app.tsx`/`app.css`/`renderer-next.html`：对话列表（Noema 置顶 + 每个成员，带未读）、团队列表、导航（对话/团队/市场/设置）与空/加载/错误态。
+- `window.ts` 用 `NOEMA_UI_REBUILD=1` 选择新入口；Vite 三个 HTML 入口（main/gallery/renderer-next），`vite build` 产出 `dist/renderer-next.html`。
+- 未做：S1 截图与 E2E（Electron 直接抓图进程崩溃，BrowserSkill 未安装）；市场/设置仅占位。
+
 ### S0 前端基础（2026-12-12）
 
 - 新增 `src/renderer-next`：`tokens.css`、`primitives.tsx`（Button/Field/Select/ListRow/TraceRow/ApprovalCard/Empty/Loading/Error/Dialog）、`gallery.tsx`。

@@ -30,6 +30,7 @@ export default defineConfig(({ command }) => ({
       input: {
         main: 'index.html',
         gallery: 'gallery.html',
+        next: 'renderer-next.html',
       },
     },
   },
