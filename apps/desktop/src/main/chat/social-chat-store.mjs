@@ -761,7 +761,15 @@ export class SocialChatStore {
              (id, title, brief, status, lead_agent_id, group_room_id, created_at, updated_at)
            VALUES (?, ?, ?, 'active', ?, ?, ?, ?)`,
         )
-        .run(teamId, normalizedTitle, String(brief ?? ''), lead.id, roomId, now, now);
+        .run(
+          teamId,
+          normalizedTitle,
+          String(brief ?? ''),
+          lead.id,
+          roomId,
+          now,
+          now,
+        );
       this.db
         .prepare(
           `INSERT INTO social_team_members (team_id, agent_id, role, joined_at)
@@ -797,7 +805,9 @@ export class SocialChatStore {
     const now = isoNow();
     this.db.transaction(() => {
       this.db
-        .prepare('UPDATE social_teams SET lead_agent_id = ?, updated_at = ? WHERE id = ?')
+        .prepare(
+          'UPDATE social_teams SET lead_agent_id = ?, updated_at = ? WHERE id = ?',
+        )
         .run(lead.id, now, team.id);
       this.db
         .prepare(

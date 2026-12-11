@@ -1743,7 +1743,10 @@ export interface NoemaBridge {
     brief?: string;
     leadAgentId: string;
   }): Promise<unknown>;
-  updateTeam(id: string, patch: { title?: string; brief?: string }): Promise<unknown>;
+  updateTeam(
+    id: string,
+    patch: { title?: string; brief?: string },
+  ): Promise<unknown>;
   setTeamLead(id: string, agentId: string): Promise<unknown>;
   addTeamMember(id: string, agentId: string, role?: string): Promise<unknown>;
   removeTeamMember(id: string, agentId: string): Promise<unknown>;
