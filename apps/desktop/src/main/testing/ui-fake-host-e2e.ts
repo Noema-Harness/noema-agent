@@ -190,6 +190,43 @@ const acceptMatterScript = `(() => {
 })()`;
 const matterDoneScript = `document.body.innerText.includes('已完成')`;
 
+const hireScript = `(() => {
+  const button = [...document.querySelectorAll('.n-team-view button')].find((candidate) =>
+    candidate.innerText.trim() === '招入',
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const hiredScript = `document.querySelector('.n-list-pane')?.innerText.includes('前端工程师') ?? false`;
+
+const participantsScript = `(() => {
+  const button = [...document.querySelectorAll('.n-list-row button')].find((candidate) =>
+    candidate.innerText.trim() === '参与者',
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const pickMeetingAgentScript = `(() => {
+  const select = document.querySelector('select[aria-label="会议成员"]');
+  if (!select) return 'no-select';
+  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+  setter.call(select, 'agent-yu');
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  return 'picked';
+})()`;
+const joinMeetingScript = `(() => {
+  const panel = document.querySelector('.n-meeting-end');
+  const button = panel && [...panel.querySelectorAll('button')].find((candidate) =>
+    candidate.innerText.trim() === '加入',
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const joinedScript = `document.querySelector('.n-meeting-end')?.innerText.includes('余') ?? false`;
+
 const fillMcpScript = `(() => {
   const name = document.querySelector('input[placeholder="名称"]');
   const url = document.querySelector('input[placeholder="http(s) 地址"]');
@@ -472,6 +509,23 @@ export async function runUiFakeHostE2e(
     await run('enter-team', enterTeamScript, teamViewScript, '团队成员出现');
 
     await run('create-meeting', createMeetingScript, meetingScript, '会议出现');
+    record(
+      'meeting-api',
+      await evaluate<string>(window, 'typeof window.noema.getMeeting'),
+    );
+    await run(
+      'participants',
+      participantsScript,
+      `Boolean(document.querySelector('select[aria-label="会议成员"]'))`,
+      '参与者面板',
+    );
+    await run(
+      'pick-meeting-agent',
+      pickMeetingAgentScript,
+      `Boolean(document.querySelector('select[aria-label="会议成员"]'))`,
+      '成员可选',
+    );
+    await run('join-meeting', joinMeetingScript, joinedScript, '成员加入会议');
     await run(
       'enter-meeting',
       enterMeetingScript,
@@ -494,6 +548,7 @@ export async function runUiFakeHostE2e(
     );
     await run('confirm-end', confirmEndScript, meetingEndedScript, '会议结束');
     await run('view-市场', navMarketScript, marketScript, '市场条目出现');
+    await run('hire', hireScript, hiredScript, '招入的成员出现在对话列表');
     await run('view-设置', navSettingsScript, settingsScript, '设置项出现');
     await run(
       'fill-mcp',

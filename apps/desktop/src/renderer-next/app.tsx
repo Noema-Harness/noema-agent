@@ -123,6 +123,11 @@ function App() {
   );
   const [mcpName, setMcpName] = useState('');
   const [mcpUrl, setMcpUrl] = useState('');
+  const [meetingDetail, setMeetingDetail] = useState<Record<
+    string,
+    unknown
+  > | null>(null);
+  const [meetingAgentPick, setMeetingAgentPick] = useState('');
   const [capsTools, setCapsTools] = useState('');
   const [capsSkills, setCapsSkills] = useState('');
   const [projectTitle, setProjectTitle] = useState('');
@@ -485,7 +490,15 @@ function App() {
                 title={String(hit.title ?? hit.id ?? '')}
                 meta={String(hit.kind ?? '')}
                 onClick={() => {
-                  if (hit.kind === 'matter') setSelectedId(String(hit.id));
+                  if (hit.kind === 'matter') {
+                    setSelectedId(String(hit.id));
+                  }
+                  if (hit.kind === 'room') {
+                    setSelectedId(String(hit.id));
+                    setView('chat');
+                  }
+                  setQuery('');
+                  setSearchResults([]);
                 }}
               />
             ))}
@@ -533,7 +546,13 @@ function App() {
                             ? `${count} 未读`
                             : item.meta
                       }
-                      onClick={() => setSelectedId(item.id)}
+                      onClick={() => {
+                        setSelectedId(item.id);
+                        void window.noema
+                          .markRoomRead(item.id)
+                          .then(() => window.noema.getSocialState())
+                          .then((next) => setState(next as SocialState));
+                      }}
                     />
                   );
                 })}
@@ -1304,7 +1323,7 @@ function App() {
           <div className="n-team-view">
             <header className="n-team-header">
               <strong>{selectedProject.title}</strong>
-              <small>{selectedProject.status}</small>
+              <small>{statusLabel(selectedProject.status)}</small>
             </header>
             <p className="n-muted">{selectedProject.brief}</p>
             <div className="n-row">
@@ -1421,7 +1440,7 @@ function App() {
                     <ListRow
                       key={project.id}
                       title={project.title}
-                      meta={project.status}
+                      meta={statusLabel(project.status)}
                       onClick={() => setSelectedId(project.id)}
                     />
                   ))}
@@ -1458,6 +1477,19 @@ function App() {
                           }}
                         >
                           进入
+                        </Button>
+                        <Button
+                          onClick={() => {
+                            void window.noema
+                              .getMeeting(String(meeting.id))
+                              .then((detail) =>
+                                setMeetingDetail(
+                                  detail as Record<string, unknown>,
+                                ),
+                              );
+                          }}
+                        >
+                          参与者
                         </Button>
                         <Button
                           onClick={() => {
@@ -1514,6 +1546,85 @@ function App() {
                           >
                             确认结束
                           </Button>
+                        </div>
+                      ) : null}
+                      {meetingDetail &&
+                      String(meetingDetail.id) === String(meeting.id) ? (
+                        <div className="n-meeting-end">
+                          <p className="n-muted">
+                            参与者：
+                            {(
+                              (meetingDetail.participants as Array<{
+                                agentId: string;
+                              }>) ?? []
+                            )
+                              .map(
+                                (participant) =>
+                                  state?.agents.find(
+                                    (agent) => agent.id === participant.agentId,
+                                  )?.name ?? participant.agentId,
+                              )
+                              .join('、') || '还没有人'}
+                          </p>
+                          <div className="n-row">
+                            <Select
+                              ariaLabel="会议成员"
+                              value={meetingAgentPick}
+                              options={[
+                                { value: '', label: '选择成员' },
+                                ...(state?.agents ?? [])
+                                  .filter(
+                                    (agent) => agent.kind === 'specialist',
+                                  )
+                                  .map((agent) => ({
+                                    value: agent.id,
+                                    label: agent.name,
+                                  })),
+                              ]}
+                              onChange={setMeetingAgentPick}
+                            />
+                            <Button
+                              disabled={!meetingAgentPick}
+                              onClick={() => {
+                                void window.noema
+                                  .joinMeeting(
+                                    String(meeting.id),
+                                    meetingAgentPick,
+                                  )
+                                  .then(() =>
+                                    window.noema.getMeeting(String(meeting.id)),
+                                  )
+                                  .then((detail) =>
+                                    setMeetingDetail(
+                                      detail as Record<string, unknown>,
+                                    ),
+                                  );
+                              }}
+                            >
+                              加入
+                            </Button>
+                            <Button
+                              variant="danger"
+                              disabled={!meetingAgentPick}
+                              onClick={() => {
+                                void window.noema
+                                  .leaveMeeting(
+                                    String(meeting.id),
+                                    meetingAgentPick,
+                                  )
+                                  .then(() =>
+                                    window.noema.getMeeting(String(meeting.id)),
+                                  )
+                                  .then((detail) =>
+                                    setMeetingDetail(
+                                      detail as Record<string, unknown>,
+                                    ),
+                                  );
+                              }}
+                            >
+                              退出
+                            </Button>
+                          </div>
                         </div>
                       ) : null}
                     </div>

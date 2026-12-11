@@ -45,6 +45,16 @@ const messages: Array<Record<string, unknown>> = [];
 const approvals: Array<Record<string, unknown>> = [];
 const meetings: Array<Record<string, unknown>> = [];
 const mcpServers: Array<Record<string, unknown>> = [];
+const listingsFixture = [
+  {
+    id: 'official-frontend-engineer',
+    name: '前端工程师',
+    headline: '界面实现与验收',
+    description: '按设计稿实现界面，覆盖空/错/加载态。',
+    kind: 'official',
+    status: 'approved',
+  },
+];
 const matters: Array<Record<string, unknown>> = [
   {
     id: 'matter-1',
@@ -348,9 +358,28 @@ export function createFakeBridge() {
         roomId: `meeting-room-${meetings.length + 1}`,
         topic: input.topic,
         status: 'open',
-        participants: [],
+        participants: [{ agentId: 'agent-lin' }],
       };
       meetings.push(meeting);
+      return meeting;
+    },
+    getMeeting: async (id: string) =>
+      meetings.find((entry) => entry.id === id) ?? null,
+    joinMeeting: async (id: string, agentId: string) => {
+      const meeting = meetings.find((entry) => entry.id === id);
+      if (!meeting) return null;
+      const participants = meeting.participants as Array<{ agentId: string }>;
+      if (!participants.some((entry) => entry.agentId === agentId)) {
+        participants.push({ agentId });
+      }
+      return meeting;
+    },
+    leaveMeeting: async (id: string, agentId: string) => {
+      const meeting = meetings.find((entry) => entry.id === id);
+      if (!meeting) return null;
+      meeting.participants = (
+        meeting.participants as Array<{ agentId: string }>
+      ).filter((entry) => entry.agentId !== agentId);
       return meeting;
     },
     endMeeting: async (
@@ -365,18 +394,30 @@ export function createFakeBridge() {
       }
       return meeting;
     },
-    listMarketplaceListings: async () => [
-      {
-        id: 'official-frontend-engineer',
-        name: '前端工程师',
-        headline: '界面实现与验收',
-        description: '按设计稿实现界面，覆盖空/错/加载态。',
-        kind: 'official',
-        status: 'approved',
-      },
-    ],
+    listMarketplaceListings: async () => listingsFixture,
     listMarketplaceReviewQueue: async () => [],
-    forkMarketplaceListing: async () => socialState(),
+    forkMarketplaceListing: async (listingId: string) => {
+      const listing = listingsFixture.find((entry) => entry.id === listingId);
+      if (listing) {
+        const agent = {
+          id: `agent-${agents.length + 1}`,
+          name: listing.name,
+          kind: 'specialist',
+          headline: listing.headline,
+          capabilities: ['read'],
+        };
+        agents.push(agent);
+        rooms.push({
+          id: `room-${agent.id}`,
+          title: agent.name,
+          kind: 'direct',
+          agentId: agent.id,
+          memberIds: [agent.id],
+          unread: 0,
+        });
+      }
+      return socialState();
+    },
     getSettings: async () => ({
       notifications: true,
       workspaceRoot: 'C:/fixture/workspace',
