@@ -3,7 +3,7 @@
   "purpose": "Noema 用户向架构图：已实现与计划分层。改 docs/ARCHITECTURE.md 后运行 npm run figure:build 重出图。",
   "source": {
     "doc": "docs/ARCHITECTURE.md",
-    "sha256": "4a5aa52badd921f81711c7c3a5d37e1038199a8c8f7a647ee3377993e88590cd",
+    "sha256": "beffb707e480e2d91a6c266e4ee4d533433013cb6410f80ed1292e4cdd8996c9",
     "sections": [
       {
         "title": "2. 进程与依赖方向",
@@ -19,13 +19,13 @@
       },
       {
         "title": "6. 代码地图",
-        "sha256": "f02043f4acbd270591cc496f03ebd13bfe4bf5528594ea19c1f90556ca8fc56a"
+        "sha256": "10c5e527fe36a1139235bdeb82552948afc6f9b771f061c211d0ead42c59691c"
       }
     ],
     "candidateSha256": "df8326c2910e99660a7f8e64bb365c2cc15994c107cae7dbb199e1aa7dedae26",
     "rationale": {
-      "text": "3.1 补充通信原语与负责人会话规则，进程/依赖结构未变，图不需要改",
-      "sectionsDigest": "fa43931fb42ee818077ea11a049a7d8b83a70ba8ac2fac8dce0bd5994ce7df5a"
+      "text": "代码地图仅把 src/renderer 改为 src/renderer-next，图层与依赖未变，架构图无需改",
+      "sectionsDigest": "6fb52c789889cdc10c010a56a49d453e08cfa6a0ae4b3fd551da77a9c3788b55"
     }
   },
   "assets": {
@@ -40,7 +40,7 @@
       "bytes": 187281
     }
   },
-  "updatedAt": "2026-12-11T18:50:47.625Z",
+  "updatedAt": "2026-12-11T20:23:37.862Z",
   "candidate": {
     "schema_version": 1,
     "diagram_type": "architecture",
