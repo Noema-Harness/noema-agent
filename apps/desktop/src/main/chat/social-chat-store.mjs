@@ -1131,7 +1131,10 @@ export class SocialChatStore {
       notifications: true,
       workspaceRoot: null,
       backupDirectory: null,
+      assetsDirectory: null,
+      mcpServersEnabled: true,
       marketReview: 'user',
+      diagnosticsVerbose: false,
     };
     const row = this.db
       .prepare("SELECT value FROM app_settings WHERE key = 'app_settings'")
@@ -1157,6 +1160,19 @@ export class SocialChatStore {
       }
       if (key === 'marketReview' && !['user', 'noema'].includes(value)) {
         throw new Error('市场审核方无效。');
+      }
+      if (
+        ['mcpServersEnabled', 'diagnosticsVerbose'].includes(key) &&
+        typeof value !== 'boolean'
+      ) {
+        throw new Error(`${key} 必须是布尔值。`);
+      }
+      if (
+        ['workspaceRoot', 'backupDirectory', 'assetsDirectory'].includes(key) &&
+        value !== null &&
+        typeof value !== 'string'
+      ) {
+        throw new Error(`${key} 必须是路径或空。`);
       }
       next[key] = value;
     }
@@ -2783,7 +2799,6 @@ export class SocialChatStore {
         scopeId: projectId ?? agentId,
         title: normalizedPrompt.slice(0, 120),
         brief: normalizedPrompt,
-        status: 'approved',
         sourceMessageId: normalizedSourceMessageId,
       });
       this.db
