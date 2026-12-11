@@ -3758,7 +3758,6 @@ test('shared MCP servers are installed once and can be disabled', () => {
   }
 });
 
-
 test('meeting join/leave updates participants and leaves a status notice', () => {
   const { db, social } = makeStores();
   try {
@@ -3781,7 +3780,9 @@ test('meeting join/leave updates participants and leaves a status notice', () =>
     const joined = social.joinMeeting(meeting.id, listener);
     assert.equal(joined.participants.length, 2);
     const left = social.leaveMeeting(meeting.id, listener);
-    const participant = left.participants.find((row) => row.agentId === listener);
+    const participant = left.participants.find(
+      (row) => row.agentId === listener,
+    );
     assert.ok(participant.leftAt);
     const snapshot = social.getRoomSnapshot(
       social.getAgentResidentRoomId(convener),
