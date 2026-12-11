@@ -434,6 +434,13 @@ export function createBridge(
       call('noema:team-update', id, patch),
     setTeamLead: (id: string, agentId: string) =>
       call('noema:team-lead', id, agentId),
+    listMcpServers: (options?: { enabledOnly?: boolean }) =>
+      call('noema:mcp-servers-list', options),
+    upsertMcpServer: (input: unknown) => call('noema:mcp-server-upsert', input),
+    setMcpServerEnabled: (serverId: string, enabled: boolean) =>
+      call('noema:mcp-server-enabled', serverId, enabled),
+    deleteMcpServer: (serverId: string) =>
+      call('noema:mcp-server-delete', serverId),
     addTeamMember: (id: string, agentId: string, role?: string) =>
       call('noema:team-member-add', id, agentId, role),
     removeTeamMember: (id: string, agentId: string) =>

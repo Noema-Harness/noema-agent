@@ -99,6 +99,11 @@ function App() {
   const [matterDraft, setMatterDraft] = useState('');
   const [teamName, setTeamName] = useState('');
   const [workspaceDraft, setWorkspaceDraft] = useState('');
+  const [mcpServers, setMcpServers] = useState<Array<Record<string, unknown>>>(
+    [],
+  );
+  const [mcpName, setMcpName] = useState('');
+  const [mcpUrl, setMcpUrl] = useState('');
   const [capsTools, setCapsTools] = useState('');
   const [capsSkills, setCapsSkills] = useState('');
   const [projectTitle, setProjectTitle] = useState('');
@@ -357,6 +362,14 @@ function App() {
     void window.noema.getSettings().then((next) => {
       if (!cancelled) setSettings(next);
     });
+    void window.noema
+      .listMcpServers()
+      .then((rows) => {
+        if (!cancelled) {
+          setMcpServers(rows as Array<Record<string, unknown>>);
+        }
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -875,6 +888,93 @@ function App() {
                   诊断详细：
                   {settings.diagnosticsVerbose ? '开' : '关'}
                 </p>
+                <section>
+                  <h3>MCP 服务器</h3>
+                  {mcpServers.length ? (
+                    <div className="n-list">
+                      {mcpServers.map((server) => (
+                        <div className="n-list-row" key={String(server.id)}>
+                          <span>
+                            {String(server.name ?? server.id)}
+                            <small className="n-muted">
+                              {String(server.transport ?? '')}
+                            </small>
+                          </span>
+                          <span className="n-row">
+                            <Button
+                              onClick={() => {
+                                void window.noema
+                                  .setMcpServerEnabled(
+                                    String(server.id),
+                                    !server.enabled,
+                                  )
+                                  .then((rows) =>
+                                    setMcpServers(
+                                      rows as Array<Record<string, unknown>>,
+                                    ),
+                                  );
+                              }}
+                            >
+                              {server.enabled ? '停用' : '启用'}
+                            </Button>
+                            <Button
+                              variant="danger"
+                              onClick={() => {
+                                void window.noema
+                                  .deleteMcpServer(String(server.id))
+                                  .then((rows) =>
+                                    setMcpServers(
+                                      rows as Array<Record<string, unknown>>,
+                                    ),
+                                  );
+                              }}
+                            >
+                              删除
+                            </Button>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="n-list-hint">还没有 MCP 服务器。</p>
+                  )}
+                  <div className="n-search">
+                    <TextInput
+                      value={mcpName}
+                      placeholder="名称"
+                      onChange={setMcpName}
+                    />
+                    <TextInput
+                      value={mcpUrl}
+                      placeholder="http(s) 地址"
+                      onChange={setMcpUrl}
+                    />
+                    <Button
+                      disabled={!mcpName.trim() || !mcpUrl.trim()}
+                      onClick={() => {
+                        const name = mcpName.trim();
+                        const url = mcpUrl.trim();
+                        if (!name || !url) return;
+                        void window.noema
+                          .upsertMcpServer({
+                            name,
+                            transport: 'http',
+                            url,
+                            enabled: true,
+                          })
+                          .then((rows) => {
+                            setMcpServers(
+                              rows as Array<Record<string, unknown>>,
+                            );
+                            setMcpName('');
+                            setMcpUrl('');
+                          });
+                      }}
+                    >
+                      添加
+                    </Button>
+                  </div>
+                </section>
               </>
             ) : (
               <LoadingState text="正在读取设置…" />
@@ -1188,6 +1288,25 @@ function App() {
               <small>{selectedProject.status}</small>
             </header>
             <p className="n-muted">{selectedProject.brief}</p>
+            <div className="n-row">
+              {selectedProject.status !== 'archived' ? (
+                <Button
+                  variant="danger"
+                  onClick={() => {
+                    void window.noema
+                      .archiveSocialProject(selectedProject.id)
+                      .then(() => {
+                        setSelectedId(selectedTeam?.id ?? '');
+                        refreshState();
+                      });
+                  }}
+                >
+                  归档项目
+                </Button>
+              ) : (
+                <small className="n-muted">已归档</small>
+              )}
+            </div>
             <section>
               <h3>事项</h3>
               {matters.length ? (

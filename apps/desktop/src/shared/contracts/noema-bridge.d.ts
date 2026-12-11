@@ -1748,6 +1748,18 @@ export interface NoemaBridge {
   searchScoped(query: string, scopes?: string[]): Promise<unknown[]>;
   getMarketplaceListing(id: string): Promise<unknown>;
   listTeams(): Promise<unknown>;
+  listMcpServers(options?: { enabledOnly?: boolean }): Promise<unknown[]>;
+  upsertMcpServer(input: {
+    name: string;
+    transport?: 'stdio' | 'http';
+    command?: string | null;
+    args?: string[];
+    url?: string | null;
+    headers?: Record<string, string>;
+    enabled?: boolean;
+  }): Promise<unknown[]>;
+  setMcpServerEnabled(serverId: string, enabled: boolean): Promise<unknown[]>;
+  deleteMcpServer(serverId: string): Promise<unknown[]>;
   createTeam(input: {
     title: string;
     brief?: string;

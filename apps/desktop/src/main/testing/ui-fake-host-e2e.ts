@@ -146,6 +146,27 @@ const yuLeadScript = `(() => {
   );
   return Boolean(row && row.innerText.includes('负责人'));
 })()`;
+const fillMcpScript = `(() => {
+  const name = document.querySelector('input[placeholder="名称"]');
+  const url = document.querySelector('input[placeholder="http(s) 地址"]');
+  if (!name || !url) return 'no-inputs';
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  setter.call(name, '工具集');
+  name.dispatchEvent(new Event('input', { bubbles: true }));
+  setter.call(url, 'http://127.0.0.1:9000/mcp');
+  url.dispatchEvent(new Event('input', { bubbles: true }));
+  return 'filled';
+})()`;
+const addMcpScript = `(() => {
+  const button = [...document.querySelectorAll('.n-team-view button')].find((candidate) =>
+    candidate.innerText.trim() === '添加',
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const mcpAddedScript = `document.body.innerText.includes('工具集')`;
+
 const openCreateAgentScript = `(() => {
   const button = [...document.querySelectorAll('button')].find((candidate) =>
     candidate.innerText.includes('新建伙伴'),
@@ -401,6 +422,13 @@ export async function runUiFakeHostE2e(
     await run('confirm-end', confirmEndScript, meetingEndedScript, '会议结束');
     await run('view-市场', navMarketScript, marketScript, '市场条目出现');
     await run('view-设置', navSettingsScript, settingsScript, '设置项出现');
+    await run(
+      'fill-mcp',
+      fillMcpScript,
+      `Boolean(document.querySelector('input[placeholder="名称"]')?.value)`,
+      'MCP 表单可填',
+    );
+    await run('add-mcp', addMcpScript, mcpAddedScript, 'MCP 已添加');
 
     return { ok: true, steps };
   } catch (error) {

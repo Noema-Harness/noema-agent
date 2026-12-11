@@ -44,6 +44,7 @@ const agents = [
 const messages: Array<Record<string, unknown>> = [];
 const approvals: Array<Record<string, unknown>> = [];
 const meetings: Array<Record<string, unknown>> = [];
+const mcpServers: Array<Record<string, unknown>> = [];
 const teams = [
   {
     id: 'team-core',
@@ -62,6 +63,7 @@ const projects = [
     name: '官网重做',
     title: '官网重做',
     teamId: 'team-core',
+    status: 'active',
     summary: '把首页与定价页重做',
   },
 ];
@@ -182,6 +184,31 @@ export function createFakeBridge() {
       meetings.filter(
         (meeting) => !filter?.status || meeting.status === filter.status,
       ),
+    listMcpServers: async () => mcpServers,
+    upsertMcpServer: async (input: {
+      name: string;
+      transport?: string;
+      url?: string | null;
+    }) => {
+      mcpServers.push({
+        id: `mcp-${mcpServers.length + 1}`,
+        name: input.name,
+        transport: input.transport ?? 'http',
+        url: input.url ?? null,
+        enabled: true,
+      });
+      return mcpServers;
+    },
+    setMcpServerEnabled: async (serverId: string, enabled: boolean) => {
+      const server = mcpServers.find((entry) => entry.id === serverId);
+      if (server) server.enabled = enabled;
+      return mcpServers;
+    },
+    deleteMcpServer: async (serverId: string) => {
+      const index = mcpServers.findIndex((entry) => entry.id === serverId);
+      if (index >= 0) mcpServers.splice(index, 1);
+      return mcpServers;
+    },
     createSocialAgent: async (input: { name: string; headline: string }) => {
       const agent = {
         id: `agent-${agents.length + 1}`,
@@ -218,6 +245,11 @@ export function createFakeBridge() {
       workspacePath: '/fixture/new-project',
       identity: { kind: 'fixture', path: '/fixture/new-project' },
     }),
+    archiveSocialProject: async (projectId: string) => {
+      const project = projects.find((entry) => entry.id === projectId);
+      if (project) project.status = 'archived';
+      return project;
+    },
     createSocialProject: async (input: {
       title: string;
       teamId?: string | null;

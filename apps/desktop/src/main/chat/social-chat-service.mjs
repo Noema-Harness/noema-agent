@@ -2023,6 +2023,25 @@ export class SocialChatService {
     return this.store.searchScoped(query, scopes);
   }
 
+  listMcpServers(options = {}) {
+    return this.store.listMcpServers(options);
+  }
+
+  upsertMcpServer(input) {
+    this.store.upsertMcpServer(input);
+    return this.store.listMcpServers();
+  }
+
+  setMcpServerEnabled(serverId, enabled) {
+    this.store.setMcpServerEnabled(serverId, enabled);
+    return this.store.listMcpServers();
+  }
+
+  deleteMcpServer(serverId) {
+    this.store.deleteMcpServer(serverId);
+    return this.store.listMcpServers();
+  }
+
   listTeams() {
     return this.store.listTeams();
   }
