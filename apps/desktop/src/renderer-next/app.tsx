@@ -11,6 +11,7 @@ import {
   NavItem,
   Select,
   TextInput,
+  Textarea,
 } from './primitives';
 import './tokens.css';
 import './app.css';
@@ -94,6 +95,7 @@ function App() {
   );
   const [meetings, setMeetings] = useState<Array<Record<string, unknown>>>([]);
   const [meetingTopic, setMeetingTopic] = useState('');
+  const [matterDraft, setMatterDraft] = useState('');
   const [listings, setListings] = useState<Array<Record<string, unknown>>>([]);
   const [settings, setSettings] = useState<Record<string, unknown> | null>(
     null,
@@ -244,7 +246,6 @@ function App() {
   };
 
   useEffect(() => {
-    if (view !== 'teams') return;
     let cancelled = false;
     const load = () =>
       void window.noema
@@ -259,7 +260,7 @@ function App() {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [view]);
+  }, []);
 
   const createMeeting = () => {
     if (!selectedTeam || !meetingTopic.trim()) return;
@@ -419,7 +420,23 @@ function App() {
                     <ListRow
                       key={item.id}
                       title={item.title}
-                      meta={count > 0 ? `${count} 未读` : item.meta}
+                      meta={
+                        meetings.some(
+                          (meeting) =>
+                            Array.isArray(meeting.participants) &&
+                            (meeting.participants as string[]).includes(
+                              item.title === 'Noema'
+                                ? 'noema'
+                                : (state.agents.find(
+                                    (agent) => agent.name === item.title,
+                                  )?.id ?? ''),
+                            ),
+                        )
+                          ? '会议中'
+                          : count > 0
+                            ? `${count} 未读`
+                            : item.meta
+                      }
                       onClick={() => setSelectedId(item.id)}
                     />
                   );
@@ -670,6 +687,34 @@ function App() {
                   ) : (
                     <EmptyState text="线程里还没有汇报。" />
                   )}
+                  <Textarea
+                    value={matterDraft}
+                    placeholder="在事项线程里补一句…"
+                    onChange={setMatterDraft}
+                  />
+                  <div className="n-row">
+                    <Button
+                      disabled={!matterDraft.trim()}
+                      onClick={() => {
+                        const text = matterDraft.trim();
+                        if (!text) return;
+                        void window.noema
+                          .appendMatterMessage(selectedId, {
+                            authorKind: 'user',
+                            text,
+                          })
+                          .then(() => {
+                            setMatterDraft('');
+                            return window.noema.getMatterDetail(selectedId);
+                          })
+                          .then((detail) =>
+                            setMatterDetail(detail as Record<string, unknown>),
+                          );
+                      }}
+                    >
+                      发送
+                    </Button>
+                  </div>
                 </section>
                 <div className="n-row">
                   {matterDetail.status === 'review' ? (
