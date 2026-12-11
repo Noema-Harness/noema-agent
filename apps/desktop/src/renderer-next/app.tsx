@@ -98,6 +98,10 @@ function App() {
   const [settings, setSettings] = useState<Record<string, unknown> | null>(
     null,
   );
+  const [query, setQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<
+    Array<Record<string, unknown>>
+  >([]);
 
   useEffect(() => {
     const bridge = window.noema;
@@ -351,6 +355,39 @@ function App() {
       </aside>
 
       <section className="n-list-pane">
+        <div className="n-search">
+          <TextInput
+            value={query}
+            placeholder="搜索对话、事项、会议、成员"
+            onChange={setQuery}
+          />
+          <Button
+            onClick={() => {
+              if (!query.trim()) return;
+              void window.noema
+                .searchScoped(query.trim())
+                .then((rows) =>
+                  setSearchResults(rows as Array<Record<string, unknown>>),
+                );
+            }}
+          >
+            搜索
+          </Button>
+        </div>
+        {searchResults.length ? (
+          <div className="n-list">
+            {searchResults.map((hit, index) => (
+              <ListRow
+                key={`${String(hit.kind)}-${String(hit.id)}-${index}`}
+                title={String(hit.title ?? hit.id ?? '')}
+                meta={String(hit.kind ?? '')}
+                onClick={() => {
+                  if (hit.kind === 'matter') setSelectedId(String(hit.id));
+                }}
+              />
+            ))}
+          </div>
+        ) : null}
         {view === 'chat' ? (
           <>
             <header className="n-pane-header">
