@@ -337,7 +337,7 @@ function incompleteWorkerResponse(event) {
 }
 
 export class RootAgent {
-  /** @param {{store:import('../storage/root-store.mjs').RootStore,provider:import('../providers/openai-compatible-client.mjs').OpenAICompatibleClient,secretStore:{get:()=>string|null,getBaseUrl:()=>string|null,isConfigured:()=>boolean,set:(value:string)=>void,setConfiguration:(input:{apiKey:string,baseUrl:string})=>void,clear:()=>void},webSearchSecretStore?:{get:()=>string|null,isConfigured:()=>boolean,set:(value:string)=>void,clear:()=>void},searchWebImpl?:typeof searchWeb,dshAdapter?:import('../integrations/dsh-headless-adapter.mjs').DshHeadlessAdapter|null,dshRuntimeError?:string|null,codexAdapter?:import('../integrations/codex-app-server-adapter.ts').CodexAppServerAdapter|null,allowRootActions?:boolean,allowHistorySearch?:boolean,recoverInterruptedTurns?:boolean,fetchWebSourceImpl?:typeof fetchWebSource,recordExternalUsage?:(record:Record<string,unknown>)=>void,recordDiagnosticEvent?:(event:Record<string,unknown>)=>boolean|void,emit?:(event:object)=>void}} options */
+  /** @param {{store:import('../storage/root-store.mjs').RootStore,provider:import('../providers/openai-compatible-client.mjs').OpenAICompatibleClient,secretStore:{get:()=>string|null,getBaseUrl:()=>string|null,isConfigured:()=>boolean,set:(value:string)=>void,setConfiguration:(input:{apiKey:string,baseUrl:string})=>void,clear:()=>void},webSearchSecretStore?:{get:()=>string|null,isConfigured:()=>boolean,set:(value:string)=>void,clear:()=>void},searchWebImpl?:typeof searchWeb,dshAdapter?:import('../integrations/dsh-headless-adapter.mjs').DshHeadlessAdapter|null,dshRuntimeError?:string|null,codexAdapter?:import('../integrations/codex-app-server-adapter.ts').CodexAppServerAdapter|null,allowRootActions?:boolean,allowHistorySearch?:boolean,recoverInterruptedTurns?:boolean,fetchWebSourceImpl?:typeof fetchWebSource,recordExternalUsage?:(record:Record<string,unknown>)=>void,recordDiagnosticEvent?:(event:Record<string,unknown>)=>boolean|void,emit?:(event:object)=>void,listHostModels?:(()=>Promise<readonly {value:string,label:string}[]>) | null}} options */
   constructor({
     store,
     provider,
@@ -360,6 +360,7 @@ export class RootAgent {
     recordDiagnosticEvent = () => {},
     delayImpl = waitWithAbort,
     emit = () => {},
+    listHostModels = null,
   }) {
     this.store = store;
     this.provider = provider;
@@ -382,6 +383,7 @@ export class RootAgent {
     };
     this.delayImpl = delayImpl;
     this.emit = emit;
+    this.listHostModels = listHostModels;
     this.active = null;
     this.eventActive = null;
     this.workerRuns = new Map();
@@ -491,27 +493,57 @@ export class RootAgent {
 
   async refreshModels() {
     this.modelState = { ...this.modelState, checking: true };
+    let hostModels = [];
+    if (typeof this.listHostModels === 'function') {
+      try {
+        hostModels = [...((await this.listHostModels()) ?? [])];
+      } catch {
+        // 宿主没答上来不等于没有模型：网关或后续重试仍可能给出。
+        hostModels = [];
+      }
+    }
+    let gatewayModels = [];
+    let gatewayError = null;
     try {
-      const models = await this.provider.listModels();
+      gatewayModels = await this.provider.listModels();
+    } catch (error) {
+      gatewayError =
+        error?.message || '无法连接模型服务。请检查地址、网络和凭据后重试。';
+    }
+    // 宿主自己的 provider 优先：它就是这一轮真正会执行的那个。
+    const models = [
+      ...hostModels.map((model) => ({
+        name: model.value,
+        label: model.label,
+        routeKind: 'direct',
+        executionStatus: 'ready',
+      })),
+      ...gatewayModels.filter(
+        (model) => !hostModels.some((host) => host.value === model.name),
+      ),
+    ];
+    if (models.length > 0) {
       this.modelState = {
         connected: true,
         models,
-        error:
-          models.length === 0 ? '模型服务已连接，但没有返回可用模型。' : null,
+        error: null,
         checking: false,
       };
       const selectedModel = this.store.getSelectedModel();
-      if (!selectedModel && models.length > 0) {
-        const defaultModel =
-          models.find((model) => model.name === 'deepseek-flash') ?? models[0];
-        this.store.setSelectedModel(defaultModel.name);
+      if (!selectedModel) {
+        const defaultName =
+          hostModels[0]?.value ??
+          (models.find((model) => model.name === 'deepseek-flash') ?? models[0])
+            .name;
+        this.store.setSelectedModel(defaultName);
       }
-    } catch (error) {
+    } else {
       this.modelState = {
         connected: false,
         models: [],
         error:
-          error?.message || '无法连接模型服务。请检查地址、网络和凭据后重试。',
+          gatewayError ??
+          '没有可用的模型：先在执行器里配置 provider，或在设置里添加模型服务。',
         checking: false,
       };
     }

@@ -2,7 +2,6 @@ import type { BrowserWindow } from 'electron';
 import { createAgentRuntimePair } from '../agents/agent-runtime-core.ts';
 import { RootAgent } from '../agents/root-agent.mjs';
 import { firstHost } from '../host/catalog.ts';
-import { HostRuntimeError } from '../host/errors.ts';
 import { createHostWorkAdapter } from '../host/work.ts';
 import { CHANNELS } from '../ipc/root-ipc.mjs';
 import type { RootStore } from '../storage/root-store.mjs';
@@ -21,6 +20,8 @@ export interface AgentRuntimeOptions {
   userDataPath: string;
   getMainWindow: () => BrowserWindow | null;
   recordDiagnosticEvent: (event: Record<string, unknown>) => void;
+  /** 宿主自己列出的模型；界面用它代替 Noema 网关的模型列表。 */
+  listHostModels?: () => Promise<readonly { value: string; label: string }[]>;
 }
 
 export interface AgentRuntime {
@@ -50,27 +51,27 @@ export async function createAgentRuntime(
     null;
   try {
     const rawBaseUrl = providerSecretStore.getBaseUrl() ?? null;
-    if (
+    const baseUrl =
       providerSecretStore.isConfigured() &&
       typeof rawBaseUrl === 'string' &&
       rawBaseUrl
-    ) {
-      const baseUrl = rawBaseUrl.endsWith('/v1')
-        ? rawBaseUrl
-        : `${rawBaseUrl.replace(/\/+$/u, '')}/v1`;
-      const host = firstHost({ userDataPath });
-      if (!(await host.probe())) {
-        throw new HostRuntimeError(
-          'dsh_not_found',
-          '找不到可用的 agent 宿主；请先安装 dsh 并让它出现在 PATH 上。',
-        );
-      }
+        ? rawBaseUrl.endsWith('/v1')
+          ? rawBaseUrl
+          : `${rawBaseUrl.replace(/\/+$/u, '')}/v1`
+        : null;
+    // 宿主管模型：即使 Noema 没配网关，后台 agent 也能用宿主自己的 provider 跑。
+    const host = firstHost({ userDataPath });
+    if (await host.probe()) {
       const executionPermission =
         rootStore.getExecutionPermissions().externalFiles ?? 'ask';
       dshProjectExecutor = createHostWorkAdapter({
         host,
         providerBaseUrl: baseUrl,
-        getApiKey: () => providerSecretStore.get(),
+        // 没配网关时必须返回 null，而不是空串：null 才表示"走宿主自己的 provider"。
+        getApiKey: () =>
+          providerSecretStore.isConfigured()
+            ? (providerSecretStore.get() ?? null)
+            : null,
         getPermissionMode: () =>
           (rootStore.getExecutionPermissions().externalFiles ?? 'ask') as
             | 'read-only'
@@ -152,6 +153,7 @@ export async function createAgentRuntime(
     recordDiagnosticEvent,
     secretStore: providerSecretStore,
     webSearchSecretStore,
+    listHostModels: options.listHostModels,
     recordExternalUsage: (record) => modelUsageStore.recordExternal(record),
     allowRootActions: false,
     allowHistorySearch: false,

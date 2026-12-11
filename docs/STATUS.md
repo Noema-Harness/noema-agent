@@ -26,6 +26,8 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 宿主可替换：宿主注册表按 id 管理，工单每次开单/续做经当前宿主取执行器；换宿主时主聊按现有对话
   生成有界交接（含"已经发生的变化"）并新建会话，旧宿主会话不迁移。
 - MCP 服务器按账号共享安装（stdio 或 http），启用的条目注入每次宿主会话；工具授权仍按 Agent 单独给。
+- 模型归宿主：开一个临时宿主会话读它自报的模型清单，界面模型列表默认就是宿主已配好的 provider；
+  Noema 的模型网关是可选的第二条路——不配也能聊、能跑工单，配了会作为额外模型出现。
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
   会话状态机、任务/发现/签收记录、治理台与治理图已移除，开发直接改、`npm run check` 过门即可。
 
@@ -33,6 +35,7 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 
 **改了什么**：
 
+- 模型来源改为宿主优先：`HostAdapter.models()` 开临时会话读宿主配置项，`RootAgent.refreshModels()` 把宿主模型与（可选的）Noema 网关模型合并；工单适配器在没有网关凭据时不再拒启，也不往宿主塞 `config`/`NOEMA_MODEL_API_KEY`。
 - 迁移 50 删除岗位库（`job_templates`、`social_agents.job_template_id/version`），新建
   `social_marketplace_listings`（官方/用户、待审/通过/拒绝/撤销、随附技能与工具建议）与
   `social_mcp_servers`（stdio/http、启用开关）；`social_agents` 增加 `origin_listing_id/origin_version`。
@@ -62,6 +65,7 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 市场页的点击路径（招入、审核）由 store/服务/桥测试覆盖，未在真机 GUI 里逐键点过。
 - 审核目前是本地单账号的维护者动作，没有多用户权限模型；条目详情页、技能分享前的脱敏预览未做。
 - 共享 MCP 注入已接进 runtime，但未用真宿主跑过带 MCP 的回合（假模型 e2e 不带 MCP）。
+- 宿主模型清单来自临时会话的 `session/new`；宿主 provider 本身没配好时，清单可能为空，界面会提示先配执行器。
 - 官方条目是播种的 8 条，条目编辑与版本号递增的界面未做。
 
 ## 最后一次验证（2026-12-10，主聊改走宿主端口）

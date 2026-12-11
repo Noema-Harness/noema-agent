@@ -219,17 +219,27 @@ test('a refused turn keeps the failure code the workers branch on', async () => 
   assert.equal(done.errorCode, 'dsh_provider_rejected');
 });
 
-test('work tasks refuse to start without credentials', async () => {
-  const host = hostWith();
+test('work tasks run on the host provider when Noema has no gateway', async () => {
+  const calls = [];
   const adapter = createHostWorkAdapter({
-    host,
-    providerBaseUrl: null,
+    host: hostWith({ events: [{ kind: 'text', text: 'ok' }] }, calls),
+    providerBaseUrl: 'https://api.deepseek.com/v1',
     getApiKey: () => null,
   });
-  await assert.rejects(
-    () => adapter.startTask({ workspacePath: 'C:\\w', task: 'x', model: 'm' }),
-    /模型服务地址无效|模型/,
-  );
+  const events = [];
+  const handle = await adapter.startTask({
+    workspacePath: 'C:\\w',
+    task: 'x',
+    model: '["host-route","model-a"]',
+    onEvent: (event) => events.push(event),
+  });
+  const done = await handle.done;
+  assert.equal(done.status, 'completed');
+  const open = calls.find((call) => call.mode === 'open');
+  assert.ok(open);
+  // 没配 Noema 网关时，不往宿主塞 config/env：宿主用它自己已经可用的 provider。
+  assert.equal(open.config, undefined);
+  assert.equal(open.env, undefined);
 });
 
 test('failure classification maps rate limits and stop reasons', () => {

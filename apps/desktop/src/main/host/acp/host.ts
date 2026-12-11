@@ -480,6 +480,25 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
       return executableExists(binary);
     },
 
+    async models(options: HostOpenOptions) {
+      const link = await connect(options);
+      try {
+        const created = await link.agent.request('session/new', {
+          cwd: options.workspace,
+          mcpServers: link.mcpServers,
+        });
+        const selector = flattenConfigOptions(created.configOptions).find(
+          (option) => option.id === 'model',
+        );
+        return (selector?.choices ?? []).map((choice) => ({
+          value: choice.value,
+          label: choice.label,
+        }));
+      } finally {
+        await link.close();
+      }
+    },
+
     async open(options: HostOpenOptions): Promise<HostSession> {
       const link = await connect(options);
       try {

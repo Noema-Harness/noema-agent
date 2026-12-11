@@ -93,6 +93,9 @@ export type HostConfigOption = Readonly<{
   choices: readonly Readonly<{ value: string; label: string }>[];
 }>;
 
+/** 宿主已经配置好的一个模型；value 是设给宿主的原值，label 只用于显示。 */
+export type HostModelChoice = Readonly<{ value: string; label: string }>;
+
 export type HostSession = Readonly<{
   /** Noema 侧会话 id：宿主会话 id 变了它也不变 */
   id: string;
@@ -146,6 +149,11 @@ export interface HostAdapter {
   readonly capabilities: HostCapabilities;
   /** 本机能不能跑：可执行文件在不在、版本够不够 */
   probe(): Promise<boolean>;
+  /**
+   * 宿主自己已经配好的模型：开一个临时会话读它的配置项，读完就关。
+   * 宿主没有可列出的模型时返回空数组，而不是报错。
+   */
+  models?(options: HostOpenOptions): Promise<readonly HostModelChoice[]>;
   open(options: HostOpenOptions): Promise<HostSession>;
   /** 方言知道"我方模型名"在宿主里的写法（例如复合值）；不知道就不提供。 */
   modelValue?(model: string): string | null;

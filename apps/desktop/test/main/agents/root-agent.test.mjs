@@ -221,6 +221,36 @@ test('first connection selects the configured provider default when available', 
   store.close();
 });
 
+test('host models carry the app when Noema has no gateway', async () => {
+  const store = new RootStore(':memory:');
+  const provider = {
+    baseUrl: 'https://api.deepseek.com/v1',
+    listModels: async () => {
+      throw new Error('no API key');
+    },
+  };
+  const agent = new RootAgent({
+    store,
+    provider,
+    secretStore: createSecretStore(),
+    listHostModels: async () => [
+      {
+        value: '["deepseek-account","deepseek-flash"]',
+        label: 'deepseek-flash',
+      },
+    ],
+  });
+
+  const state = await agent.refreshModels();
+
+  assert.equal(state.connected, true);
+  assert.equal(state.models.length, 1);
+  assert.equal(state.models[0].label, 'deepseek-flash');
+  assert.equal(state.selectedModel, '["deepseek-account","deepseek-flash"]');
+  assert.equal(state.error, null);
+  store.close();
+});
+
 test('first connection selects the first provider model when the preferred model is absent', async () => {
   const store = new RootStore(':memory:');
   const provider = {

@@ -3,7 +3,7 @@
   "purpose": "Noema 用户向架构图：已实现与计划分层。改 docs/ARCHITECTURE.md 后运行 npm run figure:build 重出图。",
   "source": {
     "doc": "docs/ARCHITECTURE.md",
-    "sha256": "fa119320b57cafceca5339b874d61809b6ac37f3dc20f7659ec876093e7e22be",
+    "sha256": "df6f5e95589d80f4526519b692b6971fe0602dba9be7861aa59401fc59b30582",
     "sections": [
       {
         "title": "2. 进程与依赖方向",
@@ -22,11 +22,7 @@
         "sha256": "f02043f4acbd270591cc496f03ebd13bfe4bf5528594ea19c1f90556ca8fc56a"
       }
     ],
-    "candidateSha256": "df8326c2910e99660a7f8e64bb365c2cc15994c107cae7dbb199e1aa7dedae26",
-    "rationale": {
-      "text": "3.1 只把岗位库/模板的说法改成市场条目与来源版本，层与依赖未变，图不需要改",
-      "sectionsDigest": "5148a4d821c603b3e001d538760f569b0b76226a3bcc5f30ef4299607b25de73"
-    }
+    "candidateSha256": "df8326c2910e99660a7f8e64bb365c2cc15994c107cae7dbb199e1aa7dedae26"
   },
   "assets": {
     "html": {
@@ -36,11 +32,11 @@
     },
     "png": {
       "path": "docs/assets/noema-architecture.png",
-      "sha256": "f1aadd7d4b51c8ed642e83df5c90799e8b70e75430133b38f9e2466b04ed1cca",
-      "bytes": 186872
+      "sha256": "4359fcd9ec08ec6ae01fd0864f1f91b655f21a9e19954faa7ba55070320770f6",
+      "bytes": 187346
     }
   },
-  "updatedAt": "2026-12-10T22:09:36.254Z",
+  "updatedAt": "2026-12-11T06:09:57.041Z",
   "candidate": {
     "schema_version": 1,
     "diagram_type": "architecture",

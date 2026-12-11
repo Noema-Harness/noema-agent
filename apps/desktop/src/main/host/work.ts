@@ -216,13 +216,10 @@ export function createHostWorkAdapter(options: {
         );
       }
       const apiKey = options.getApiKey?.() ?? null;
-      if (!apiKey) {
-        throw new HostRuntimeError(
-          'model_provider_credentials_missing',
-          '尚未配置模型凭据，不能启动后台 agent。',
-        );
-      }
-      const baseUrl = normalizeBaseUrl();
+      // 宿主自己配好模型时，Noema 不塞网关：不传 config、不传 NOEMA_MODEL_API_KEY，
+      // 让宿主用它自己的 provider 选路。
+      const viaNoemaGateway = Boolean(apiKey);
+      const baseUrl = viaNoemaGateway ? normalizeBaseUrl() : null;
       const taskId = input.taskId ?? randomUUID();
       const emit = (event: WorkEvent) => {
         try {
@@ -241,8 +238,12 @@ export function createHostWorkAdapter(options: {
         workspace: input.workspacePath,
         sessionId: `work-${taskId}`,
         permissionMode,
-        config: { model, baseURL: baseUrl },
-        env: { NOEMA_MODEL_API_KEY: apiKey },
+        ...(viaNoemaGateway
+          ? {
+              config: { model, baseURL: baseUrl as string },
+              env: { NOEMA_MODEL_API_KEY: apiKey as string },
+            }
+          : {}),
         mcpServers: (input.mcpServers ?? []).map(mcpDescriptor),
       };
 
@@ -356,7 +357,13 @@ export function createHostWorkAdapter(options: {
         const opened = await sessionPromise;
         session = opened;
         // 补丁只把路由挂上去；当前值仍是宿主默认。把模型选中到 Noema 的路由上。
-        const preferred = host.modelValue?.(model) ?? null;
+        // 走宿主自己的 provider 时，模型名就是宿主列出的原值。
+        const preferred = viaNoemaGateway
+          ? (host.modelValue?.(model) ?? null)
+          : (opened.options
+              .find((option) => option.id === 'model')
+              ?.choices.find((choice) => choice.value === model)?.value ??
+            null);
         if (opened.capabilities.configOptions && preferred) {
           const advertises = opened.options.some(
             (option) =>

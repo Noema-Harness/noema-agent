@@ -609,6 +609,21 @@ async function startNoema() {
       userDataPath: app.getPath('userData'),
       getMainWindow: () => mainWindow,
       recordDiagnosticEvent,
+      listHostModels: async () => {
+        try {
+          const host = firstHost({
+            userDataPath: app.getPath('userData'),
+          });
+          if (!host.models) return [];
+          return await host.models({
+            workspace: app.getPath('home'),
+            sessionId: 'noema-host-models',
+            permissionMode: 'read-only',
+          });
+        } catch {
+          return [];
+        }
+      },
     });
     const {
       dshProjectExecutor,
