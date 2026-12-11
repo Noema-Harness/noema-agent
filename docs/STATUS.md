@@ -40,13 +40,13 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - store：`createMeeting/getMeeting/listMeetings/endMeeting`、`createMatter/getMatter/listMatters/reviewMatter`；会议结束时按决定生成 `pending_review` 事项。
 - 测试：store 57/57（含会议→待审事项→审核通过），全量 check 通过。
 
-未落地（后端后续）：
+后端已收口（2026-12-11）：
 
-- 写入侧补齐 `sender_agent_id`；`getContext` 带出作者名供 prompt/界面使用。
-- 会议运行时：发起/参与者状态事件、用户进出、结束触发事项生成；服务层与 IPC。
-- `social_projects.team_id` 回填后强制必填；停止读写 `lead_agent_id`。
-- 事项与 `social_work_tasks` 的关系（assignment 子类型）与验收/回滚接线。
-- `rooms.kind` 的删除性迁移（`group` 退场、`meeting` 显式）留到前端重建时做。
+- 作者：`agent_id` 为作者、`getContext` 带 `authorName`；`sender_agent_id` 仅表示转发来源，不再当作作者。
+- 会议：`createMeeting/endMeeting/joinMeeting/leaveMeeting` + `meeting_status` 通知 + 结束生成待审事项；服务与 IPC 已接。
+- 项目：插入/更新触发器要求 `team_id` 非空；项目负责人由团队负责人派生。
+- 事项：`social_work_tasks.matter_id`，创建即生成 assignment 事项，完成/失败同步状态。
+- rooms.kind：迁移 53 重建，允许 `meeting`；`group` 仅作内部共享上下文，不再作为聊天表面。
 
 ## 组织模型修订（2026-12-11，用户裁决）
 
@@ -57,7 +57,7 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 对话窗口唯一：每个成员一条私聊，作者显式区分用户/Noema/该成员；当前 `renderChatTask` 把所有 assistant 标成「Noema」，属串位缺陷，待修。
 - 文档已改：PRODUCT 组织规则、ARCHITECTURE 3.1、UI-CONTRACT 的对象/表面矩阵。
 
-**未落地**：迁移（rooms.kind 加 meeting、social_meetings、social_decisions、formal_matters、消息作者字段）、前端 IA（对话并行入口、团队页内项目、会议与事项）、作者标注修复。
+**已完成（后端）**：迁移 51–54（会议/决定/事项表、工单 matter_id、rooms 支持 meeting、项目必须归属团队且负责人由团队派生）、会议状态通知与 join/leave、事项审核、作者标注与上下文作者名。**未落地只剩前端 IA**（对话并行入口、团队页内项目、会议与事项的界面）。
 
 ## 已查清：宿主只报官方 provider 的原因（2026-12-11）
 

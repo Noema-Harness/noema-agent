@@ -410,6 +410,10 @@ export function createBridge(
     openWorkspaceFolder: (input: { workspacePath: string }) =>
       call('noema:workspace-open-folder', input),
     createMeeting: (input: unknown) => call('noema:meeting-create', input),
+    joinMeeting: (id: string, agentId: string) =>
+      call('noema:meeting-join', id, agentId),
+    leaveMeeting: (id: string, agentId: string) =>
+      call('noema:meeting-leave', id, agentId),
     endMeeting: (id: string, payload: unknown) =>
       call('noema:meeting-end', id, payload),
     listMeetings: (query?: unknown) => call('noema:meeting-list', query),

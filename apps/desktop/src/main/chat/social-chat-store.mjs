@@ -777,6 +777,43 @@ export class SocialChatStore {
       .all(...(status ? [status] : []));
   }
 
+  joinMeeting(meetingId, agentId) {
+    const meeting = this.getMeeting(requireText(meetingId, '会议 ID', 120));
+    if (!meeting) throw new Error('会议不存在。');
+    if (meeting.status !== 'open') throw new Error('会议已结束。');
+    const agent = this.getAgent(requireText(agentId, '成员', 120));
+    const now = isoNow();
+    this.db.transaction(() => {
+      this.db
+        .prepare(
+          `INSERT OR IGNORE INTO social_meeting_participants
+             (meeting_id, agent_id, role, joined_at)
+           VALUES (?, ?, 'member', ?)`,
+        )
+        .run(meeting.id, agent.id, now);
+      this.db
+        .prepare(
+          `INSERT OR IGNORE INTO social_room_members (room_id, agent_id, position)
+           VALUES (?, ?, (SELECT COUNT(*) FROM social_room_members WHERE room_id = ?))`,
+        )
+        .run(meeting.roomId, agent.id, meeting.roomId);
+    })();
+    return this.getMeeting(meeting.id);
+  }
+
+  leaveMeeting(meetingId, agentId) {
+    const meeting = this.getMeeting(requireText(meetingId, '会议 ID', 120));
+    if (!meeting) throw new Error('会议不存在。');
+    const agent = this.getAgent(requireText(agentId, '成员', 120));
+    this.db
+      .prepare(
+        `UPDATE social_meeting_participants SET left_at = ?
+         WHERE meeting_id = ? AND agent_id = ? AND left_at IS NULL`,
+      )
+      .run(isoNow(), meeting.id, agent.id);
+    return this.getMeeting(meeting.id);
+  }
+
   endMeeting(meetingId, { minutes = '', decisions = [] } = {}) {
     const meeting = this.getMeeting(requireText(meetingId, '会议 ID', 120));
     if (!meeting) throw new Error('会议不存在。');

@@ -1973,6 +1973,18 @@ export class SocialChatService {
     return meeting;
   }
 
+  joinMeeting(meetingId, agentId) {
+    const meeting = this.store.joinMeeting(meetingId, agentId);
+    this.emit({ type: 'social-state-changed' });
+    return meeting;
+  }
+
+  leaveMeeting(meetingId, agentId) {
+    const meeting = this.store.leaveMeeting(meetingId, agentId);
+    this.emit({ type: 'social-state-changed' });
+    return meeting;
+  }
+
   endMeeting(meetingId, payload) {
     const closed = this.store.endMeeting(meetingId, payload ?? {});
     this.emit({ type: 'social-state-changed' });

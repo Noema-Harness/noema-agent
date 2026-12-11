@@ -1729,6 +1729,8 @@ export interface NoemaBridge {
     convenerAgentId: string;
     participantAgentIds?: string[];
   }): Promise<unknown>;
+  joinMeeting(id: string, agentId: string): Promise<unknown>;
+  leaveMeeting(id: string, agentId: string): Promise<unknown>;
   endMeeting(
     id: string,
     payload: { minutes?: string; decisions?: Array<Record<string, unknown>> },

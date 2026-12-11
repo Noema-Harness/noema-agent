@@ -1764,6 +1764,47 @@ export function migrateSocialChatSchema(
       if (foreignKeysOn) db.pragma('foreign_keys = ON');
     }
   }
+  if (current < 54 && targetVersion >= 54) {
+    db.transaction(() => {
+      // 项目必须归属团队；项目负责人由团队负责人派生，不再单独写。
+      db.exec(`
+        CREATE TRIGGER IF NOT EXISTS social_projects_require_team_insert
+        BEFORE INSERT ON social_projects
+        WHEN NEW.team_id IS NULL
+        BEGIN SELECT RAISE(ABORT, 'project_requires_team'); END;
+        CREATE TRIGGER IF NOT EXISTS social_projects_require_team_update
+        BEFORE UPDATE OF team_id ON social_projects
+        WHEN NEW.team_id IS NULL
+        BEGIN SELECT RAISE(ABORT, 'project_requires_team'); END;
+        CREATE TRIGGER IF NOT EXISTS social_projects_derive_lead_insert
+        AFTER INSERT ON social_projects
+        BEGIN
+          UPDATE social_projects
+          SET lead_agent_id = (
+            SELECT lead_agent_id FROM social_teams WHERE id = NEW.team_id
+          )
+          WHERE id = NEW.id;
+        END;
+        CREATE TRIGGER IF NOT EXISTS social_projects_derive_lead_update
+        AFTER UPDATE OF team_id ON social_projects
+        BEGIN
+          UPDATE social_projects
+          SET lead_agent_id = (
+            SELECT lead_agent_id FROM social_teams WHERE id = NEW.team_id
+          )
+          WHERE id = NEW.id;
+        END;
+        UPDATE social_projects
+        SET lead_agent_id = (
+          SELECT lead_agent_id FROM social_teams WHERE id = social_projects.team_id
+        )
+        WHERE team_id IS NOT NULL;
+      `);
+      db.prepare(
+        'INSERT INTO social_schema_migrations(version, applied_at) VALUES (54, ?)',
+      ).run(isoNow());
+    })();
+  }
   if (current < 53 && targetVersion >= 53) {
     const foreignKeysOn = db.pragma('foreign_keys', { simple: true }) === 1;
     if (foreignKeysOn) db.pragma('foreign_keys = OFF');

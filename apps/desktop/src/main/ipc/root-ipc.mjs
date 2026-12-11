@@ -7,6 +7,8 @@ const CHANNELS = Object.freeze({
   hostOption: 'noema:host-option',
   hostMode: 'noema:host-mode',
   meetingCreate: 'noema:meeting-create',
+  meetingJoin: 'noema:meeting-join',
+  meetingLeave: 'noema:meeting-leave',
   meetingEnd: 'noema:meeting-end',
   meetingList: 'noema:meeting-list',
   mattersList: 'noema:matters-list',
@@ -724,6 +726,12 @@ export function registerRootIpc({
   register(CHANNELS.models, () => rootAgent.refreshModels());
   register(CHANNELS.meetingCreate, (input) =>
     socialChatService?.createMeeting(input),
+  );
+  register(CHANNELS.meetingJoin, (id, agentId) =>
+    socialChatService?.joinMeeting(id, agentId),
+  );
+  register(CHANNELS.meetingLeave, (id, agentId) =>
+    socialChatService?.leaveMeeting(id, agentId),
   );
   register(CHANNELS.meetingEnd, (id, payload) =>
     socialChatService?.endMeeting(id, payload),
