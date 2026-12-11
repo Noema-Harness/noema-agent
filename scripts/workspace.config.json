@@ -9,7 +9,8 @@
     "docs/PRODUCT.md",
     "docs/ARCHITECTURE.md",
     "docs/OPERATIONS.md",
-    "docs/STATUS.md"
+    "docs/STATUS.md",
+    "docs/UI-CONTRACT.md"
   ],
   "rootDirectories": [
     ".archify",

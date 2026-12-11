@@ -18,8 +18,9 @@
 | 结构与边界、数据与代码地图       | `docs/ARCHITECTURE.md` |
 | 命令、环境、失败修法、发布       | `docs/OPERATIONS.md`   |
 | 今天能用到哪、未验证什么         | `docs/STATUS.md`       |
+| 界面包含什么、事实与入口的归属   | `docs/UI-CONTRACT.md`  |
 
-四份文档各带 `Authority / Update when / Does not own` 头，`npm run docs:check` 校验；`docs/` 不放未登记的文档。结论、证据、下一步写进这四份，不新建并行的记录系统。
+五份文档各带 `Authority / Update when / Does not own` 头，`npm run docs:check` 校验；`docs/` 不放未登记的文档。结论、证据、下一步写进这五份，不新建并行的记录系统。
 
 ## 检查
 
