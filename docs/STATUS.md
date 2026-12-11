@@ -31,6 +31,17 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
   会话状态机、任务/发现/签收记录、治理台与治理图已移除，开发直接改、`npm run check` 过门即可。
 
+## 后端语义收口与桥 v1（2026-12-12）
+
+- 迁移 55 房间读标记；56 事项支持 rolled_back/rollback_of；57 Agent 能力字段与修订表；版本 57。
+- 审核路由按事项类型（auto/user/deny），会议决定与工单事项都走策略；仅用户可改。
+- 团队 CRUD、负责人、成员进出；负责人唯一并同步项目负责人。
+- 事项：详情（任务/步骤/文件/命令）、验收（review→done）、回滚（change 事项 + rolled_back）、1 事项 : N 工单。
+- Agent 能力编辑（工具/技能/MCP/记忆/工作区/模型偏好）与修订快照。
+- 市场条目详情；招入与邀请分离；搜索按对话/事项/会议/成员；设置白名单读写。
+- UI-CONTRACT 第 11 节全部标为“已具备”；store 65/65、全量 check 通过。
+- 未做：工作区文件级快照/恢复（D18 的执行层）、设置项的界面接线、团队/立项提案走审核策略。
+
 ## 前端 P0 审计（2026-12-11）
 
 - 已按 `UI-CONTRACT` 9.4 完成 P0：抓取 chat/team/projects/members/market/settings/chat-narrow 七个表面，逐项对照契约，产出 20 条差距（IA 重复入口、缺会议/事项/命令/用量、裸控件、状态缺失、文案漂移）。
