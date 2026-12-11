@@ -156,6 +156,44 @@ const meetingEndedScript = `![...document.querySelectorAll('.n-list-row')].some(
   row.innerText.includes('实测会议'),
 )`;
 
+const addHiredMemberScript = `(() => {
+  const select = document.querySelector('select[aria-label="待加入成员"]');
+  if (!select) return 'no-select';
+  const option = [...select.options].find((candidate) =>
+    candidate.textContent?.includes('前端工程师'),
+  );
+  if (!option) return 'no-option';
+  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+  setter.call(select, option.value);
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  const button = [...document.querySelectorAll('.n-team-view button')].find((candidate) =>
+    candidate.innerText.includes('加入团队'),
+  );
+  if (!button) return 'no-add';
+  button.click();
+  return 'clicked';
+})()`;
+const memberAddedScript = `[...document.querySelectorAll('.n-team-view .n-list-row')].some((row) =>
+  row.innerText.includes('前端工程师'),
+)`;
+const leadHiredScript = `(() => {
+  const row = [...document.querySelectorAll('.n-team-view .n-list-row')].find((candidate) =>
+    candidate.innerText.includes('前端工程师'),
+  );
+  const button = row && [...row.querySelectorAll('button')].find((candidate) =>
+    candidate.innerText.includes('设为负责人'),
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const hiredLeadScript = `(() => {
+  const row = [...document.querySelectorAll('.n-team-view .n-list-row')].find((candidate) =>
+    candidate.innerText.includes('前端工程师'),
+  );
+  return Boolean(row && row.innerText.includes('负责人'));
+})()`;
+
 const hireScript = `(() => {
   const button = [...document.querySelectorAll('.n-team-view button')].find((candidate) =>
     candidate.innerText.trim() === '招入',
@@ -269,6 +307,15 @@ export async function runUiRealHostE2e(
     await run('confirm-end', confirmEndScript, meetingEndedScript, '会议结束');
     await run('view-市场', navMarketScript, marketScript, '市场条目');
     await run('hire', hireScript, hiredScript, '市场招入');
+    await run('view-团队', navTeamsScript, teamListScript, '团队列表');
+    await run('enter-team', enterTeamScript, teamViewScript, '团队详情');
+    await run(
+      'add-hired',
+      addHiredMemberScript,
+      memberAddedScript,
+      '招入成员加入团队',
+    );
+    await run('lead-hired', leadHiredScript, hiredLeadScript, '负责人变更');
     await run('view-设置', navSettingsScript, settingsScript, '设置项');
     await run(
       'fill-mcp',
