@@ -409,6 +409,13 @@ export function createBridge(
     }) => call('noema:workspace-image', input),
     openWorkspaceFolder: (input: { workspacePath: string }) =>
       call('noema:workspace-open-folder', input),
+    createMeeting: (input: unknown) => call('noema:meeting-create', input),
+    endMeeting: (id: string, payload: unknown) =>
+      call('noema:meeting-end', id, payload),
+    listMeetings: (query?: unknown) => call('noema:meeting-list', query),
+    listMatters: (query?: unknown) => call('noema:matters-list', query),
+    reviewMatter: (id: string, decision: unknown) =>
+      call('noema:matter-review', id, decision),
     selectHostMode: (id: string) => call('noema:host-mode', id),
     selectHostOption: (id: string, value: string | null) =>
       call('noema:host-option', id, value),

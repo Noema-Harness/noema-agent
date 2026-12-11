@@ -1724,6 +1724,22 @@ export interface NoemaBridge {
   openWorkspaceFolder(input: {
     workspacePath: string;
   }): Promise<{ root: string }>;
+  createMeeting(input: {
+    topic: string;
+    convenerAgentId: string;
+    participantAgentIds?: string[];
+  }): Promise<unknown>;
+  endMeeting(
+    id: string,
+    payload: { minutes?: string; decisions?: Array<Record<string, unknown>> },
+  ): Promise<unknown>;
+  listMeetings(query?: { status?: string }): Promise<unknown>;
+  listMatters(query?: {
+    scope?: string;
+    scopeId?: string;
+    status?: string;
+  }): Promise<unknown>;
+  reviewMatter(id: string, decision: { approve: boolean }): Promise<unknown>;
   selectHostMode(id: string): Promise<NoemaProviderState>;
   selectHostOption(
     id: string,

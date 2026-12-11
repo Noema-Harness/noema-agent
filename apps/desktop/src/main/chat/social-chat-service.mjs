@@ -1967,6 +1967,32 @@ export class SocialChatService {
   }
 
   // ── Agent 市场 ──────────────────────────────────────────────────────
+  createMeeting(input) {
+    const meeting = this.store.createMeeting(input ?? {});
+    this.emit({ type: 'social-state-changed' });
+    return meeting;
+  }
+
+  endMeeting(meetingId, payload) {
+    const closed = this.store.endMeeting(meetingId, payload ?? {});
+    this.emit({ type: 'social-state-changed' });
+    return closed;
+  }
+
+  listMeetings(query) {
+    return this.store.listMeetings(query ?? {});
+  }
+
+  listMatters(query) {
+    return this.store.listMatters(query ?? {});
+  }
+
+  reviewMatter(matterId, decision) {
+    const matter = this.store.reviewMatter(matterId, decision ?? {});
+    this.emit({ type: 'social-state-changed' });
+    return matter;
+  }
+
   listMarketplaceListings(options = {}) {
     return this.store.listMarketplaceListings(options);
   }

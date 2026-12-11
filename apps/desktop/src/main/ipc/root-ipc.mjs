@@ -6,6 +6,11 @@ const CHANNELS = Object.freeze({
   models: 'noema:refresh-models',
   hostOption: 'noema:host-option',
   hostMode: 'noema:host-mode',
+  meetingCreate: 'noema:meeting-create',
+  meetingEnd: 'noema:meeting-end',
+  meetingList: 'noema:meeting-list',
+  mattersList: 'noema:matters-list',
+  matterReview: 'noema:matter-review',
   configureProvider: 'noema:configure-provider',
   configureWebSearch: 'noema:configure-web-search',
   clearWebSearch: 'noema:clear-web-search',
@@ -717,6 +722,21 @@ export function registerRootIpc({
     );
   }
   register(CHANNELS.models, () => rootAgent.refreshModels());
+  register(CHANNELS.meetingCreate, (input) =>
+    socialChatService?.createMeeting(input),
+  );
+  register(CHANNELS.meetingEnd, (id, payload) =>
+    socialChatService?.endMeeting(id, payload),
+  );
+  register(CHANNELS.meetingList, (query) =>
+    socialChatService?.listMeetings(query),
+  );
+  register(CHANNELS.mattersList, (query) =>
+    socialChatService?.listMatters(query),
+  );
+  register(CHANNELS.matterReview, (id, decision) =>
+    socialChatService?.reviewMatter(id, decision),
+  );
   register(CHANNELS.hostMode, (id) => {
     rootAgent.setHostMode(id);
     return rootAgent.refreshModels();
