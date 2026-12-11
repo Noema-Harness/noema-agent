@@ -233,7 +233,7 @@ export function createMainWindow(options: MainWindowOptions): void {
         pathToFileURL(
           path.join(
             options.dirname,
-            `../renderer/${options.viteName}/index.html`,
+            `../renderer/${options.viteName}/renderer-next.html`,
           ),
         ).href,
       )
@@ -334,11 +334,8 @@ export function createMainWindow(options: MainWindowOptions): void {
     }
   });
 
-  const rebuildPage =
-    process.env.NOEMA_UI_REBUILD === '1' ||
-    process.argv.includes('--noema-ui-rebuild')
-      ? 'renderer-next.html'
-      : 'index.html';
+  // 新外壳已经是默认界面：入口固定，旧开关只留给回滚脚本。
+  const rebuildPage = 'renderer-next.html';
   const rebuildUrl = options.devServerUrl
     ? new URL(rebuildPage, options.devServerUrl).toString()
     : null;

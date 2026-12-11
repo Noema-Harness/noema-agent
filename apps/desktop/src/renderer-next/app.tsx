@@ -396,21 +396,6 @@ function App() {
                 <span className="n-syncing">同步中…</span>
               ) : null}
             </header>
-            {state?.connected === false ? (
-              <div className="n-banner" role="status">
-                执行器未就绪：模型与权限由宿主接管，连上后才能开始对话。
-              </div>
-            ) : null}
-            {offline ? (
-              <div className="n-banner" role="status">
-                离线：读不到执行器状态。显示的是本地已有记录。
-              </div>
-            ) : null}
-            {denied ? (
-              <div className="n-banner" role="status">
-                没有权限读取执行器状态；请检查宿主授权。
-              </div>
-            ) : null}
             {!state && !error ? <LoadingState /> : null}
             {error ? (
               <ErrorState
@@ -434,9 +419,9 @@ function App() {
                   );
                 })}
                 {conversations.length <= 1 ? (
-                  <div className="n-list-empty">
-                    <EmptyState text="还没有成员。去市场招入，或新建一位伙伴。" />
-                  </div>
+                  <p className="n-list-hint">
+                    还没有成员。去市场招入，或新建一位伙伴。
+                  </p>
                 ) : null}
               </div>
             ) : null}
@@ -549,17 +534,34 @@ function App() {
       <main className="n-main">
         {state ? (
           view === 'chat' ? (
-            <Conversation
-              roomId={selectedId}
-              provider={state}
-              approvals={approvals.filter(
-                (approval) => approval.roomId === selectedId,
-              )}
-              onApproval={(approvalId, optionId) => {
-                void window.noema.respondChatApproval(approvalId, optionId);
-              }}
-              onProviderChange={() => {}}
-            />
+            <>
+              {state.connected === false ? (
+                <div className="n-banner" role="status">
+                  执行器未就绪：模型与权限由宿主接管，连上后才能开始对话。
+                </div>
+              ) : null}
+              {offline ? (
+                <div className="n-banner" role="status">
+                  离线：读不到执行器状态。显示的是本地已有记录。
+                </div>
+              ) : null}
+              {denied ? (
+                <div className="n-banner" role="status">
+                  没有权限读取执行器状态；请检查宿主授权。
+                </div>
+              ) : null}
+              <Conversation
+                roomId={selectedId}
+                provider={state}
+                approvals={approvals.filter(
+                  (approval) => approval.roomId === selectedId,
+                )}
+                onApproval={(approvalId, optionId) => {
+                  void window.noema.respondChatApproval(approvalId, optionId);
+                }}
+                onProviderChange={() => {}}
+              />
+            </>
           ) : agentId ? (
             <div className="n-team-view">
               <header className="n-team-header">

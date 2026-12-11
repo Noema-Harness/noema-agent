@@ -60,8 +60,22 @@
   margin-bottom: var(--noema-space-3);
 }
 
-.n-list-empty {
-  padding: var(--noema-space-3) 0;
+.n-list-hint {
+  margin: var(--noema-space-2) 0 0;
+  color: var(--noema-color-muted, #6b6b6b);
+  font-size: var(--noema-font-size-1);
+}
+
+.n-search {
+  display: flex;
+  gap: var(--noema-space-2);
+  align-items: center;
+  padding: var(--noema-space-2) 0;
+}
+
+.n-search input {
+  flex: 1;
+  min-width: 0;
 }
 
 .n-banner {

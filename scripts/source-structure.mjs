@@ -121,7 +121,7 @@ export function inspectSourceStructure(sourceRoot) {
     if (!entry.isDirectory() || !layers.has(entry.name))
       errors.push(`Unclassified source entry: ${entry.name}`);
   }
-  for (const entry of ["main/main.ts", "preload/preload.ts", "renderer/renderer.tsx"]) {
+  for (const entry of ["main/main.ts", "preload/preload.ts", "renderer-next/app.tsx"]) {
     if (!fs.existsSync(path.join(sourceRoot, entry))) errors.push(`Missing entry: ${entry}`);
   }
   const graph = new Map(sources.map((file) => [file, []]));
@@ -151,7 +151,7 @@ export function inspectSourceStructure(sourceRoot) {
           builtins.has(dependency.name) ||
           dependency.name === "electron" ||
           dependency.name.startsWith("electron/");
-        if (dependency.kind !== "type" && platform && ["renderer", "shared"].includes(layer))
+        if (dependency.kind !== "type" && platform && ["renderer", "renderer-next", "shared"].includes(layer))
           errors.push(`Platform import in ${name}: ${dependency.name}`);
         continue;
       }
@@ -180,7 +180,8 @@ export function inspectSourceStructure(sourceRoot) {
         errors.push(`Shared code depends on ${targetLayer}: ${name} -> ${destination}`);
       if (
         dependency.kind !== "type" &&
-        ((layer === "renderer" && !["renderer", "shared"].includes(targetLayer)) ||
+        (((layer === "renderer" || layer === "renderer-next") &&
+          !["renderer", "renderer-next", "shared"].includes(targetLayer)) ||
           (layer === "main" && ["preload", "renderer"].includes(targetLayer)) ||
           (layer === "preload" && ["main", "renderer"].includes(targetLayer)))
       )

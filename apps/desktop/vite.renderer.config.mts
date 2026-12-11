@@ -28,7 +28,6 @@ export default defineConfig(({ command }) => ({
   build: {
     rollupOptions: {
       input: {
-        main: 'index.html',
         gallery: 'gallery.html',
         next: 'renderer-next.html',
       },

@@ -257,7 +257,7 @@ apps/desktop/src/main/                     层：核心 / 端口 / 宿主（D-20
   tools/  mcp/  plugins/     核心  计算/搜索/工作区校验工具、MCP 工具服务、官方插件宿主
   diagnostics/  archive/     核心  诊断查询与数据库恢复、旧历史归档
 apps/desktop/src/preload/    contextBridge 暴露与 Electron 传输
-apps/desktop/src/renderer/
+apps/desktop/src/renderer-next/
   chat/core-chat-app.tsx     当前唯一挂载的对话界面
   chat/use-social-chat-controller.tsx  会话/发送/任务/编辑状态
   chat/turn-trace.tsx        回合工具轨迹

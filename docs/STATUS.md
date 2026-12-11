@@ -31,6 +31,11 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
   会话状态机、任务/发现/签收记录、治理台与治理图已移除，开发直接改、`npm run check` 过门即可。
 
+### S6 视觉与切换（2026-12-12）
+
+- 新外壳成为默认且唯一渲染入口（`renderer-next.html`）；删除旧 `src/renderer`、`index.html` 入口与旧渲染层测试，`source:check` 入口改为 `renderer-next/app.tsx`，`renderer-next` 纳入平台/跨层规则。
+- 视觉层仍是 `tokens.css` + `primitives.tsx`；未做逐表面排版评审。
+
 ### S5 市场/设置/搜索（2026-12-12）
 
 - 市场列已通过条目并可招入（fork）；设置读写通知与市场审核方，显示工作区/MCP/诊断；对话列表搜索调用 `searchScoped`，命中对话/事项/会议/成员。

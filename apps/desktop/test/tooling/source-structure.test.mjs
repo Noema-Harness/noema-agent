@@ -19,13 +19,13 @@ test('source boundaries reject process leaks, broken imports, cycles and restore
   try {
     write('main/main.ts', "import '../shared/value';");
     write('preload/preload.ts', "import { contextBridge } from 'electron';");
-    write('renderer/renderer.tsx', "import '../shared/value';");
+    write('renderer-next/app.tsx', "import '../shared/value';");
     write('shared/value.mjs', 'export const value = 1;');
     assert.deepEqual(inspectSourceStructure(sourceRoot).errors, []);
     assert.equal(inspectSourceStructure(sourceRoot).sourceFiles, 4);
 
     write(
-      'renderer/renderer.tsx',
+      'renderer-next/app.tsx',
       "import fs from 'node:fs'; import '../main/main'; import './missing';",
     );
     write('shared/value.mjs', "import '../main/main';");
@@ -68,7 +68,7 @@ test('production modules cannot import a quarantined runtime', () => {
   try {
     write('main/main.ts', "import './legacy/old-runtime.mjs';");
     write('preload/preload.ts', "import { contextBridge } from 'electron';");
-    write('renderer/renderer.tsx', "import '../shared/value';");
+    write('renderer-next/app.tsx', "import '../shared/value';");
     write('shared/value.mjs', 'export const value = 1;');
     write('main/legacy/old-runtime.mjs', 'export const legacy = true;');
 
@@ -90,7 +90,7 @@ test('core modules cannot reach the platform directly', () => {
   try {
     write('main/main.ts', "import { app } from 'electron';");
     write('preload/preload.ts', "import { contextBridge } from 'electron';");
-    write('renderer/renderer.tsx', "import '../shared/value';");
+    write('renderer-next/app.tsx', "import '../shared/value';");
     write('shared/value.mjs', 'export const value = 1;');
     assert.deepEqual(inspectSourceStructure(sourceRoot).errors, []);
 
