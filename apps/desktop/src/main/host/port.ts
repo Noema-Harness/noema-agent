@@ -105,6 +105,12 @@ export type HostModelChoice = Readonly<{
   group?: string;
 }>;
 
+/** 一次探测得到的宿主能力：模型目录 + 全部可设配置项。 */
+export type HostCatalog = Readonly<{
+  models: readonly HostModelChoice[];
+  options: readonly HostConfigOption[];
+}>;
+
 export type HostSession = Readonly<{
   /** Noema 侧会话 id：宿主会话 id 变了它也不变 */
   id: string;
@@ -162,7 +168,7 @@ export interface HostAdapter {
    * 宿主自己已经配好的模型：开一个临时会话读它的配置项，读完就关。
    * 宿主没有可列出的模型时返回空数组，而不是报错。
    */
-  models?(options: HostOpenOptions): Promise<readonly HostModelChoice[]>;
+  catalog?(options: HostOpenOptions): Promise<HostCatalog>;
   open(options: HostOpenOptions): Promise<HostSession>;
   /** 方言知道"我方模型名"在宿主里的写法（例如复合值）；不知道就不提供。 */
   modelValue?(model: string): string | null;

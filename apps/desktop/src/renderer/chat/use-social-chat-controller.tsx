@@ -2817,6 +2817,15 @@ export function useSocialChatController() {
     }
   };
   const modelOptions = state?.models ?? [];
+  const hostOptions = state?.hostOptions ?? [];
+  const setHostOption = async (id: string, value: string | null) => {
+    try {
+      await window.noema.selectHostOption(id, value);
+      await refreshState();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : '配置没有保存成功。');
+    }
+  };
   const activeModel = state?.selectedModel ?? '';
   const activeRoute = modelOptions.find((model) => model.name === activeModel);
   const activeRouteUnavailable = Boolean(
@@ -3177,6 +3186,8 @@ export function useSocialChatController() {
     setCreateProjectOpen,
     editProviderConfig,
     modelOptions,
+    hostOptions,
+    setHostOption,
     beginProviderEdit,
     providerBaseUrl,
     setProviderBaseUrl,

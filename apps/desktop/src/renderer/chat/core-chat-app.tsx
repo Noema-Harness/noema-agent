@@ -353,6 +353,8 @@ export function CoreChatApp() {
     providerReady,
     providerWarning,
     modelOptions,
+    hostOptions,
+    setHostOption,
     activeModel,
     switchingModel,
     handleModelChange,
@@ -1412,6 +1414,47 @@ export function CoreChatApp() {
                   event.target.value = '';
                 }}
               />
+              {hostOptions
+                .filter((option) => option.id !== 'model')
+                .map((option) => {
+                  const current =
+                    typeof option.currentValue === 'string'
+                      ? option.currentValue
+                      : String(option.currentValue ?? '');
+                  const choices =
+                    option.choices.length > 0
+                      ? option.choices
+                      : [
+                          { value: '', label: '默认' },
+                          { value: 'true', label: '开' },
+                          { value: 'false', label: '关' },
+                        ];
+                  return (
+                    <label
+                      key={option.id}
+                      className="core-model-select"
+                      title={`${option.name}由执行器提供，只列它支持的值`}
+                    >
+                      <span>{option.name}</span>
+                      <select
+                        value={current}
+                        aria-label={option.name}
+                        onChange={(event) => {
+                          void setHostOption(option.id, event.target.value);
+                        }}
+                      >
+                        {!choices.some((choice) => choice.value === current) ? (
+                          <option value={current}>{current || '当前值'}</option>
+                        ) : null}
+                        {choices.map((choice) => (
+                          <option key={choice.value} value={choice.value}>
+                            {choice.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  );
+                })}
               {modelOptions.length > 0 ? (
                 <label
                   className="core-model-select"

@@ -502,21 +502,23 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
       return executableExists(binary);
     },
 
-    async models(options: HostOpenOptions) {
+    async catalog(options: HostOpenOptions) {
       const link = await connect(options);
       try {
         const created = await link.agent.request('session/new', {
           cwd: options.workspace,
           mcpServers: link.mcpServers,
         });
-        const selector = flattenConfigOptions(created.configOptions).find(
-          (option) => option.id === 'model',
-        );
-        return (selector?.choices ?? []).map((choice) => ({
-          value: choice.value,
-          label: choice.label,
-          ...(choice.group ? { group: choice.group } : {}),
-        }));
+        const configOptions = flattenConfigOptions(created.configOptions);
+        const selector = configOptions.find((option) => option.id === 'model');
+        return {
+          models: (selector?.choices ?? []).map((choice) => ({
+            value: choice.value,
+            label: choice.label,
+            ...(choice.group ? { group: choice.group } : {}),
+          })),
+          options: configOptions,
+        };
       } catch (error) {
         const tail = link.stderrTail();
         throw new Error(

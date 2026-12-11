@@ -2545,6 +2545,34 @@ export class RootStore {
   }
 
   /** @param {string | null} model */
+  /** 宿主自报的其它配置项（推理强度等）的选择；键是宿主给的 option id。 */
+  getHostOptions() {
+    const rows = this.db
+      .prepare(
+        "SELECT key, value FROM app_settings WHERE key LIKE 'host_option:%'",
+      )
+      .all();
+    const map = {};
+    for (const row of rows)
+      map[row.key.slice('host_option:'.length)] = row.value;
+    return map;
+  }
+
+  /** @param {string} id @param {string | null} value null 表示清掉、用宿主默认 */
+  setHostOption(id, value) {
+    const key = `host_option:${id}`;
+    if (value === null) {
+      this.db.prepare('DELETE FROM app_settings WHERE key = ?').run(key);
+      return;
+    }
+    this.db
+      .prepare(
+        `INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      )
+      .run(key, String(value), new Date().toISOString());
+  }
+
   setSelectedModel(model) {
     if (model !== null) requireText(model, 'model', 200);
     const timestamp = nowIso();

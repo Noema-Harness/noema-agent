@@ -205,16 +205,19 @@ test('first connection selects the first host model', async () => {
     store,
     provider: { baseUrl: 'https://api.deepseek.com/v1' },
     secretStore: createSecretStore(),
-    listHostModels: async () => [
-      {
-        value: '["deepseek-account","deepseek-flash"]',
-        label: 'deepseek-flash',
-      },
-      {
-        value: '["deepseek-account","deepseek-v4-pro"]',
-        label: 'deepseek-v4-pro',
-      },
-    ],
+    listHostCatalog: async () => ({
+      models: [
+        {
+          value: '["deepseek-account","deepseek-flash"]',
+          label: 'deepseek-flash',
+        },
+        {
+          value: '["deepseek-account","deepseek-v4-pro"]',
+          label: 'deepseek-v4-pro',
+        },
+      ],
+      options: [],
+    }),
   });
 
   const state = await agent.refreshModels();
@@ -237,7 +240,7 @@ test('no host models means no chat, and the gateway cannot fill in', async () =>
       listModels: async () => [{ name: 'gateway-only', label: 'gateway' }],
     },
     secretStore: createSecretStore(),
-    listHostModels: async () => [],
+    listHostCatalog: async () => ({ models: [], options: [] }),
   });
 
   const state = await agent.refreshModels();
@@ -1913,7 +1916,10 @@ test('stores FreeLLMAPI connection status without exposing the API key', async (
     store,
     provider,
     secretStore,
-    listHostModels: async () => [{ value: '["host","m1"]', label: 'm1' }],
+    listHostCatalog: async () => ({
+      models: [{ value: '["host","m1"]', label: 'm1' }],
+      options: [],
+    }),
   });
   const state = await agent.configureProvider({
     baseUrl: 'http://127.0.0.1:31415',

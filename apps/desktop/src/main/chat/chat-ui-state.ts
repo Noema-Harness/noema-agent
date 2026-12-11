@@ -112,6 +112,7 @@ export class ChatUiState {
       connected: root.connected,
       checking: root.checking,
       models: root.models,
+      hostOptions: root.hostOptions,
       selectedModel: root.selectedModel,
       error: root.error,
       providerConfigured: root.providerConfigured,

@@ -337,7 +337,7 @@ function incompleteWorkerResponse(event) {
 }
 
 export class RootAgent {
-  /** @param {{store:import('../storage/root-store.mjs').RootStore,provider:import('../providers/openai-compatible-client.mjs').OpenAICompatibleClient,secretStore:{get:()=>string|null,getBaseUrl:()=>string|null,isConfigured:()=>boolean,set:(value:string)=>void,setConfiguration:(input:{apiKey:string,baseUrl:string})=>void,clear:()=>void},webSearchSecretStore?:{get:()=>string|null,isConfigured:()=>boolean,set:(value:string)=>void,clear:()=>void},searchWebImpl?:typeof searchWeb,dshAdapter?:import('../integrations/dsh-headless-adapter.mjs').DshHeadlessAdapter|null,dshRuntimeError?:string|null,codexAdapter?:import('../integrations/codex-app-server-adapter.ts').CodexAppServerAdapter|null,allowRootActions?:boolean,allowHistorySearch?:boolean,recoverInterruptedTurns?:boolean,fetchWebSourceImpl?:typeof fetchWebSource,recordExternalUsage?:(record:Record<string,unknown>)=>void,recordDiagnosticEvent?:(event:Record<string,unknown>)=>boolean|void,emit?:(event:object)=>void,listHostModels?:(()=>Promise<readonly {value:string,label:string}[]>) | null}} options */
+  /** @param {{store:import('../storage/root-store.mjs').RootStore,provider:import('../providers/openai-compatible-client.mjs').OpenAICompatibleClient,secretStore:{get:()=>string|null,getBaseUrl:()=>string|null,isConfigured:()=>boolean,set:(value:string)=>void,setConfiguration:(input:{apiKey:string,baseUrl:string})=>void,clear:()=>void},webSearchSecretStore?:{get:()=>string|null,isConfigured:()=>boolean,set:(value:string)=>void,clear:()=>void},searchWebImpl?:typeof searchWeb,dshAdapter?:import('../integrations/dsh-headless-adapter.mjs').DshHeadlessAdapter|null,dshRuntimeError?:string|null,codexAdapter?:import('../integrations/codex-app-server-adapter.ts').CodexAppServerAdapter|null,allowRootActions?:boolean,allowHistorySearch?:boolean,recoverInterruptedTurns?:boolean,fetchWebSourceImpl?:typeof fetchWebSource,recordExternalUsage?:(record:Record<string,unknown>)=>void,recordDiagnosticEvent?:(event:Record<string,unknown>)=>boolean|void,emit?:(event:object)=>void,listHostCatalog?:(()=>Promise<{models:readonly {value:string,label:string,group?:string}[],options:readonly {id:string,name:string,currentValue:string|boolean|null,choices:readonly {value:string,label:string}[]}[]}>) | null}} options */
   constructor({
     store,
     provider,
@@ -360,7 +360,7 @@ export class RootAgent {
     recordDiagnosticEvent = () => {},
     delayImpl = waitWithAbort,
     emit = () => {},
-    listHostModels = null,
+    listHostCatalog = null,
   }) {
     this.store = store;
     this.provider = provider;
@@ -383,7 +383,7 @@ export class RootAgent {
     };
     this.delayImpl = delayImpl;
     this.emit = emit;
-    this.listHostModels = listHostModels;
+    this.listHostCatalog = listHostCatalog;
     this.active = null;
     this.eventActive = null;
     this.workerRuns = new Map();
@@ -494,11 +494,15 @@ export class RootAgent {
   async refreshModels() {
     this.modelState = { ...this.modelState, checking: true };
     let hostModels = [];
-    if (typeof this.listHostModels === 'function') {
+    let hostOptions = [];
+    if (typeof this.listHostCatalog === 'function') {
       try {
-        hostModels = [...((await this.listHostModels()) ?? [])];
+        const catalog = await this.listHostCatalog();
+        hostModels = [...(catalog?.models ?? [])];
+        hostOptions = [...(catalog?.options ?? [])];
       } catch {
         hostModels = [];
+        hostOptions = [];
       }
     }
     // 模型只有宿主这一个来源：Noema 不再自己连模型服务，也不合并网关清单。
@@ -523,6 +527,7 @@ export class RootAgent {
       this.modelState = {
         connected: false,
         models: [],
+        hostOptions: [],
         error: '执行器没有列出可用模型。先在执行器里配置 provider，再刷新。',
         checking: false,
       };
@@ -590,6 +595,13 @@ export class RootAgent {
     this.store.setSelectedModel(name);
     this.emit({ type: 'model-selected', model: name });
     return name;
+  }
+
+  /** @param {string} id @param {string | null} value */
+  setHostOption(id, value) {
+    if (typeof id !== 'string' || !id.trim()) throw new TypeError('缺少配置项');
+    this.store.setHostOption(id, value ?? null);
+    this.emit({ type: 'models-updated' });
   }
 
   setWorkspaceDirectory(directory) {

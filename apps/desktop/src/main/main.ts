@@ -593,13 +593,13 @@ async function startNoema() {
       userDataPath: app.getPath('userData'),
       getMainWindow: () => mainWindow,
       recordDiagnosticEvent,
-      listHostModels: async () => {
+      listHostCatalog: async () => {
         try {
           const host = firstHost({
             userDataPath: app.getPath('userData'),
           });
-          if (!host.models) return [];
-          return await host.models({
+          if (!host.catalog) return { models: [], options: [] };
+          return await host.catalog({
             workspace: app.getPath('home'),
             sessionId: 'noema-host-models',
             permissionMode: 'read-only',
@@ -618,7 +618,7 @@ async function startNoema() {
               message: (error as Error)?.message?.slice(0, 200) ?? null,
             },
           });
-          return [];
+          return { models: [], options: [] };
         }
       },
     });
@@ -958,6 +958,8 @@ async function startNoema() {
               recordDiagnosticEvent(diagnosticForFile(event));
           },
           toolSession: chatToolSession,
+          getHostOptions: () =>
+            (rootStore?.getHostOptions() ?? {}) as Record<string, string>,
           getPermissionMode: () =>
             (rootStore?.getExecutionPermissions()?.externalFiles ?? 'ask') as
               | 'read-only'

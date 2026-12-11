@@ -134,6 +134,8 @@ export class DshChatRuntime {
   declare getPermissionMode: () => 'read-only' | 'ask' | 'allow';
   declare modelBaseUrl: string | null;
   declare modelEnv: Readonly<Record<string, string>> | null;
+  /** 宿主其它配置项的选择（推理强度等），键为宿主 option id。 */
+  declare getHostOptions: (() => Record<string, string>) | null;
   declare onSessionId: ((sessionId: string) => void) | null;
   declare onHostSwitch:
     | ((switchInfo: {
@@ -161,6 +163,7 @@ export class DshChatRuntime {
     getPermissionMode = () => 'ask',
     modelBaseUrl = null,
     modelEnv = null,
+    getHostOptions = null,
     onSessionId = null,
     onHostSwitch = null,
     onBinding = null,
@@ -181,6 +184,7 @@ export class DshChatRuntime {
     modelBaseUrl?: string | null;
     /** 随宿主启动的环境（例如 NOEMA_MODEL_API_KEY） */
     modelEnv?: Readonly<Record<string, string>> | null;
+    getHostOptions?: (() => Record<string, string>) | null;
     onSessionId?: ((sessionId: string) => void) | null;
     onHostSwitch?:
       | ((switchInfo: {
@@ -213,6 +217,7 @@ export class DshChatRuntime {
     this.getPermissionMode = getPermissionMode;
     this.modelBaseUrl = modelBaseUrl;
     this.modelEnv = modelEnv;
+    this.getHostOptions = getHostOptions;
     this.onSessionId = typeof onSessionId === 'function' ? onSessionId : null;
     this.onHostSwitch =
       typeof onHostSwitch === 'function' ? onHostSwitch : null;
@@ -349,6 +354,15 @@ export class DshChatRuntime {
           ? preferred
           : findModelChoice(session.options, model);
       if (advertised) await session.setOption('model', advertised);
+    }
+    // 其余配置项（推理强度等）：只设宿主列出来的值，没选过就保持宿主默认。
+    const selectedOptions = this.getHostOptions?.() ?? {};
+    for (const option of session.options) {
+      if (option.id === 'model') continue;
+      const wanted = selectedOptions[option.id];
+      if (wanted === undefined) continue;
+      if (!option.choices.some((choice) => choice.value === wanted)) continue;
+      await session.setOption(option.id, wanted);
     }
 
     const forward = (event: HostEvent) => {

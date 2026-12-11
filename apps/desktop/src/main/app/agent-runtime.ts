@@ -20,8 +20,16 @@ export interface AgentRuntimeOptions {
   userDataPath: string;
   getMainWindow: () => BrowserWindow | null;
   recordDiagnosticEvent: (event: Record<string, unknown>) => void;
-  /** 宿主自己列出的模型；界面用它代替 Noema 网关的模型列表。 */
-  listHostModels?: () => Promise<readonly { value: string; label: string }[]>;
+  /** 宿主自报的模型目录与配置项；界面只用这一份。 */
+  listHostCatalog?: () => Promise<{
+    models: readonly { value: string; label: string; group?: string }[];
+    options: readonly {
+      id: string;
+      name: string;
+      currentValue: string | boolean | null;
+      choices: readonly { value: string; label: string }[];
+    }[];
+  }>;
 }
 
 export interface AgentRuntime {
@@ -138,7 +146,7 @@ export async function createAgentRuntime(
     recordDiagnosticEvent,
     secretStore: providerSecretStore,
     webSearchSecretStore,
-    listHostModels: options.listHostModels,
+    listHostCatalog: options.listHostCatalog,
     recordExternalUsage: (record) => modelUsageStore.recordExternal(record),
     allowRootActions: false,
     allowHistorySearch: false,

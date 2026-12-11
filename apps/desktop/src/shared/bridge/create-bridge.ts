@@ -409,6 +409,8 @@ export function createBridge(
     }) => call('noema:workspace-image', input),
     openWorkspaceFolder: (input: { workspacePath: string }) =>
       call('noema:workspace-open-folder', input),
+    selectHostOption: (id: string, value: string | null) =>
+      call('noema:host-option', id, value),
     refreshModels: (): Promise<NoemaProviderState> =>
       call('noema:refresh-models'),
     configureProvider: (configuration: {
