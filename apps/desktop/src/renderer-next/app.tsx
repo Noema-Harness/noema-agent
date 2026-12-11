@@ -10,6 +10,7 @@ import {
   LoadingState,
   NavItem,
   Select,
+  TextInput,
 } from './primitives';
 import './tokens.css';
 import './app.css';
@@ -91,6 +92,8 @@ function App() {
   const [agentCaps, setAgentCaps] = useState<Record<string, unknown> | null>(
     null,
   );
+  const [meetings, setMeetings] = useState<Array<Record<string, unknown>>>([]);
+  const [meetingTopic, setMeetingTopic] = useState('');
 
   useEffect(() => {
     const bridge = window.noema;
@@ -230,6 +233,45 @@ function App() {
     void window.noema
       .updateAgentCapabilities(agentId, { permissions })
       .then((next) => setAgentCaps(next as Record<string, unknown>));
+  };
+
+  useEffect(() => {
+    if (view !== 'teams') return;
+    let cancelled = false;
+    const load = () =>
+      void window.noema
+        .listMeetings({ status: 'open' })
+        .then((rows) => {
+          if (!cancelled) setMeetings(rows as Array<Record<string, unknown>>);
+        })
+        .catch(() => {});
+    load();
+    const timer = setInterval(load, 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [view]);
+
+  const createMeeting = () => {
+    if (!selectedTeam || !meetingTopic.trim()) return;
+    const lead =
+      selectedTeam.members.find((member) => member.role === 'lead')?.agentId ??
+      selectedTeam.members[0]?.agentId;
+    if (!lead) return;
+    void window.noema
+      .createMeeting({
+        topic: meetingTopic.trim(),
+        convenerAgentId: lead,
+        participantAgentIds: selectedTeam.members.map(
+          (member) => member.agentId,
+        ),
+      })
+      .then(() => {
+        setMeetingTopic('');
+        return window.noema.listMeetings({ status: 'open' });
+      })
+      .then((rows) => setMeetings(rows as Array<Record<string, unknown>>));
   };
 
   const conversations = state
@@ -571,6 +613,54 @@ function App() {
                   </div>
                 ) : (
                   <EmptyState text="这个团队还没有项目。立项走审核后创建。" />
+                )}
+              </section>
+              <section>
+                <h3>会议</h3>
+                <div className="n-row">
+                  <Field label="议题">
+                    <TextInput
+                      value={meetingTopic}
+                      placeholder="例如：本周方案评审"
+                      onChange={setMeetingTopic}
+                    />
+                  </Field>
+                  <Button variant="primary" onClick={createMeeting}>
+                    发起
+                  </Button>
+                </div>
+                {meetings.length ? (
+                  <div className="n-list">
+                    {meetings.map((meeting) => (
+                      <div className="n-list-row" key={String(meeting.id)}>
+                        <span>{String(meeting.topic ?? meeting.id)}</span>
+                        <span className="n-row">
+                          <small>{String(meeting.status ?? 'open')}</small>
+                          <Button
+                            onClick={() => {
+                              void window.noema
+                                .endMeeting(String(meeting.id), {
+                                  minutes: '',
+                                  decisions: [],
+                                })
+                                .then(() =>
+                                  window.noema.listMeetings({ status: 'open' }),
+                                )
+                                .then((rows) =>
+                                  setMeetings(
+                                    rows as Array<Record<string, unknown>>,
+                                  ),
+                                );
+                            }}
+                          >
+                            结束
+                          </Button>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <EmptyState text="没有进行中的会议。需要拍板时再开。" />
                 )}
               </section>
               <section>
