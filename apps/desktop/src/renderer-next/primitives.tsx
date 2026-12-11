@@ -222,13 +222,20 @@ export function Textarea({
 type TextInputProps = {
   value: string;
   placeholder?: string;
+  type?: 'text' | 'password' | 'url';
   onChange: (value: string) => void;
 };
 
-export function TextInput({ value, placeholder, onChange }: TextInputProps) {
+export function TextInput({
+  value,
+  placeholder,
+  type = 'text',
+  onChange,
+}: TextInputProps) {
   return (
     <input
       className="n-input"
+      type={type}
       value={value}
       placeholder={placeholder}
       onChange={(event) => onChange(event.target.value)}

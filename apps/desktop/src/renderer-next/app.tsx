@@ -67,6 +67,10 @@ type SocialState = {
   }>;
   connected?: boolean;
   error?: string | null;
+  providerConfigured?: boolean;
+  providerBaseUrl?: string;
+  providerName?: string;
+  webSearchConfigured?: boolean;
 };
 
 type Approval = {
@@ -129,6 +133,11 @@ function App() {
   > | null>(null);
   const [meetingAgentPick, setMeetingAgentPick] = useState('');
   const [diffKey, setDiffKey] = useState('');
+  const [providerBase, setProviderBase] = useState('');
+  const [providerKey, setProviderKey] = useState('');
+  const [providerMessage, setProviderMessage] = useState('');
+  const [searchKey, setSearchKey] = useState('');
+  const [searchMessage, setSearchMessage] = useState('');
   const [capsTools, setCapsTools] = useState('');
   const [capsSkills, setCapsSkills] = useState('');
   const [projectTitle, setProjectTitle] = useState('');
@@ -380,6 +389,13 @@ function App() {
     if (listings.some((listing) => String(listing.id) === selectedId)) return;
     setSelectedId(String(listings[0]?.id ?? ''));
   }, [view, listings, selectedId]);
+
+  useEffect(() => {
+    if (view !== 'settings' || !state) return;
+    if (!providerBase && state.providerBaseUrl) {
+      setProviderBase(state.providerBaseUrl);
+    }
+  }, [view, state, providerBase]);
 
   useEffect(() => {
     if (view !== 'settings') return;
@@ -851,6 +867,121 @@ function App() {
               <strong>设置</strong>
               <small>应用自己的偏好</small>
             </header>
+            <section>
+              <h3>模型服务</h3>
+              <p className="n-muted">
+                当前：{String(state?.providerName ?? '未连接')} · 模型{' '}
+                {state?.selectedModel ?? '未选择'}
+              </p>
+              <Field label="Base URL">
+                <TextInput
+                  value={providerBase}
+                  type="url"
+                  placeholder="https://api.example.com/v1"
+                  onChange={setProviderBase}
+                />
+              </Field>
+              <Field label="API Key">
+                <TextInput
+                  value={providerKey}
+                  type="password"
+                  placeholder="sk-…"
+                  onChange={setProviderKey}
+                />
+              </Field>
+              <div className="n-row">
+                <Button
+                  variant="primary"
+                  disabled={!providerBase.trim() || !providerKey.trim()}
+                  onClick={() => {
+                    void window.noema
+                      .configureProvider({
+                        baseUrl: providerBase.trim(),
+                        apiKey: providerKey.trim(),
+                      })
+                      .then(() => window.noema.refreshModels())
+                      .then(() => window.noema.getSocialState())
+                      .then((next) => {
+                        setState(next as SocialState);
+                        setProviderMessage(
+                          (next as SocialState).providerConfigured
+                            ? '已连接'
+                            : '还没有可用模型',
+                        );
+                      })
+                      .catch((error) => {
+                        setProviderMessage(
+                          error instanceof Error
+                            ? error.message
+                            : String(error),
+                        );
+                      });
+                  }}
+                >
+                  连接模型
+                </Button>
+                {providerMessage ? (
+                  <small className="n-muted">{providerMessage}</small>
+                ) : null}
+              </div>
+            </section>
+            <section>
+              <h3>联网搜索</h3>
+              <p className="n-muted">
+                当前：{state?.webSearchConfigured ? '已配置' : '未配置'}
+              </p>
+              <Field label="搜索 API Key">
+                <TextInput
+                  value={searchKey}
+                  type="password"
+                  placeholder="搜索服务密钥"
+                  onChange={setSearchKey}
+                />
+              </Field>
+              <div className="n-row">
+                <Button
+                  variant="primary"
+                  disabled={!searchKey.trim()}
+                  onClick={() => {
+                    void window.noema
+                      .configureWebSearch({ apiKey: searchKey.trim() })
+                      .then((result) => {
+                        setSearchMessage(
+                          result.webSearchConfigured ? '已保存' : '仍未配置',
+                        );
+                        setSearchKey('');
+                        return window.noema.getSocialState();
+                      })
+                      .then((next) => setState(next as SocialState))
+                      .catch((error) => {
+                        setSearchMessage(
+                          error instanceof Error
+                            ? error.message
+                            : String(error),
+                        );
+                      });
+                  }}
+                >
+                  保存密钥
+                </Button>
+                <Button
+                  onClick={() => {
+                    void window.noema
+                      .clearWebSearch()
+                      .then(() => window.noema.getSocialState())
+                      .then((next) => {
+                        setState(next as SocialState);
+                        setSearchMessage('已清除');
+                      });
+                  }}
+                >
+                  清除
+                </Button>
+                {searchMessage ? (
+                  <small className="n-muted">{searchMessage}</small>
+                ) : null}
+              </div>
+            </section>
             {settings ? (
               <>
                 <Field label="通知">

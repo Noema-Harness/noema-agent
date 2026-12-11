@@ -147,6 +147,10 @@ function socialState() {
     },
     hostOptions: [],
     connected: fakeState !== 'offline',
+    providerConfigured: true,
+    providerName: '假宿主',
+    providerBaseUrl: 'https://example.test/v1',
+    webSearchConfigured: false,
     error: null,
   };
 }
@@ -423,6 +427,10 @@ export function createFakeBridge() {
       }
       return socialState();
     },
+    configureProvider: async () => ({ providerConfigured: true }),
+    refreshModels: async () => socialState(),
+    configureWebSearch: async () => ({ webSearchConfigured: true }),
+    clearWebSearch: async () => ({ webSearchConfigured: false }),
     getSettings: async () => ({
       notifications: true,
       workspaceRoot: 'C:/fixture/workspace',
