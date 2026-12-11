@@ -31,6 +31,12 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
   会话状态机、任务/发现/签收记录、治理台与治理图已移除，开发直接改、`npm run check` 过门即可。
 
+## 已查清：宿主只报官方 provider 的原因（2026-12-11）
+
+- 模型目录来自 profile 的 `llm-pi-ai.providers` 配置：官方 deepseek 来自 base 插件，自定义 provider（百度千帆、内网 openai-compatible 等）只存在于 `desktop` profile 的 patch 里。
+- Noema 启动的 `acp` profile 没有这份配置，所以 `llm.listProviders()` 只有官方两条。把同一段 `llm-pi-ai` provider 配置复制进 `~/.dsh/profiles/acp/cordis.patch.yml`（原文件备份为 `.bak-20261211`）后，宿主自报的目录里出现了 `baiduqianfan`、`a`、`a12312` 的模型。
+- 结论：应用不需要也不应该自带模型清单；缺的是**宿主 profile 的 provider 配置**。这类配置归宿主，应用只读。
+
 ## 待办：附着到已运行的宿主（2026-12-11 探查结论）
 
 - DSH 的模型目录是 `session/new` 的 `configOptions`，由 `dsh-acp` 用 `llm.listProviders()` × `llm.listModels()` 生成；它属于**具体 profile**。
