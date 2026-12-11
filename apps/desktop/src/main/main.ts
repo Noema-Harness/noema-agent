@@ -174,22 +174,6 @@ function beginAuthorizationDecision(capability: string) {
 }
 
 writeSmokeLog('main-entry', { argv: process.argv, packaged: app.isPackaged });
-if (!app.isPackaged && testDataArgument) {
-  const testPortArgument = process.argv.find((argument) =>
-    argument.startsWith('--noema-e2e-port='),
-  );
-  app.commandLine.appendSwitch('remote-debugging-address', '127.0.0.1');
-  app.commandLine.appendSwitch(
-    'remote-debugging-port',
-    testPortArgument?.slice('--noema-e2e-port='.length) ?? '9222',
-  );
-  const testUserData = path.resolve(
-    testDataArgument.slice('--noema-e2e-user-data-dir='.length),
-  );
-  fs.mkdirSync(testUserData, { recursive: true });
-  app.setPath('userData', testUserData);
-}
-
 const devRemoteDebuggingPort = process.env.NOEMA_DEV_REMOTE_DEBUGGING_PORT;
 if (!app.isPackaged && devRemoteDebuggingPort) {
   const port = Number(devRemoteDebuggingPort);
@@ -620,7 +604,20 @@ async function startNoema() {
             sessionId: 'noema-host-models',
             permissionMode: 'read-only',
           });
-        } catch {
+        } catch (error) {
+          recordDiagnosticEvent({
+            module: 'host',
+            operation: 'models.list',
+            status: 'failed',
+            errorCode:
+              typeof (error as { code?: unknown })?.code === 'string'
+                ? (error as { code: string }).code
+                : 'host_models_unavailable',
+            details: {
+              phase: 'refresh',
+              message: (error as Error)?.message?.slice(0, 200) ?? null,
+            },
+          });
           return [];
         }
       },

@@ -278,6 +278,13 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
       ...dialect.launchEnv?.(options),
       ...options.env,
     };
+    // 宿主是普通子进程：不能继承"把 Electron 当 Node 跑"的标记，
+    // 也不能继承 Noema 自己所在工具会话的 DSH_* 环境（那会让 dsh 以为
+    // 自己还在某个受限 shell 里跑，连自己的 profile 都读不了）。
+    delete env.ELECTRON_RUN_AS_NODE;
+    for (const key of Object.keys(env)) {
+      if (key.startsWith('DSH_')) delete env[key];
+    }
     // 宿主需要的覆盖补丁先落临时文件，由方言决定放在启动命令的哪个位置。
     let patchPath: string | null = null;
     if (dialect.launchPatch && options.config) {
@@ -331,11 +338,25 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
     );
     const connection = app.connect(stream);
 
-    const initialized = await connection.agent.request('initialize', {
-      protocolVersion: PROTOCOL_VERSION,
-      clientCapabilities: {},
-      clientInfo: { name: 'Noema', version: '0.7.6' },
-    });
+    let initialized;
+    try {
+      initialized = await connection.agent.request('initialize', {
+        protocolVersion: PROTOCOL_VERSION,
+        clientCapabilities: {},
+        clientInfo: { name: 'Noema', version: '0.7.6' },
+      });
+    } catch (error) {
+      const tail = stderr.join('').trim();
+      try {
+        connection.close();
+        if (child.exitCode === null && child.signalCode === null) child.kill();
+      } catch {
+        // 起的进程已经没了：不用再收一次。
+      }
+      throw new Error(
+        `${(error as Error).message}${tail ? ` — ${tail.slice(-600)}` : ''}`,
+      );
+    }
     const capabilities = negotiateCapabilities(
       dialect.fallbackCapabilities,
       initialized.agentCapabilities,
@@ -494,6 +515,11 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
           value: choice.value,
           label: choice.label,
         }));
+      } catch (error) {
+        const tail = link.stderrTail();
+        throw new Error(
+          `${(error as Error).message}${tail ? ` — ${tail.slice(-400)}` : ''}`,
+        );
       } finally {
         await link.close();
       }
