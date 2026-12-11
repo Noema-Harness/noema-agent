@@ -188,11 +188,11 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 | D11 | 设置边界 | 表现 | 原卡拆分为 D16（宿主之外应用拥有什么） | 已关闭 |
 | D12 | 七种状态 | 表现 | 定义见下；P1 前每面给出文案与动作 | 已定 |
 | D13 | 成员常驻会话的粒度 | 数据 | 每个成员全局一条常驻会话，同时服务个人与团队场景；团队会议基于常驻会话推进，项目会议基于项目会话推进；项目结束回写但保留 | 已定 |
-| D14 | Agent 能力配置面：工具、技能、MCP、记忆、工作区、权限、模型绑定分别在哪配、谁能改 | 数据 + 桥 | 待决 | 待决 |
-| D15 | 市场条目详情与两种行为：招入（成为成员）与团队邀请（加入团队）如何区分 | 数据 + 表现 | 待决 | 待决 |
-| D16 | 宿主之外，设置还容纳什么：资产与技能、MCP、市场审核、备份/导入导出、通知、诊断 | 表现 | 待决 | 待决 |
-| D17 | 审核路由与自动权限：哪些事项类型允许 Noema 自动批，哪些必须用户；权限在哪配置 | 数据 + 规则 | 待决 | 待决 |
-| D18 | 回滚的实现边界：工作区快照、宿主会话、外部副作用 | 数据 | 待决 | 待决 |
+| D14 | Agent 能力配置面 | 数据 + 桥 | 四层：身份、能力（工具/技能/MCP/记忆/工作区）、行为（权限模式/可发起事项）、模型偏好（建议位）；用户可改，Noema 只能以事项提案；改动留快照 | 已定 |
+| D15 | 市场详情与两种行为 | 数据 + 表现 | 条目详情含角色、技能、建议工具、来源/版本、示例产出；招入=创建独立成员，邀请=已有成员加入团队，两步分开 | 已定 |
+| D16 | 设置内容 | 表现 | 资产库、MCP、市场发布/审核、备份导入导出、通知、诊断、工作区根目录、关于/更新；不含宿主模型/密钥/权限档/搜索 | 已定 |
+| D17 | 审核路由与自动权限 | 数据 + 规则 | 按事项类型三档：自动/送用户/禁止；默认建团队、立项、变更、发布送用户，指派与验收可授权；仅用户可授权 | 已定 |
+| D18 | 回滚边界 | 数据 | 仅项目工作区：执行前快照+哈希清单；回滚恢复文件并生成 change 事项，原事项 rolled_back；外部副作用只记录、人工补偿 | 已定 |
 
 ### D13：会话与会议上下文
 
@@ -211,3 +211,22 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - **离线**：宿主或网络不可达；区分“本地已记录”与“未送达”。
 
 关闭方式：把「待决」改为「已定（结论）」或「推迟（负责人/时间）」，并在对应章节同步结论；每关闭一张卡，都要回答“是否改变桥契约”。
+
+## 11. 桥契约（v1 冻结）
+
+新渲染层只允许通过 `window.noema` 调用后端；不直连数据库、不读内部 IPC 通道、不猜字段。此清单是 v1 允许使用的子集；冻结后只允许**加法**，破坏性变更需先改本节并注明影响。
+
+| 域 | 现有桥 | P1 前需补（加法） |
+| --- | --- | --- |
+| 会话与消息 | `getSocialState`、`getSocialRoom`、`sendSocialMessage`、`stopSocialReply`、`retrySocialReply`、`respondChatApproval` | 未读计数、`markRead` |
+| 团队 | `getSocialState`（teams/members） | `createTeam`、`updateTeam`、`addTeamMember`、`removeTeamMember`、`setTeamLead` |
+| 项目 | `createSocialProject`、`archiveSocialProject`、`restoreSocialProject`、`completeSocialProject`、计划读写 | — |
+| 事项 | `listMatters`、`createMatter`、`reviewMatter` | `getMatter`（含证据索引） |
+| 会议 | `createMeeting`、`endMeeting`、`joinMeeting`、`leaveMeeting`、`listMeetings` | `getMeeting` |
+| 成员 | `createSocialAgent`、`updateSocialAgentProfile`、`setSocialAgentArchived`、资产接口 | `updateAgentCapabilities`（工具/技能/MCP/记忆/工作区/模型偏好） |
+| 市场 | 列表/审核队列/招入/发布/审核/撤销 | 条目详情（技能、工具建议、版本） |
+| 宿主控制 | `refreshModels`、`selectModel`、`selectHostMode`、`selectHostOption` | — |
+| 搜索 | `searchSocialMessages` | 范围参数（对话/事项/会议纪要/成员） |
+| 设置 | — | `getSettings` / `updateSettings`（D16 清单） |
+
+实现顺序：先补齐“P1 前需补”的加法，再开始 P1 外壳；每补一项，桥契约对应行改为“已具备”。
