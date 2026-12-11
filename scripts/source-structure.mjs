@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const repositoryRoot = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
 const ts = createRequire(path.join(repositoryRoot, "apps/desktop/package.json"))("typescript");
-const layers = new Set(["main", "preload", "renderer", "shared"]);
+const layers = new Set(["main", "preload", "renderer", "renderer-next", "shared"]);
 const builtins = new Set(builtinModules.map((name) => name.replace(/^node:/u, "")));
 const extensions = ["", ".ts", ".tsx", ".mjs", ".js", ".d.ts", ".css"];
 // TypeScript migration ratchet: src/**/*.mjs may only shrink. Lower this after each converted batch.
@@ -205,6 +205,14 @@ export function inspectSourceStructure(sourceRoot) {
     visited.add(file);
   }
   for (const file of graph.keys()) visit(file);
+  // renderer-next 只能通过画廊原子拼界面；primitives 与 gallery 之外禁止原生表单控件。
+  for (const file of sources.filter((name) => name.startsWith("renderer-next/") && /\.(tsx|jsx)$/u.test(name))) {
+    if (file.endsWith("primitives.tsx") || file.endsWith("gallery.tsx")) continue;
+    const text = fs.readFileSync(path.join(root, file), "utf8");
+    if (/<(select|input|button)\b/u.test(text)) {
+      errors.push(`Renderer-next uses a native control outside primitives: ${file}`);
+    }
+  }
   const javaScriptSources = sources.filter((file) => /\.[cm]?js$/u.test(file)).length;
   if (javaScriptSources > maxJavaScriptSources)
     errors.push(

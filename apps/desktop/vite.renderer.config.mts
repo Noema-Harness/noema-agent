@@ -25,6 +25,14 @@ export default defineConfig(({ command }) => ({
   resolve: {
     dedupe: ['react', 'react-dom'],
   },
+  build: {
+    rollupOptions: {
+      input: {
+        main: 'index.html',
+        gallery: 'gallery.html',
+      },
+    },
+  },
   // Main/preload builds write runtime assets under .vite; they are not
   // renderer sources and must not trigger the renderer dev server's watcher.
   server: {

@@ -31,6 +31,13 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
   会话状态机、任务/发现/签收记录、治理台与治理图已移除，开发直接改、`npm run check` 过门即可。
 
+### S0 前端基础（2026-12-12）
+
+- 新增 `src/renderer-next`：`tokens.css`、`primitives.tsx`（Button/Field/Select/ListRow/TraceRow/ApprovalCard/Empty/Loading/Error/Dialog）、`gallery.tsx`。
+- `gallery.html` 作为 Vite 第二入口；`vite build` 产出 `dist/gallery.html`（构建通过）。
+- `source:check` 增加 renderer-next 门禁：primitives/gallery 之外禁止原生 select/input/button；`renderer-next` 已归类为独立层。
+- 未做：画廊截图（本机 BrowserSkill 未安装，Electron 抓图入口尚未指向 gallery）。
+
 ## S0 前后端语义补齐（2026-12-12）
 
 - 迁移 58：`social_matter_messages`；事项线程可读写并并入事项详情，桥已暴露。
