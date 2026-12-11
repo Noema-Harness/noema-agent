@@ -724,6 +724,17 @@ export class SocialChatStore {
         ),
       );
     })();
+    // 参与者的私聊窗口里留一条会议状态入口；内容仍在会议线程。
+    for (const agentId of participants) {
+      const residentRoom = this.getAgentResidentRoomId(agentId);
+      if (residentRoom) {
+        this.appendRoomNotice({
+          roomId: residentRoom,
+          kind: 'meeting_status',
+          content: `会议进行中：${normalizedTopic}｜meeting:${meetingId}`,
+        });
+      }
+    }
     return this.getMeeting(meetingId);
   }
 
@@ -804,6 +815,16 @@ export class SocialChatStore {
         );
       }
     })();
+    for (const participant of meeting.participants) {
+      const residentRoom = this.getAgentResidentRoomId(participant.agentId);
+      if (residentRoom) {
+        this.appendRoomNotice({
+          roomId: residentRoom,
+          kind: 'meeting_status',
+          content: `会议已结束：${meeting.topic}｜meeting:${meeting.id}｜待审事项 ${matters.length} 条`,
+        });
+      }
+    }
     return { ...this.getMeeting(meeting.id), matters };
   }
 
@@ -5344,20 +5365,22 @@ export class SocialChatStore {
     const branchParams = branchMessageIds ? [...branchMessageIds] : [];
     const branchClause = branchMessageIds
       ? branchMessageIds.size > 0
-        ? `AND id IN (${branchParams.map(() => '?').join(', ')})`
+        ? `AND m.id IN (${branchParams.map(() => '?').join(', ')})`
         : 'AND 0'
       : '';
     const rows = this.db
       .prepare(`
-        SELECT id, turn_id AS turnId, role, agent_id AS agentId,
-               sender_agent_id AS senderAgentId, content, status,
-               forwarded_sources_json AS forwardedSourcesJson,
-               reply_to_json AS replyToJson,
-               created_at AS createdAt, seq AS timelineOrder
-        FROM social_messages
-        WHERE room_id = ? AND role IN ('user', 'assistant')
+        SELECT m.id, m.turn_id AS turnId, m.role, m.agent_id AS agentId,
+               m.sender_agent_id AS senderAgentId, m.content, m.status,
+               a.name AS authorName,
+               m.forwarded_sources_json AS forwardedSourcesJson,
+               m.reply_to_json AS replyToJson,
+               m.created_at AS createdAt, m.seq AS timelineOrder
+        FROM social_messages AS m
+        LEFT JOIN social_agents AS a ON a.id = m.agent_id
+        WHERE m.room_id = ? AND m.role IN ('user', 'assistant')
           AND status = 'complete'
-          AND ${hideInternalProjectReportSql('id')}
+          AND ${hideInternalProjectReportSql('m.id')}
           ${branchClause}
           AND seq > ?
           AND (? IS NULL OR seq < (SELECT seq FROM social_messages WHERE id = ?))
@@ -5365,7 +5388,7 @@ export class SocialChatStore {
           AND (
             ? IS NULL OR NOT EXISTS (
               SELECT 1 FROM social_messages AS shared
-              WHERE shared.turn_id = social_messages.turn_id
+              WHERE shared.turn_id = m.turn_id
                 AND shared.room_id = ? AND shared.status = 'complete'
             )
           )
@@ -5393,13 +5416,15 @@ export class SocialChatStore {
     if (roomLineage?.parentRoomId && rows.length > 0) {
       const openingMessage = this.db
         .prepare(`
-          SELECT id, turn_id AS turnId, role, agent_id AS agentId, content, status,
-                 forwarded_sources_json AS forwardedSourcesJson,
-                 reply_to_json AS replyToJson,
-                 created_at AS createdAt, seq AS timelineOrder
-          FROM social_messages
-          WHERE room_id = ? AND role = 'user' AND status = 'complete'
-          ORDER BY seq ASC LIMIT 1
+          SELECT m.id, m.turn_id AS turnId, m.role, m.agent_id AS agentId, m.content, m.status,
+                 a.name AS authorName,
+                 m.forwarded_sources_json AS forwardedSourcesJson,
+                 m.reply_to_json AS replyToJson,
+                 m.created_at AS createdAt, m.seq AS timelineOrder
+          FROM social_messages AS m
+          LEFT JOIN social_agents AS a ON a.id = m.agent_id
+          WHERE m.room_id = ? AND m.role = 'user' AND m.status = 'complete'
+          ORDER BY m.seq ASC LIMIT 1
         `)
         .get(roomId);
       if (openingMessage && !rows.some((row) => row.id === openingMessage.id)) {

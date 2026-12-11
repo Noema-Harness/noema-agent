@@ -30,6 +30,7 @@ type ChatMessage = {
   /** 作者：'noema' 或成员 id；用户消息为空 */
   agentId?: string | null;
   senderName?: string | null;
+  authorName?: string | null;
 };
 
 function contentText(content: unknown) {
@@ -60,6 +61,7 @@ function renderChatTask(messages: ChatMessage[] | undefined) {
     const role =
       message?.role === 'assistant'
         ? message?.senderName ||
+          message?.authorName ||
           (message?.agentId === 'noema'
             ? 'Noema'
             : message?.agentId
