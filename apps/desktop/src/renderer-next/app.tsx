@@ -94,6 +94,10 @@ function App() {
   );
   const [meetings, setMeetings] = useState<Array<Record<string, unknown>>>([]);
   const [meetingTopic, setMeetingTopic] = useState('');
+  const [listings, setListings] = useState<Array<Record<string, unknown>>>([]);
+  const [settings, setSettings] = useState<Record<string, unknown> | null>(
+    null,
+  );
 
   useEffect(() => {
     const bridge = window.noema;
@@ -274,6 +278,32 @@ function App() {
       .then((rows) => setMeetings(rows as Array<Record<string, unknown>>));
   };
 
+  useEffect(() => {
+    if (view !== 'market') return;
+    let cancelled = false;
+    void window.noema
+      .listMarketplaceListings({ status: 'approved', limit: 50 })
+      .then((rows) => {
+        if (!cancelled)
+          setListings(rows as unknown as Array<Record<string, unknown>>);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [view]);
+
+  useEffect(() => {
+    if (view !== 'settings') return;
+    let cancelled = false;
+    void window.noema.getSettings().then((next) => {
+      if (!cancelled) setSettings(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [view]);
+
   const conversations = state
     ? [
         { id: 'room-noema', title: 'Noema', meta: '常驻' },
@@ -399,14 +429,82 @@ function App() {
         {view === 'market' ? (
           <>
             <header className="n-pane-header">市场</header>
-            <EmptyState text="市场将在 S5 接上；现在只有结构占位。" />
+            {listings.length ? (
+              <div className="n-list">
+                {listings.map((listing) => (
+                  <div className="n-list-row" key={String(listing.id)}>
+                    <span>
+                      {String(listing.name ?? listing.id)}
+                      <small className="n-muted">
+                        {String(listing.headline ?? '')}
+                      </small>
+                    </span>
+                    <Button
+                      onClick={() => {
+                        void window.noema
+                          .forkMarketplaceListing(String(listing.id))
+                          .then(() => window.noema.getSocialState())
+                          .then((next) => setState(next as SocialState));
+                      }}
+                    >
+                      招入
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState text="市场里还没有已通过的条目。" />
+            )}
           </>
         ) : null}
 
         {view === 'settings' ? (
           <>
             <header className="n-pane-header">设置</header>
-            <EmptyState text="设置只放应用自己拥有的东西；模型与权限由宿主和 Agent 个人空间承载。" />
+            {settings ? (
+              <div className="n-team-view">
+                <Field label="通知">
+                  <Select
+                    ariaLabel="通知"
+                    value={settings.notifications ? 'on' : 'off'}
+                    options={[
+                      { value: 'on', label: '开' },
+                      { value: 'off', label: '关' },
+                    ]}
+                    onChange={(value) => {
+                      void window.noema
+                        .updateSettings({ notifications: value === 'on' })
+                        .then(setSettings);
+                    }}
+                  />
+                </Field>
+                <Field label="市场审核方">
+                  <Select
+                    ariaLabel="市场审核方"
+                    value={String(settings.marketReview ?? 'user')}
+                    options={[
+                      { value: 'user', label: '用户' },
+                      { value: 'noema', label: 'Noema' },
+                    ]}
+                    onChange={(value) => {
+                      void window.noema
+                        .updateSettings({ marketReview: value })
+                        .then(setSettings);
+                    }}
+                  />
+                </Field>
+                <p className="n-muted">
+                  工作区根目录：{String(settings.workspaceRoot ?? '未设置')}
+                </p>
+                <p className="n-muted">
+                  MCP：{settings.mcpServersEnabled ? '启用' : '停用'} ·
+                  诊断详细：
+                  {settings.diagnosticsVerbose ? '开' : '关'}
+                </p>
+              </div>
+            ) : (
+              <LoadingState text="正在读取设置…" />
+            )}
           </>
         ) : null}
       </section>
