@@ -572,6 +572,7 @@ export interface NoemaSocialProject {
   sourceMessageId: string | null;
   groupRoomId: string;
   leadAgentId: string | null;
+  teamId?: string | null;
   createdAt: string;
   updatedAt: string;
   archivedAt: string | null;

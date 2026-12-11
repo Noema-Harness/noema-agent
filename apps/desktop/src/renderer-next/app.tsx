@@ -35,10 +35,19 @@ type Team = {
   members: Array<{ agentId: string; role: 'lead' | 'member'; name: string }>;
 };
 
+type Project = {
+  id: string;
+  title: string;
+  brief: string;
+  status: string;
+  teamId?: string | null;
+};
+
 type SocialState = {
   agents: Agent[];
   rooms: Room[];
   teams?: Team[];
+  projects?: Project[];
   models?: Array<{ name: string; label: string; group?: string }>;
   selectedModel?: string | null;
   hostModes?: {
@@ -72,6 +81,11 @@ function App() {
   const [unread, setUnread] = useState<Record<string, number>>({});
   const [refreshing, setRefreshing] = useState(false);
   const [approvals, setApprovals] = useState<Approval[]>([]);
+  const [matters, setMatters] = useState<Array<Record<string, unknown>>>([]);
+  const [matterDetail, setMatterDetail] = useState<Record<
+    string,
+    unknown
+  > | null>(null);
 
   useEffect(() => {
     const bridge = window.noema;
@@ -132,6 +146,57 @@ function App() {
     /(fetch|econn|network|offline|网络|连接失败)/iu.test(error ?? '');
   const denied =
     Boolean(error) && /(permission|denied|权限|拒绝)/iu.test(error ?? '');
+
+  const selectedTeam =
+    view === 'teams' && selectedId.startsWith('team-')
+      ? ((state?.teams ?? []).find((team) => team.id === selectedId) ?? null)
+      : null;
+  const teamProjects = selectedTeam
+    ? (state?.projects ?? []).filter(
+        (project) => project.teamId === selectedTeam.id,
+      )
+    : [];
+
+  const selectedProject =
+    view === 'teams' && state?.projects
+      ? (state.projects.find((project) => project.id === selectedId) ?? null)
+      : null;
+
+  useEffect(() => {
+    if (!selectedProject) {
+      setMatters([]);
+      return;
+    }
+    let cancelled = false;
+    void window.noema
+      .listMatters({ scope: 'project', scopeId: selectedProject.id })
+      .then((rows) => {
+        if (!cancelled) setMatters(rows as Array<Record<string, unknown>>);
+      })
+      .catch(() => {
+        if (!cancelled) setMatters([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedProject]);
+
+  useEffect(() => {
+    if (!selectedId.startsWith('matter-')) {
+      setMatterDetail(null);
+      return;
+    }
+    let cancelled = false;
+    void window.noema
+      .getMatterDetail(selectedId)
+      .then((detail) => {
+        if (!cancelled) setMatterDetail(detail as Record<string, unknown>);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId]);
 
   const conversations = state
     ? [
@@ -284,6 +349,145 @@ function App() {
               }}
               onProviderChange={() => {}}
             />
+          ) : selectedId.startsWith('matter-') ? (
+            <div className="n-team-view">
+              {matterDetail ? (
+                <>
+                  <header className="n-team-header">
+                    <strong>{String(matterDetail.title ?? selectedId)}</strong>
+                    <small>{String(matterDetail.status ?? '')}</small>
+                  </header>
+                  <p className="n-muted">{String(matterDetail.brief ?? '')}</p>
+                  <section>
+                    <h3>线程</h3>
+                    {Array.isArray(matterDetail.messages) &&
+                    matterDetail.messages.length ? (
+                      <div className="n-list">
+                        {matterDetail.messages.map((message) => {
+                          const row = message as Record<string, unknown>;
+                          return (
+                            <ListRow
+                              key={String(row.id)}
+                              title={String(row.text ?? '')}
+                              meta={String(
+                                row.authorName ?? row.authorKind ?? '',
+                              )}
+                            />
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <EmptyState text="线程里还没有汇报。" />
+                    )}
+                  </section>
+                  <div className="n-row">
+                    {matterDetail.status === 'review' ? (
+                      <Button
+                        variant="primary"
+                        onClick={() => {
+                          void window.noema
+                            .acceptMatter(selectedId)
+                            .then(() =>
+                              window.noema
+                                .getMatterDetail(selectedId)
+                                .then((detail) =>
+                                  setMatterDetail(
+                                    detail as Record<string, unknown>,
+                                  ),
+                                ),
+                            );
+                        }}
+                      >
+                        验收
+                      </Button>
+                    ) : null}
+                    {matterDetail.status === 'done' ? (
+                      <Button
+                        variant="danger"
+                        onClick={() => {
+                          void window.noema
+                            .rollbackMatter(selectedId, '界面回滚')
+                            .then(() =>
+                              window.noema
+                                .getMatterDetail(selectedId)
+                                .then((detail) =>
+                                  setMatterDetail(
+                                    detail as Record<string, unknown>,
+                                  ),
+                                ),
+                            );
+                        }}
+                      >
+                        回滚
+                      </Button>
+                    ) : null}
+                  </div>
+                </>
+              ) : (
+                <LoadingState text="正在读取事项…" />
+              )}
+            </div>
+          ) : selectedProject ? (
+            <div className="n-team-view">
+              <header className="n-team-header">
+                <strong>{selectedProject.title}</strong>
+                <small>{selectedProject.status}</small>
+              </header>
+              <p className="n-muted">{selectedProject.brief}</p>
+              <section>
+                <h3>事项</h3>
+                {matters.length ? (
+                  <div className="n-list">
+                    {matters.map((matter) => (
+                      <ListRow
+                        key={String(matter.id)}
+                        title={String(matter.title ?? matter.id)}
+                        meta={String(matter.status ?? '')}
+                        onClick={() => setSelectedId(String(matter.id))}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <EmptyState text="还没有事项。指派、立项、变更都会落在这里。" />
+                )}
+              </section>
+            </div>
+          ) : selectedTeam ? (
+            <div className="n-team-view">
+              <header className="n-team-header">
+                <strong>{selectedTeam.title}</strong>
+                <small>{selectedTeam.members.length} 位成员</small>
+              </header>
+              <section>
+                <h3>项目</h3>
+                {teamProjects.length ? (
+                  <div className="n-list">
+                    {teamProjects.map((project) => (
+                      <ListRow
+                        key={project.id}
+                        title={project.title}
+                        meta={project.status}
+                        onClick={() => setSelectedId(project.id)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <EmptyState text="这个团队还没有项目。立项走审核后创建。" />
+                )}
+              </section>
+              <section>
+                <h3>成员</h3>
+                <div className="n-list">
+                  {selectedTeam.members.map((member) => (
+                    <ListRow
+                      key={member.agentId}
+                      title={member.name}
+                      meta={member.role === 'lead' ? '负责人' : '成员'}
+                    />
+                  ))}
+                </div>
+              </section>
+            </div>
           ) : (
             <div className="n-main-placeholder">
               <EmptyState text="这个表面将在后续阶段接上。" />

@@ -191,3 +191,29 @@
   align-items: center;
   color: var(--noema-color-muted);
 }
+
+.n-team-view {
+  padding: var(--noema-space-6);
+  display: grid;
+  gap: var(--noema-space-5);
+  align-content: start;
+  overflow: auto;
+  height: 100%;
+}
+
+.n-team-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--noema-space-2);
+  font-size: var(--noema-font-size-4);
+}
+
+.n-team-view h3 {
+  margin: 0 0 var(--noema-space-2);
+  font-size: var(--noema-font-size-3);
+}
+
+.n-muted {
+  color: var(--noema-color-muted);
+  margin: 0;
+}
