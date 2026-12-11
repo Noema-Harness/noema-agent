@@ -119,9 +119,25 @@ body {
 .n-list-row {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: var(--noema-space-3);
-  padding: var(--noema-space-3) var(--noema-space-4);
+  width: 100%;
+  padding: var(--noema-space-2) var(--noema-space-3);
+  border: 0;
   border-bottom: 1px solid var(--noema-color-line);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.n-list-row:hover {
+  background: #fff;
+}
+
+.n-list-row small {
+  color: var(--noema-color-muted);
+  white-space: nowrap;
 }
 
 .n-list-row:last-child {

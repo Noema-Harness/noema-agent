@@ -64,6 +64,21 @@
   padding: var(--noema-space-3) 0;
 }
 
+.n-banner {
+  margin-bottom: var(--noema-space-3);
+  padding: var(--noema-space-2) var(--noema-space-3);
+  border-radius: var(--noema-radius-sm);
+  background: #fff6e8;
+  color: #7a4a12;
+  font-size: var(--noema-font-size-1);
+}
+
+.n-syncing {
+  color: var(--noema-color-muted);
+  font-size: var(--noema-font-size-1);
+  margin-left: var(--noema-space-2);
+}
+
 .n-main {
   padding: var(--noema-space-6);
   display: grid;

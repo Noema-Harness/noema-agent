@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
+  Button,
   EmptyState,
   ErrorState,
   ListRow,
@@ -50,6 +51,7 @@ function App() {
   const [view, setView] = useState<View>('chat');
   const [selectedId, setSelectedId] = useState<string>('room-noema');
   const [unread, setUnread] = useState<Record<string, number>>({});
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     const bridge = window.noema;
@@ -59,6 +61,7 @@ function App() {
     }
     let cancelled = false;
     const load = async () => {
+      setRefreshing(true);
       try {
         const next = (await bridge.getSocialState()) as SocialState;
         if (cancelled) return;
@@ -73,6 +76,8 @@ function App() {
         if (!cancelled) {
           setError(cause instanceof Error ? cause.message : String(cause));
         }
+      } finally {
+        if (!cancelled) setRefreshing(false);
       }
     };
     void load();
@@ -82,6 +87,12 @@ function App() {
       clearInterval(timer);
     };
   }, []);
+
+  const offline =
+    Boolean(error) &&
+    /(fetch|econn|network|offline|网络|连接失败)/iu.test(error ?? '');
+  const denied =
+    Boolean(error) && /(permission|denied|权限|拒绝)/iu.test(error ?? '');
 
   const conversations = state
     ? [
@@ -118,16 +129,43 @@ function App() {
           </NavItem>
         </nav>
         <div className="n-rail-footer">
-          {state?.connected === false ? '执行器未就绪' : '执行器已连接'}
+          {state?.connected === false ? '未连接' : '已连接'}
         </div>
       </aside>
 
       <section className="n-list-pane">
         {view === 'chat' ? (
           <>
-            <header className="n-pane-header">对话</header>
+            <header className="n-pane-header">
+              对话
+              {refreshing && state ? (
+                <span className="n-syncing">同步中…</span>
+              ) : null}
+            </header>
+            {state?.connected === false ? (
+              <div className="n-banner" role="status">
+                执行器未就绪：模型与权限由宿主接管，连上后才能开始对话。
+              </div>
+            ) : null}
+            {offline ? (
+              <div className="n-banner" role="status">
+                离线：读不到执行器状态。显示的是本地已有记录。
+              </div>
+            ) : null}
+            {denied ? (
+              <div className="n-banner" role="status">
+                没有权限读取执行器状态；请检查宿主授权。
+              </div>
+            ) : null}
             {!state && !error ? <LoadingState /> : null}
-            {error ? <ErrorState text={error} /> : null}
+            {error ? (
+              <ErrorState
+                text={error}
+                action={
+                  <Button onClick={() => window.location.reload()}>重试</Button>
+                }
+              />
+            ) : null}
             {state ? (
               <div className="n-list">
                 {conversations.map((item) => {

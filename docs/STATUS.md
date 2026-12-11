@@ -35,7 +35,7 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 
 - `src/renderer-next` 增加 `app.tsx`/`app.css`/`renderer-next.html`：对话列表（Noema 置顶 + 每个成员，带未读）、团队列表、导航（对话/团队/市场/设置）与空/加载/错误态。
 - `window.ts` 用 `NOEMA_UI_REBUILD=1` 选择新入口；Vite 三个 HTML 入口（main/gallery/renderer-next），`vite build` 产出 `dist/renderer-next.html`。
-- 截图：`NOEMA_UI_REBUILD=1 npm run ui:capture -- --surfaces chat --out .work/ui-next6` 已抓到新外壳（对话列表、导航、占位），manifest 在 `.work/ui-next6`；E2E 未做，市场/设置仅占位。
+- 截图/端到端：`NOEMA_UI_REBUILD=1 npm run ui:capture -- --surfaces chat --out .work/ui-next7` 启动完整 Electron、经桥读 social state、渲染新外壳并截图（manifest 同目录）；七态中空/加载/错误/无宿主/离线/无权限/忙碌均有分支。市场/设置仍占位。
 
 ### S0 前端基础（2026-12-12）
 
