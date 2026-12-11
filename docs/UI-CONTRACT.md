@@ -216,17 +216,17 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 
 新渲染层只允许通过 `window.noema` 调用后端；不直连数据库、不读内部 IPC 通道、不猜字段。此清单是 v1 允许使用的子集；冻结后只允许**加法**，破坏性变更需先改本节并注明影响。
 
-| 域 | 现有桥 | P1 前需补（加法） |
+| 域 | 现有桥 | 状态 |
 | --- | --- | --- |
-| 会话与消息 | `getSocialState`、`getSocialRoom`、`sendSocialMessage`、`stopSocialReply`、`retrySocialReply`、`respondChatApproval`、`markRoomRead`、`listUnreadCounts` | — |
-| 团队 | `listTeams`、`createTeam`、`updateTeam`、`setTeamLead`、`addTeamMember`、`removeTeamMember` | — |
-| 项目 | `createSocialProject`、`archiveSocialProject`、`restoreSocialProject`、`completeSocialProject`、计划读写 | — |
-| 事项 | `listMatters`、`createMatter`、`reviewMatter`、`getMatter`、`getMatterDetail`、`acceptMatter`、`rollbackMatter` | — |
-| 会议 | `createMeeting`、`endMeeting`、`joinMeeting`、`leaveMeeting`、`listMeetings`、`getMeeting` | — |
-| 成员 | `createSocialAgent`、`updateSocialAgentProfile`、`setSocialAgentArchived`、资产接口、`getAgentCapabilities`、`updateAgentCapabilities` | — |
-| 市场 | 列表/详情/审核队列/招入（fork）/发布/审核/撤销；邀请=团队加人 | — |
-| 宿主控制 | `refreshModels`、`selectModel`、`selectHostMode`、`selectHostOption` | — |
-| 搜索 | `searchSocialMessages`、`searchScoped`（对话/事项/会议/成员） | — |
-| 设置 | `getApprovalPolicy` / `setApprovalPolicy`、`getSettings` / `updateSettings` | — |
+| 会话与消息 | `getSocialState`、`getSocialRoom`、`sendSocialMessage`、`stopSocialReply`、`retrySocialReply`、`respondChatApproval`、`markRoomRead`、`listUnreadCounts` | 已具备 |
+| 团队 | `listTeams`、`createTeam`、`updateTeam`、`setTeamLead`、`addTeamMember`、`removeTeamMember` | 已具备 |
+| 项目 | `createSocialProject`、`archiveSocialProject`、`restoreSocialProject`、`completeSocialProject`、计划读写 | 已具备 |
+| 事项 | `listMatters`、`createMatter`、`reviewMatter`、`getMatter`、`getMatterDetail`、`acceptMatter`、`rollbackMatter` | 已具备 |
+| 会议 | `createMeeting`、`endMeeting`、`joinMeeting`、`leaveMeeting`、`listMeetings`、`getMeeting` | 已具备 |
+| 成员 | `createSocialAgent`、`updateSocialAgentProfile`、`setSocialAgentArchived`、资产接口、`getAgentCapabilities`、`updateAgentCapabilities` | 已具备 |
+| 市场 | 列表/详情/审核队列/招入（fork）/发布/审核/撤销；邀请=团队加人 | 已具备 |
+| 宿主控制 | `refreshModels`、`selectModel`、`selectHostMode`、`selectHostOption` | 已具备 |
+| 搜索 | `searchSocialMessages`、`searchScoped`（对话/事项/会议/成员） | 已具备 |
+| 设置 | `getApprovalPolicy` / `setApprovalPolicy`、`getSettings` / `updateSettings` | 已具备 |
 
-实现顺序：先补齐“P1 前需补”的加法，再开始 P1 外壳；每补一项，桥契约对应行改为“已具备”。
+v1 加法已全部补齐并标记为“已具备”（2026-12-12）。实现顺序仍是先桥后 P1；后续只允许加法，破坏性变更需改本节。
