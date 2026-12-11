@@ -28,6 +28,7 @@
     "source:check": "node scripts/source-structure.mjs",
     "check": "node scripts/check.mjs milestone",
     "ui:capture": "npm run ui:capture --workspace noema-desktop --",
+    "ui:e2e-fake-host": "npm run ui:e2e-fake-host --workspace noema-desktop --",
     "docs:check": "node scripts/maintenance.mjs docs",
     "figure:check": "node scripts/figure.mjs check",
     "figure:build": "node scripts/figure.mjs build all",

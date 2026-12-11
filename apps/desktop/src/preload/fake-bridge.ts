@@ -1,0 +1,243 @@
+/**
+ * 假宿主：只在 NOEMA_FAKE_UI_BRIDGE=1 时挂到 window.noema。
+ *
+ * 让界面在没有人、没有模型、没有数据库的机器上也能走完一次真实交互：
+ * 发消息得到回复、批准弹窗出现并可回答。数据是固定夹具，不写入任何库。
+ */
+type Listener = (event: Record<string, unknown>) => void;
+
+const listeners = new Set<Listener>();
+
+function emit(event: Record<string, unknown>) {
+  for (const listener of listeners) listener(event);
+}
+
+const agents = [
+  { id: 'noema', name: 'Noema', kind: 'noema', capabilities: ['read'] },
+  {
+    id: 'agent-lin',
+    name: '林',
+    kind: 'specialist',
+    capabilities: ['read', 'edit'],
+  },
+  { id: 'agent-yu', name: '余', kind: 'specialist', capabilities: ['read'] },
+];
+
+const messages: Array<Record<string, unknown>> = [];
+const approvals: Array<Record<string, unknown>> = [];
+const meetings: Array<Record<string, unknown>> = [];
+const teams = [
+  {
+    id: 'team-core',
+    name: '核心团队',
+    leadAgentId: 'agent-lin',
+    members: [
+      { agentId: 'agent-lin', name: '林', role: 'lead' },
+      { agentId: 'agent-yu', name: '余', role: 'member' },
+    ],
+  },
+];
+const projects = [
+  {
+    id: 'project-site',
+    name: '官网重做',
+    teamId: 'team-core',
+    summary: '把首页与定价页重做',
+  },
+];
+
+function socialState() {
+  return {
+    agents,
+    rooms: [
+      {
+        id: 'room-noema',
+        title: 'Noema',
+        kind: 'direct',
+        agentId: 'noema',
+        memberIds: [],
+        unread: 1,
+      },
+      {
+        id: 'room-agent-lin',
+        title: '林',
+        kind: 'direct',
+        agentId: 'agent-lin',
+        memberIds: ['agent-lin'],
+        unread: 0,
+      },
+    ],
+    teams,
+    projects,
+    models: [
+      { name: 'deepseek-chat', label: 'DeepSeek Chat' },
+      { name: 'deepseek-reasoner', label: 'DeepSeek Reasoner' },
+    ],
+    selectedModel: 'deepseek-chat',
+    hostModes: {
+      currentModeId: 'local',
+      available: [
+        { id: 'local', name: '本地' },
+        { id: 'host', name: '宿主' },
+      ],
+    },
+    hostOptions: [],
+    connected: true,
+    error: null,
+  };
+}
+
+function roomState(roomId: string) {
+  return {
+    room: {
+      id: roomId,
+      title: roomId === 'room-noema' ? 'Noema' : '林',
+      closedAt: null,
+    },
+    members: agents.map((agent) => ({
+      id: agent.id,
+      name: agent.name,
+      kind: agent.kind,
+    })),
+    messages: messages.filter((message) => message.roomId === roomId),
+    approvals: approvals.filter((approval) => approval.roomId === roomId),
+  };
+}
+
+function reply(roomId: string, agentId: string) {
+  const messageId = `msg-${messages.length + 1}-agent`;
+  messages.push({
+    id: messageId,
+    roomId,
+    role: 'agent',
+    agentId,
+    content: '收到，我在。这条回复来自假宿主。',
+    createdAt: new Date().toISOString(),
+    traces: [{ id: 'trace-1', label: '假宿主回复', status: 'done' }],
+  });
+  emit({ type: 'chat-turn-completed', roomId, messageId });
+  if (roomId === 'room-noema') {
+    approvals.push({
+      approvalId: 'approval-fake-1',
+      roomId,
+      title: '允许读取项目文件？',
+      options: [
+        { id: 'allow', label: '允许', kind: 'approve' },
+        { id: 'deny', label: '拒绝', kind: 'reject' },
+      ],
+    });
+    emit({
+      type: 'chat-approval',
+      roomId,
+      approvalId: 'approval-fake-1',
+      title: '允许读取项目文件？',
+      options: [
+        { id: 'allow', label: '允许', kind: 'approve' },
+        { id: 'deny', label: '拒绝', kind: 'reject' },
+      ],
+    });
+  }
+}
+
+export function createFakeBridge() {
+  const bridge = {
+    getSocialState: async () => socialState(),
+    getSocialRoom: async (roomId: string) => roomState(roomId),
+    markRoomRead: async () => undefined,
+    listUnreadCounts: async () => [],
+    listMatters: async () => [],
+    getMatterDetail: async () => null,
+    listMeetings: async (filter?: { status?: string }) =>
+      meetings.filter(
+        (meeting) => !filter?.status || meeting.status === filter.status,
+      ),
+    createMeeting: async (input: { topic: string }) => {
+      const meeting = {
+        id: `meeting-${meetings.length + 1}`,
+        topic: input.topic,
+        status: 'open',
+        participants: [],
+      };
+      meetings.push(meeting);
+      return meeting;
+    },
+    endMeeting: async (id: string) => {
+      const meeting = meetings.find((entry) => entry.id === id);
+      if (meeting) meeting.status = 'ended';
+      return meeting;
+    },
+    listMarketplaceListings: async () => [
+      {
+        id: 'official-frontend-engineer',
+        name: '前端工程师',
+        headline: '界面实现与验收',
+        description: '按设计稿实现界面，覆盖空/错/加载态。',
+        kind: 'official',
+        status: 'approved',
+      },
+    ],
+    listMarketplaceReviewQueue: async () => [],
+    forkMarketplaceListing: async () => socialState(),
+    getSettings: async () => ({
+      notifications: true,
+      workspaceRoot: 'C:/fixture/workspace',
+      mcpServersEnabled: true,
+      marketReview: 'user',
+      diagnosticsVerbose: false,
+    }),
+    updateSettings: async (patch: Record<string, unknown>) => ({
+      ...(await bridge.getSettings()),
+      ...patch,
+    }),
+    searchScoped: async (query: string) =>
+      query.trim()
+        ? [
+            { kind: 'room', id: 'room-noema', title: 'Noema' },
+            { kind: 'matter', id: 'matter-1', title: '验收首页' },
+          ]
+        : [],
+    getAgentCapabilities: async () => ({
+      tools: ['read_file'],
+      skills: ['frontend'],
+    }),
+    updateAgentCapabilities: async () => ({
+      tools: ['read_file'],
+      skills: ['frontend'],
+    }),
+    sendSocialMessage: async (input: {
+      roomId: string;
+      agentId: string;
+      text: string;
+    }) => {
+      messages.push({
+        id: `msg-${messages.length + 1}-user`,
+        roomId: input.roomId,
+        role: 'user',
+        content: input.text,
+        createdAt: new Date().toISOString(),
+        traces: [],
+      });
+      emit({ type: 'chat-turn-started', roomId: input.roomId });
+      setTimeout(() => reply(input.roomId, input.agentId), 50);
+      return { ok: true };
+    },
+    respondChatApproval: async (approvalId: string, optionId: string) => {
+      const index = approvals.findIndex(
+        (approval) => approval.approvalId === approvalId,
+      );
+      if (index >= 0) approvals.splice(index, 1);
+      emit({ type: 'chat-approval-resolved', approvalId, optionId });
+      return { ok: true };
+    },
+    selectModel: async () => ({ ok: true }),
+    selectHostMode: async () => ({ ok: true }),
+    selectHostOption: async () => ({ ok: true }),
+    onSocialEvent: (listener: Listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+  return bridge;
+}

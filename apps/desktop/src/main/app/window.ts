@@ -11,6 +11,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { redactSensitiveText } from '../../shared/text/sensitive-text.ts';
 import { captureUiSurfaces, surfacesFromEnv } from '../testing/ui-capture.ts';
+import { runUiFakeHostE2e } from '../testing/ui-fake-host-e2e.ts';
 import {
   createWindowPreferences,
   isInternalNavigation,
@@ -71,9 +72,14 @@ export function createMainWindow(options: MainWindowOptions): void {
     backgroundColor: '#fcfcfc',
     webPreferences: createWindowPreferences(
       path.join(options.dirname, 'preload.cjs'),
-      !app.isPackaged && options.socialWorkReverseSnapshotProbe
-        ? ['--noema-social-work-reverse-snapshot-probe']
-        : [],
+      [
+        ...(!app.isPackaged && options.socialWorkReverseSnapshotProbe
+          ? ['--noema-social-work-reverse-snapshot-probe']
+          : []),
+        ...(process.env.NOEMA_FAKE_UI_BRIDGE === '1'
+          ? ['--noema-fake-ui-bridge']
+          : []),
+      ],
     ),
   });
   options.setMainWindow(window);
@@ -98,6 +104,30 @@ export function createMainWindow(options: MainWindowOptions): void {
             });
           } catch (error) {
             options.writeRendererHealthLog('renderer-ui-capture-failed', {
+              error: error instanceof Error ? error.message : String(error),
+            });
+          } finally {
+            app.quit();
+          }
+        })();
+      }, delay).unref?.();
+    });
+  }
+  // 假宿主 E2E：NOEMA_FAKE_UI_E2E_DIR 给出目录就跑一次问答与批准，写完退出。
+  const uiFakeE2eDir = process.env.NOEMA_FAKE_UI_E2E_DIR;
+  if (uiFakeE2eDir) {
+    window.webContents.once('did-finish-load', () => {
+      const delay = Number(process.env.NOEMA_FAKE_UI_E2E_DELAY_MS) || 2_500;
+      setTimeout(() => {
+        void (async () => {
+          try {
+            const result = await runUiFakeHostE2e(window, uiFakeE2eDir);
+            options.writeRendererHealthLog('renderer-ui-fake-host-e2e', {
+              ok: result.ok,
+              steps: result.steps.map((step) => step.step),
+            });
+          } catch (error) {
+            options.writeRendererHealthLog('renderer-ui-fake-host-e2e-failed', {
               error: error instanceof Error ? error.message : String(error),
             });
           } finally {
@@ -255,16 +285,20 @@ export function createMainWindow(options: MainWindowOptions): void {
                   attempt: rendererMountRecoveryCount,
                   ...status,
                 });
-                void window.loadURL(rendererDevServerUrl).catch((error) => {
-                  options.writeRendererHealthLog(
-                    'renderer-mount-retry-failed',
-                    {
-                      attempt: rendererMountRecoveryCount,
-                      error:
-                        error instanceof Error ? error.message : String(error),
-                    },
-                  );
-                });
+                void window
+                  .loadURL(rebuildUrl ?? rendererDevServerUrl)
+                  .catch((error) => {
+                    options.writeRendererHealthLog(
+                      'renderer-mount-retry-failed',
+                      {
+                        attempt: rendererMountRecoveryCount,
+                        error:
+                          error instanceof Error
+                            ? error.message
+                            : String(error),
+                      },
+                    );
+                  });
                 return;
               }
               if (!options.smoke.hidden) window.show();
