@@ -72,6 +72,35 @@ export function Conversation({
     };
   }, [roomId]);
 
+  useEffect(() => {
+    const off = window.noema.onSocialEvent((event) => {
+      if (!('roomId' in event) || event.roomId !== roomId) return;
+      if (event.type === 'chat-message-delta') {
+        setRoom((current) => {
+          if (!current) return current;
+          const messages = current.messages.map((message) =>
+            message.id === event.messageId
+              ? { ...message, content: message.content + event.delta }
+              : message,
+          );
+          return { ...current, messages };
+        });
+      }
+      if (
+        event.type === 'chat-turn-completed' ||
+        event.type === 'chat-turn-interrupted' ||
+        event.type === 'chat-turn-failed' ||
+        event.type === 'chat-state-updated'
+      ) {
+        void window.noema
+          .getSocialRoom(roomId, { limit: 80 })
+          .then(setRoom)
+          .catch(() => {});
+      }
+    });
+    return off;
+  }, [roomId]);
+
   const agentById = useMemo(() => {
     const map = new Map<string, string>();
     for (const member of room?.members ?? []) map.set(member.id, member.name);
