@@ -507,6 +507,7 @@ export class RootAgent {
       label: model.label,
       routeKind: 'direct',
       executionStatus: 'ready',
+      ...(model.group ? { group: model.group } : {}),
     }));
     if (models.length > 0) {
       this.modelState = {
@@ -574,7 +575,11 @@ export class RootAgent {
   async setModel(name) {
     if (typeof name !== 'string' || !name.trim())
       throw new TypeError('请选择一个可用模型');
-    const { models } = await this.refreshModels();
+    // 用缓存的选择列表校验，别为一次切换再起一个宿主会话。
+    const models =
+      this.modelState.models.length > 0
+        ? this.modelState.models
+        : (await this.refreshModels()).models;
     if (!models.some((model) => model.name === name)) {
       throw new ModelProviderError(
         'model_unavailable',

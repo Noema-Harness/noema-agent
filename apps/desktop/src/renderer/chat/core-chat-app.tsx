@@ -1426,10 +1426,21 @@ export function CoreChatApp() {
                       void handleModelChange(event.target.value);
                     }}
                   >
-                    {modelOptions.map((option) => (
-                      <option key={option.name} value={option.name}>
-                        {option.label || option.name}
-                      </option>
+                    {Array.from(
+                      new Set(modelOptions.map((option) => option.group ?? '')),
+                    ).map((group) => (
+                      <optgroup
+                        key={group || 'default'}
+                        label={group || '其他'}
+                      >
+                        {modelOptions
+                          .filter((option) => (option.group ?? '') === group)
+                          .map((option) => (
+                            <option key={option.name} value={option.name}>
+                              {option.label || option.name}
+                            </option>
+                          ))}
+                      </optgroup>
                     ))}
                   </select>
                 </label>

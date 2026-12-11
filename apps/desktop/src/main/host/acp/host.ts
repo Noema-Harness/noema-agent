@@ -233,6 +233,7 @@ export function flattenConfigOptions(
         ? entry.options.map((choice) => ({
             value: choice.value,
             label: choice.name,
+            group: entry.name,
           }))
         : [{ value: entry.value, label: entry.name }],
     );
@@ -514,6 +515,7 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
         return (selector?.choices ?? []).map((choice) => ({
           value: choice.value,
           label: choice.label,
+          ...(choice.group ? { group: choice.group } : {}),
         }));
       } catch (error) {
         const tail = link.stderrTail();

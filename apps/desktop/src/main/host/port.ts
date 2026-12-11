@@ -90,11 +90,20 @@ export type HostConfigOption = Readonly<{
   id: string;
   name: string;
   currentValue: string | boolean | null;
-  choices: readonly Readonly<{ value: string; label: string }>[];
+  choices: readonly Readonly<{
+    value: string;
+    label: string;
+    group?: string;
+  }>[];
 }>;
 
 /** 宿主已经配置好的一个模型；value 是设给宿主的原值，label 只用于显示。 */
-export type HostModelChoice = Readonly<{ value: string; label: string }>;
+export type HostModelChoice = Readonly<{
+  value: string;
+  label: string;
+  /** provider 的显示名；宿主没分组时为 null */
+  group?: string;
+}>;
 
 export type HostSession = Readonly<{
   /** Noema 侧会话 id：宿主会话 id 变了它也不变 */

@@ -20,6 +20,8 @@ export interface NoemaModel {
   name: string;
   label: string;
   routeKind: 'router' | 'direct';
+  /** 宿主给的 provider 分组显示名 */
+  group?: string;
   executionStatus: 'ready' | 'needsKey' | 'exhausted' | null;
 }
 
