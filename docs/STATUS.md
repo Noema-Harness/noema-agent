@@ -31,6 +31,17 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
   会话状态机、任务/发现/签收记录、治理台与治理图已移除，开发直接改、`npm run check` 过门即可。
 
+## 组织模型修订（2026-12-11，用户裁决）
+
+- 层级：用户与 Noema 在决策层；团队常驻；项目属于团队；成员（agent）是原子执行单位，**不必属于团队**。
+- 项目负责人取消：团队负责人默认是其所有项目的负责人；界面不再有项目负责人选择器。
+- 常驻群聊取消，改为**会议**：负责人发起，参与 agent 在各自工具轨迹里显示"讨论中"，用户可随时进入/离开，不需要邀请用户；会议结束后 Noema 建立**事项**，状态待用户审核，确认后才发出。
+- 正式行为统一叫**事项**（立项/指派/里程碑/验收/变更/决定），工单只是 type=assignment；对话先于事项，事项回指来源对话或会议。
+- 对话窗口唯一：每个成员一条私聊，作者显式区分用户/Noema/该成员；当前 `renderChatTask` 把所有 assistant 标成「Noema」，属串位缺陷，待修。
+- 文档已改：PRODUCT 组织规则、ARCHITECTURE 3.1、UI-CONTRACT 的对象/表面矩阵。
+
+**未落地**：迁移（rooms.kind 加 meeting、social_meetings、social_decisions、formal_matters、消息作者字段）、前端 IA（对话并行入口、团队页内项目、会议与事项）、作者标注修复。
+
 ## 已查清：宿主只报官方 provider 的原因（2026-12-11）
 
 - 模型目录来自 profile 的 `llm-pi-ai.providers` 配置：官方 deepseek 来自 base 插件，自定义 provider（百度千帆、内网 openai-compatible 等）只存在于 `desktop` profile 的 patch 里。
