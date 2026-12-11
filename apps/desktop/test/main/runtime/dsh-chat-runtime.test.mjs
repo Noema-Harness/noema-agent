@@ -91,6 +91,20 @@ async function drain(runtime, options) {
   return chunks;
 }
 
+test('assistant messages from a member are attributed to that member', () => {
+  const task = renderChatTask([
+    { role: 'user', content: 'hi' },
+    {
+      role: 'assistant',
+      content: 'hello',
+      agentId: 'agent-x',
+      senderName: '阿明',
+    },
+  ]);
+  assert.match(task, /阿明：\nhello/u);
+  assert.doesNotMatch(task, /Noema：\nhello/u);
+});
+
 test('renders a bounded, role-labelled conversation for the host', () => {
   const task = renderChatTask([
     { role: 'system', content: 'stable instructions' },

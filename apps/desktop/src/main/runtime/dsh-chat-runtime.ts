@@ -24,7 +24,13 @@ type McpServerDescriptor = {
 type ToolSessionDescriptor = Omit<McpServerDescriptor, 'url'> & {
   url: string | null;
 };
-type ChatMessage = { role?: string; content?: unknown };
+type ChatMessage = {
+  role?: string;
+  content?: unknown;
+  /** 作者：'noema' 或成员 id；用户消息为空 */
+  agentId?: string | null;
+  senderName?: string | null;
+};
 
 function contentText(content: unknown) {
   if (typeof content === 'string') return content;
@@ -50,9 +56,15 @@ function renderChatTask(messages: ChatMessage[] | undefined) {
     '',
   ];
   for (const message of Array.isArray(messages) ? messages : []) {
+    // 作者由消息本身决定：assistant 不等于 Noema。
     const role =
       message?.role === 'assistant'
-        ? 'Noema'
+        ? message?.senderName ||
+          (message?.agentId === 'noema'
+            ? 'Noema'
+            : message?.agentId
+              ? '成员'
+              : 'Noema')
         : message?.role === 'system'
           ? '系统'
           : message?.role === 'tool'
