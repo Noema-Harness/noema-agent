@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Conversation } from './conversation';
 import {
   Button,
   EmptyState,
@@ -38,9 +39,27 @@ type SocialState = {
   agents: Agent[];
   rooms: Room[];
   teams?: Team[];
+  models?: Array<{ name: string; label: string; group?: string }>;
   selectedModel?: string | null;
+  hostModes?: {
+    currentModeId: string;
+    available: Array<{ id: string; name: string }>;
+  } | null;
+  hostOptions?: Array<{
+    id: string;
+    name: string;
+    currentValue: string | boolean | null;
+    choices: Array<{ value: string; label: string }>;
+  }>;
   connected?: boolean;
   error?: string | null;
+};
+
+type Approval = {
+  approvalId: string;
+  roomId: string;
+  title: string;
+  options: Array<{ id: string; label: string; kind: string }>;
 };
 
 type View = 'chat' | 'teams' | 'market' | 'settings';
@@ -52,6 +71,7 @@ function App() {
   const [selectedId, setSelectedId] = useState<string>('room-noema');
   const [unread, setUnread] = useState<Record<string, number>>({});
   const [refreshing, setRefreshing] = useState(false);
+  const [approvals, setApprovals] = useState<Approval[]>([]);
 
   useEffect(() => {
     const bridge = window.noema;
@@ -81,9 +101,28 @@ function App() {
       }
     };
     void load();
+    const off = window.noema?.onSocialEvent?.((event) => {
+      if (event.type === 'chat-approval') {
+        setApprovals((current) => [
+          ...current.filter((item) => item.approvalId !== event.approvalId),
+          {
+            approvalId: event.approvalId,
+            roomId: event.roomId,
+            title: event.title,
+            options: event.options,
+          },
+        ]);
+      }
+      if (event.type === 'chat-approval-resolved') {
+        setApprovals((current) =>
+          current.filter((item) => item.approvalId !== event.approvalId),
+        );
+      }
+    });
     const timer = setInterval(() => void load(), 3000);
     return () => {
       cancelled = true;
+      off?.();
       clearInterval(timer);
     };
   }, []);
@@ -99,11 +138,18 @@ function App() {
         { id: 'room-noema', title: 'Noema', meta: '常驻' },
         ...state.agents
           .filter((agent) => agent.kind === 'specialist' && !agent.archivedAt)
-          .map((agent) => ({
-            id: agent.id,
-            title: agent.name,
-            meta: agent.headline || '成员',
-          })),
+          .map((agent) => {
+            const room = state.rooms.find(
+              (candidate) =>
+                candidate.kind === 'direct' &&
+                candidate.memberIds.includes(agent.id),
+            );
+            return {
+              id: room?.id ?? 'room-noema',
+              title: agent.name,
+              meta: agent.headline || '成员',
+            };
+          }),
       ]
     : [];
 
@@ -226,18 +272,26 @@ function App() {
 
       <main className="n-main">
         {state ? (
-          <div className="n-main-placeholder">
-            <EmptyState
-              text={
-                view === 'chat'
-                  ? '对话内容将在 S2 接上。现在验证的是外壳与导航。'
-                  : '这个表面将在后续阶段接上。'
-              }
+          view === 'chat' ? (
+            <Conversation
+              roomId={selectedId}
+              provider={state}
+              approvals={approvals.filter(
+                (approval) => approval.roomId === selectedId,
+              )}
+              onApproval={(approvalId, optionId) => {
+                void window.noema.respondChatApproval(approvalId, optionId);
+              }}
+              onProviderChange={() => {}}
             />
-            <footer className="n-main-meta">
-              当前选择：{selectedId} · 模型：{state.selectedModel ?? '未选择'}
-            </footer>
-          </div>
+          ) : (
+            <div className="n-main-placeholder">
+              <EmptyState text="这个表面将在后续阶段接上。" />
+              <footer className="n-main-meta">
+                当前选择：{selectedId} · 模型：{state.selectedModel ?? '未选择'}
+              </footer>
+            </div>
+          )
         ) : (
           <LoadingState text="正在读取 Noema 状态…" />
         )}

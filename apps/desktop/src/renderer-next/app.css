@@ -80,11 +80,18 @@
 }
 
 .n-main {
-  padding: var(--noema-space-6);
+  padding: 0;
+  display: block;
+  overflow: hidden;
+}
+
+.n-main-placeholder {
+  margin: 64px auto;
+  max-width: 480px;
   display: grid;
-  align-content: center;
+  gap: var(--noema-space-3);
   justify-items: center;
-  gap: var(--noema-space-4);
+  text-align: center;
 }
 
 .n-main-placeholder {
@@ -98,4 +105,89 @@
 .n-main-meta {
   color: var(--noema-color-muted);
   font-size: var(--noema-font-size-1);
+}
+
+.n-conversation {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  height: 100%;
+  gap: var(--noema-space-3);
+  padding: var(--noema-space-4) var(--noema-space-5);
+}
+
+.n-conversation-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--noema-space-2);
+  font-size: var(--noema-font-size-3);
+}
+
+.n-messages {
+  overflow: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--noema-space-3);
+}
+
+.n-message {
+  border: 1px solid var(--noema-color-line);
+  border-radius: var(--noema-radius-md);
+  padding: var(--noema-space-3);
+  background: #fff;
+  display: grid;
+  gap: var(--noema-space-2);
+}
+
+.n-message[data-role='user'] {
+  background: var(--noema-color-panel);
+}
+
+.n-message header {
+  display: flex;
+  gap: var(--noema-space-2);
+  align-items: baseline;
+}
+
+.n-message header small {
+  color: var(--noema-color-muted);
+}
+
+.n-message-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.n-composer {
+  display: grid;
+  gap: var(--noema-space-2);
+  border-top: 1px solid var(--noema-color-line);
+  padding-top: var(--noema-space-3);
+}
+
+.n-control-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--noema-space-2);
+}
+
+.n-control-strip .n-field {
+  min-width: 140px;
+}
+
+.n-textarea {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  border: 1px solid var(--noema-color-line);
+  border-radius: var(--noema-radius-md);
+  padding: var(--noema-space-3);
+  font: inherit;
+  background: #fff;
+}
+
+.n-composer-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--noema-color-muted);
 }

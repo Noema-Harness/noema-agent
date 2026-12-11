@@ -190,3 +190,31 @@ export function NavItem({ children, active, onClick }: NavItemProps) {
     </button>
   );
 }
+
+type TextareaProps = {
+  value: string;
+  placeholder?: string;
+  onChange: (value: string) => void;
+  onKeyDown?: (event: {
+    key: string;
+    shiftKey: boolean;
+    preventDefault: () => void;
+  }) => void;
+};
+
+export function Textarea({
+  value,
+  placeholder,
+  onChange,
+  onKeyDown,
+}: TextareaProps) {
+  return (
+    <textarea
+      className="n-textarea"
+      value={value}
+      placeholder={placeholder}
+      onChange={(event) => onChange(event.target.value)}
+      onKeyDown={onKeyDown}
+    />
+  );
+}

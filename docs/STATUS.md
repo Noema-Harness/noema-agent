@@ -31,6 +31,13 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
   会话状态机、任务/发现/签收记录、治理台与治理图已移除，开发直接改、`npm run check` 过门即可。
 
+### S2 对话（进行中，2026-12-12）
+
+- 新增 `conversation.tsx`：读 `getSocialRoom`、按 agentId 标注作者、显示消息与 traces；审批卡经 `onSocialEvent` 接入；发送走 `sendSocialMessage`。
+- 控制条：模型/模式/宿主配置项经 `selectModel/selectHostMode/selectHostOption`。
+- 截图：`.work/ui-next8/chat.png`（新外壳 + 对话占位/空态与控制条）。
+- 未做：流式 delta 合并、假宿主 E2E、七态矩阵截图；抓图存在挂载竞态（ui-next9 回落到旧页），需在抓图脚本等待 root 挂载后再截。
+
 ### S1 外壳（2026-12-12）
 
 - `src/renderer-next` 增加 `app.tsx`/`app.css`/`renderer-next.html`：对话列表（Noema 置顶 + 每个成员，带未读）、团队列表、导航（对话/团队/市场/设置）与空/加载/错误态。
