@@ -218,15 +218,15 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 
 | 域 | 现有桥 | P1 前需补（加法） |
 | --- | --- | --- |
-| 会话与消息 | `getSocialState`、`getSocialRoom`、`sendSocialMessage`、`stopSocialReply`、`retrySocialReply`、`respondChatApproval` | 未读计数、`markRead` |
+| 会话与消息 | `getSocialState`、`getSocialRoom`、`sendSocialMessage`、`stopSocialReply`、`retrySocialReply`、`respondChatApproval`、`markRoomRead`、`listUnreadCounts` | — |
 | 团队 | `getSocialState`（teams/members） | `createTeam`、`updateTeam`、`addTeamMember`、`removeTeamMember`、`setTeamLead` |
 | 项目 | `createSocialProject`、`archiveSocialProject`、`restoreSocialProject`、`completeSocialProject`、计划读写 | — |
 | 事项 | `listMatters`、`createMatter`、`reviewMatter` | `getMatter`（含证据索引） |
-| 会议 | `createMeeting`、`endMeeting`、`joinMeeting`、`leaveMeeting`、`listMeetings` | `getMeeting` |
+| 会议 | `createMeeting`、`endMeeting`、`joinMeeting`、`leaveMeeting`、`listMeetings`、`getMeeting` | — |
 | 成员 | `createSocialAgent`、`updateSocialAgentProfile`、`setSocialAgentArchived`、资产接口 | `updateAgentCapabilities`（工具/技能/MCP/记忆/工作区/模型偏好） |
 | 市场 | 列表/审核队列/招入/发布/审核/撤销 | 条目详情（技能、工具建议、版本） |
 | 宿主控制 | `refreshModels`、`selectModel`、`selectHostMode`、`selectHostOption` | — |
 | 搜索 | `searchSocialMessages` | 范围参数（对话/事项/会议纪要/成员） |
-| 设置 | — | `getSettings` / `updateSettings`（D16 清单） |
+| 设置 | `getApprovalPolicy` / `setApprovalPolicy` | `getSettings` / `updateSettings`（D16 清单） |
 
 实现顺序：先补齐“P1 前需补”的加法，再开始 P1 外壳；每补一项，桥契约对应行改为“已具备”。

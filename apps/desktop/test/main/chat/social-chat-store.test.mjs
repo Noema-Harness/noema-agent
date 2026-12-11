@@ -3867,3 +3867,72 @@ test('meetings close into pending matters that need user review', () => {
     db.close();
   }
 });
+
+test('approval policy routes matters by type and only accepts known modes', () => {
+  const { db, social } = makeStores();
+  try {
+    const defaults = social.getApprovalPolicy();
+    assert.equal(defaults.assignment, 'auto');
+    assert.equal(defaults.launch, 'user');
+
+    const auto = social.createMatter({
+      type: 'assignment',
+      scope: 'agent',
+      scopeId: 'agent-x',
+      title: '自动批准',
+    });
+    assert.equal(auto.status, 'approved');
+
+    const routed = social.createMatter({
+      type: 'launch',
+      scope: 'team',
+      scopeId: 'team-x',
+      title: '待用户批准',
+    });
+    assert.equal(routed.status, 'pending_review');
+
+    const policy = social.setApprovalPolicy({ launch: 'auto', change: 'deny' });
+    assert.equal(policy.launch, 'auto');
+    const autoLaunch = social.createMatter({
+      type: 'launch',
+      scope: 'team',
+      scopeId: 'team-y',
+      title: '自动立项',
+    });
+    assert.equal(autoLaunch.status, 'approved');
+    const denied = social.createMatter({
+      type: 'change',
+      scope: 'project',
+      scopeId: 'p-x',
+      title: '禁止变更',
+    });
+    assert.equal(denied.status, 'cancelled');
+
+    assert.throws(
+      () => social.setApprovalPolicy({ launch: 'maybe' }),
+      /审核模式/u,
+    );
+  } finally {
+    db.close();
+  }
+});
+
+test('read markers track unread messages per room', () => {
+  const { db, social } = makeStores();
+  try {
+    social.markRoomRead('room-noema');
+    assert.equal(social.getRoomUnreadCount('room-noema'), 0);
+    db.prepare(
+      `INSERT INTO social_messages
+         (id, room_id, turn_id, role, agent_id, content, status, runtime, created_at, updated_at)
+       VALUES ('msg-unread-1', 'room-noema', 'turn-unread-1', 'assistant', 'noema', 'hello', 'complete', 'system', 'now', 'now')`,
+    ).run();
+    assert.equal(social.getRoomUnreadCount('room-noema'), 1);
+    const counts = social.listUnreadCounts();
+    assert.equal(counts.find((row) => row.roomId === 'room-noema').count, 1);
+    social.markRoomRead('room-noema');
+    assert.equal(social.getRoomUnreadCount('room-noema'), 0);
+  } finally {
+    db.close();
+  }
+});

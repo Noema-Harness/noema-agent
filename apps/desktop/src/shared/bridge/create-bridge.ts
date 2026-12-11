@@ -417,6 +417,12 @@ export function createBridge(
     endMeeting: (id: string, payload: unknown) =>
       call('noema:meeting-end', id, payload),
     listMeetings: (query?: unknown) => call('noema:meeting-list', query),
+    getMeeting: (id: string) => call('noema:meeting-get', id),
+    markRoomRead: (roomId: string) => call('noema:room-read', roomId),
+    listUnreadCounts: () => call('noema:unread-counts'),
+    getApprovalPolicy: () => call('noema:approval-policy-get'),
+    setApprovalPolicy: (policy: unknown) =>
+      call('noema:approval-policy-set', policy),
     listMatters: (query?: unknown) => call('noema:matters-list', query),
     reviewMatter: (id: string, decision: unknown) =>
       call('noema:matter-review', id, decision),

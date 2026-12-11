@@ -13,6 +13,11 @@ const CHANNELS = Object.freeze({
   meetingList: 'noema:meeting-list',
   mattersList: 'noema:matters-list',
   matterReview: 'noema:matter-review',
+  roomRead: 'noema:room-read',
+  unreadCounts: 'noema:unread-counts',
+  approvalPolicyGet: 'noema:approval-policy-get',
+  approvalPolicySet: 'noema:approval-policy-set',
+  meetingGet: 'noema:meeting-get',
   configureProvider: 'noema:configure-provider',
   configureWebSearch: 'noema:configure-web-search',
   clearWebSearch: 'noema:clear-web-search',
@@ -742,6 +747,17 @@ export function registerRootIpc({
   register(CHANNELS.mattersList, (query) =>
     socialChatService?.listMatters(query),
   );
+  register(CHANNELS.roomRead, (roomId) =>
+    socialChatService?.markRoomRead(roomId),
+  );
+  register(CHANNELS.unreadCounts, () => socialChatService?.listUnreadCounts());
+  register(CHANNELS.approvalPolicyGet, () =>
+    socialChatService?.getApprovalPolicy(),
+  );
+  register(CHANNELS.approvalPolicySet, (policy) =>
+    socialChatService?.setApprovalPolicy(policy),
+  );
+  register(CHANNELS.meetingGet, (id) => socialChatService?.getMeeting(id));
   register(CHANNELS.matterReview, (id, decision) =>
     socialChatService?.reviewMatter(id, decision),
   );

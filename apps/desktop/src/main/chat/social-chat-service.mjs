@@ -1995,6 +1995,30 @@ export class SocialChatService {
     return this.store.listMeetings(query ?? {});
   }
 
+  markRoomRead(roomId) {
+    const seq = this.store.markRoomRead(roomId);
+    this.emit({ type: 'social-state-changed' });
+    return { roomId, lastReadSeq: seq };
+  }
+
+  listUnreadCounts() {
+    return this.store.listUnreadCounts();
+  }
+
+  getApprovalPolicy() {
+    return this.store.getApprovalPolicy();
+  }
+
+  setApprovalPolicy(policy) {
+    const next = this.store.setApprovalPolicy(policy);
+    this.emit({ type: 'social-state-changed' });
+    return next;
+  }
+
+  getMeeting(meetingId) {
+    return this.store.getMeeting(meetingId);
+  }
+
   listMatters(query) {
     return this.store.listMatters(query ?? {});
   }

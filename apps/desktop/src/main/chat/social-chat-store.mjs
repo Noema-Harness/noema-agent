@@ -360,6 +360,62 @@ export class SocialChatStore {
     return { agentId: id, toolName: name, revoked: Boolean(revoked) };
   }
 
+  /** 标记房间已读到某个序号；不传则读到最新消息。 */
+  markRoomRead(roomId, uptoSeq = null) {
+    const id = requireText(roomId, '聊天 ID', 200);
+    const seq =
+      Number.isInteger(uptoSeq) && uptoSeq >= 0
+        ? uptoSeq
+        : (this.db
+            .prepare(
+              'SELECT COALESCE(MAX(seq), 0) AS seq FROM social_messages WHERE room_id = ?',
+            )
+            .get(id)?.seq ?? 0);
+    this.db
+      .prepare(
+        `INSERT INTO social_room_reads (room_id, reader, last_read_seq, updated_at)
+         VALUES (?, 'user', ?, ?)
+         ON CONFLICT(room_id, reader) DO UPDATE SET
+           last_read_seq = excluded.last_read_seq,
+           updated_at = excluded.updated_at`,
+      )
+      .run(id, seq, isoNow());
+    return seq;
+  }
+
+  /** 用户在某个房间的未读数：读标记之后、非用户自己发的消息。 */
+  getRoomUnreadCount(roomId) {
+    return (
+      this.db
+        .prepare(
+          `SELECT COUNT(m.seq) AS count
+           FROM social_messages AS m
+           LEFT JOIN social_room_reads AS r
+             ON r.room_id = m.room_id AND r.reader = 'user'
+           WHERE m.room_id = ?
+             AND m.seq > COALESCE(r.last_read_seq, 0)
+             AND m.role <> 'user'
+             AND m.status = 'complete'`,
+        )
+        .get(roomId)?.count ?? 0
+    );
+  }
+
+  listUnreadCounts() {
+    return this.db
+      .prepare(
+        `SELECT m.room_id AS roomId, COUNT(m.seq) AS count
+         FROM social_messages AS m
+         LEFT JOIN social_room_reads AS r
+           ON r.room_id = m.room_id AND r.reader = 'user'
+         WHERE m.seq > COALESCE(r.last_read_seq, 0)
+           AND m.role <> 'user'
+           AND m.status = 'complete'
+         GROUP BY m.room_id`,
+      )
+      .all();
+  }
+
   listRooms() {
     return this.db
       .prepare(`
@@ -840,7 +896,6 @@ export class SocialChatStore {
           title: decision.title ?? decision.text,
           brief: decision.brief ?? decision.text,
           sourceMeetingId: meeting.id,
-          status: 'pending_review',
         });
         matters.push(matter);
         insertDecision.run(
@@ -865,18 +920,71 @@ export class SocialChatStore {
     return { ...this.getMeeting(meeting.id), matters };
   }
 
+  /**
+   * 审核路由：按事项类型决定自动批准、送用户或禁止。
+   * 值只接受 'auto' | 'user' | 'deny'；只有用户路径可写。
+   */
+  getApprovalPolicy() {
+    const defaults = {
+      launch: 'user',
+      assignment: 'auto',
+      milestone: 'user',
+      acceptance: 'auto',
+      change: 'user',
+      decision: 'user',
+    };
+    const row = this.db
+      .prepare("SELECT value FROM app_settings WHERE key = 'approval_policy'")
+      .get();
+    if (!row) return defaults;
+    try {
+      const stored = JSON.parse(row.value);
+      return { ...defaults, ...stored };
+    } catch {
+      return defaults;
+    }
+  }
+
+  setApprovalPolicy(policy) {
+    if (!policy || typeof policy !== 'object') {
+      throw new TypeError('审核策略无效。');
+    }
+    const allowed = new Set(['auto', 'user', 'deny']);
+    const current = this.getApprovalPolicy();
+    const next = { ...current };
+    for (const [type, mode] of Object.entries(policy)) {
+      if (!(type in current)) throw new Error(`未知事项类型：${type}`);
+      if (!allowed.has(mode)) throw new Error('审核模式无效。');
+      next[type] = mode;
+    }
+    this.db
+      .prepare(
+        `INSERT INTO app_settings (key, value, updated_at) VALUES ('approval_policy', ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      )
+      .run(JSON.stringify(next), isoNow());
+    return next;
+  }
+
   createMatter({
     type = 'assignment',
     scope = 'agent',
     scopeId = null,
     title,
     brief = '',
-    status = 'draft',
+    status = null,
     sourceMeetingId = null,
     sourceMessageId = null,
   }) {
     const id = `matter-${randomUUID()}`;
     const now = isoNow();
+    const routedStatus =
+      status ??
+      (this.getApprovalPolicy()[type] === 'auto'
+        ? 'approved'
+        : this.getApprovalPolicy()[type] === 'deny'
+          ? 'cancelled'
+          : 'pending_review');
     this.db
       .prepare(
         `INSERT INTO formal_matters
@@ -891,7 +999,7 @@ export class SocialChatStore {
         scopeId,
         requireText(title, '事项标题', 200),
         String(brief ?? ''),
-        status,
+        routedStatus,
         sourceMeetingId,
         sourceMessageId,
         now,

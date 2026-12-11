@@ -1764,6 +1764,22 @@ export function migrateSocialChatSchema(
       if (foreignKeysOn) db.pragma('foreign_keys = ON');
     }
   }
+  if (current < 55 && targetVersion >= 55) {
+    db.transaction(() => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS social_room_reads (
+          room_id TEXT NOT NULL REFERENCES social_rooms(id) ON DELETE CASCADE,
+          reader TEXT NOT NULL DEFAULT 'user',
+          last_read_seq INTEGER NOT NULL DEFAULT 0,
+          updated_at TEXT NOT NULL,
+          PRIMARY KEY (room_id, reader)
+        );
+      `);
+      db.prepare(
+        'INSERT INTO social_schema_migrations(version, applied_at) VALUES (55, ?)',
+      ).run(isoNow());
+    })();
+  }
   if (current < 54 && targetVersion >= 54) {
     db.transaction(() => {
       // 项目必须归属团队；项目负责人由团队负责人派生，不再单独写。

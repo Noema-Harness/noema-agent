@@ -1736,6 +1736,15 @@ export interface NoemaBridge {
     payload: { minutes?: string; decisions?: Array<Record<string, unknown>> },
   ): Promise<unknown>;
   listMeetings(query?: { status?: string }): Promise<unknown>;
+  getMeeting(id: string): Promise<unknown>;
+  markRoomRead(
+    roomId: string,
+  ): Promise<{ roomId: string; lastReadSeq: number }>;
+  listUnreadCounts(): Promise<Array<{ roomId: string; count: number }>>;
+  getApprovalPolicy(): Promise<Record<string, string>>;
+  setApprovalPolicy(
+    policy: Record<string, string>,
+  ): Promise<Record<string, string>>;
   listMatters(query?: {
     scope?: string;
     scopeId?: string;
