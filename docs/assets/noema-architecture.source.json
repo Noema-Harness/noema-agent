@@ -3,7 +3,7 @@
   "purpose": "Noema 用户向架构图：已实现与计划分层。改 docs/ARCHITECTURE.md 后运行 npm run figure:build 重出图。",
   "source": {
     "doc": "docs/ARCHITECTURE.md",
-    "sha256": "c19b802385e9439c8b8ac120e3c273f98d363145155218ee4d792873c8098414",
+    "sha256": "3a2c7a908b06e593f0b8dfdd8928aee971670dc2bc50857136bf625c0fc38acf",
     "sections": [
       {
         "title": "2. 进程与依赖方向",
@@ -11,7 +11,7 @@
       },
       {
         "title": "3.1 AgentRuntime 核心",
-        "sha256": "abd00c834a7da6e7e620b13a1ea7bb6c7b5dbf9e57b02be967d3db15e5c825d6"
+        "sha256": "04503b9e57a9b44a80036406308f5292973265b4e8d489897c8ad23c099613ef"
       },
       {
         "title": "5. 一次执行的路径",
@@ -24,8 +24,8 @@
     ],
     "candidateSha256": "df8326c2910e99660a7f8e64bb365c2cc15994c107cae7dbb199e1aa7dedae26",
     "rationale": {
-      "text": "3.1 只改对话窗口的作者与会议线程说明，进程与依赖未变，图不需要改",
-      "sectionsDigest": "b5964827425998d3d78a935f0b1e134c7751e336f6233a35773fae5eabbfde67"
+      "text": "3.1 仅修正团队对象与会话说明，进程/依赖结构未变，图不需要改",
+      "sectionsDigest": "2801cb7c379c8e37ca096ab95fb94c65980831229ca78147122430f898e2c05b"
     }
   },
   "assets": {
@@ -40,7 +40,7 @@
       "bytes": 187281
     }
   },
-  "updatedAt": "2026-12-11T08:32:10.515Z",
+  "updatedAt": "2026-12-11T18:29:41.122Z",
   "candidate": {
     "schema_version": 1,
     "diagram_type": "architecture",

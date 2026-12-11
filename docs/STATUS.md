@@ -56,7 +56,7 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 作者归属：`renderChatTask` 按 `agentId`/`senderName` 标注，成员回复不再被当成 Noema。
 - 迁移 51：`social_meetings`、`social_meeting_participants`、`social_decisions`、`formal_matters`；`SOCIAL_SCHEMA_VERSION = 51`。
 - store：`createMeeting/getMeeting/listMeetings/endMeeting`、`createMatter/getMatter/listMatters/reviewMatter`；会议结束时按决定生成 `pending_review` 事项。
-- 测试：store 57/57（含会议→待审事项→审核通过），全量 check 通过。
+- 测试：store 65/65（会议、事项、团队、审核路由、未读、能力、搜索、设置）；全量 check 通过。
 
 后端已收口（2026-12-11）：
 
@@ -72,10 +72,10 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 项目负责人取消：团队负责人默认是其所有项目的负责人；界面不再有项目负责人选择器。
 - 常驻群聊取消，改为**会议**：负责人发起，参与 agent 在各自工具轨迹里显示"讨论中"，用户可随时进入/离开，不需要邀请用户；会议结束后 Noema 建立**事项**，状态待用户审核，确认后才发出。
 - 正式行为统一叫**事项**（立项/指派/里程碑/验收/变更/决定），工单只是 type=assignment；对话先于事项，事项回指来源对话或会议。
-- 对话窗口唯一：每个成员一条私聊，作者显式区分用户/Noema/该成员；当前 `renderChatTask` 把所有 assistant 标成「Noema」，属串位缺陷，待修。
+- 对话窗口唯一：每个成员一条私聊，作者显式区分用户/Noema/该成员；`renderChatTask` 已按 `agentId/senderName/authorName` 标注（`0ba9e7b`）。
 - 文档已改：PRODUCT 组织规则、ARCHITECTURE 3.1、UI-CONTRACT 的对象/表面矩阵。
 
-**已完成（后端）**：迁移 51–54（会议/决定/事项表、工单 matter_id、rooms 支持 meeting、项目必须归属团队且负责人由团队派生）、会议状态通知与 join/leave、事项审核、作者标注与上下文作者名。**未落地只剩前端 IA**（对话并行入口、团队页内项目、会议与事项的界面）。
+**已完成（后端）**：迁移 51–57（会议/决定/事项表、工单 matter_id、rooms 支持 meeting、项目必须归属团队且负责人由团队派生）、会议状态通知与 join/leave、事项审核、作者标注与上下文作者名。**未落地只剩前端 IA**（对话并行入口、团队页内项目、会议与事项的界面）。
 
 ## 已查清：宿主只报官方 provider 的原因（2026-12-11）
 

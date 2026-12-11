@@ -115,7 +115,7 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 
 ## 8. 尚未落地（均为前端/宿主侧，不是后端缺口）
 
-- 命令面板（宿主 `available_commands_update` 已由宿主发出；后端只差把事件转到渲染层，随前端重建一起做）。
+- 命令面板：宿主会发 `available_commands_update`，但当前 host 适配层未解析、未转发；属后端缺口，P2 前补。
 - 图片/附件直传（按宿主 `promptCapabilities`；当前附件只做文本提取）。
 - 用量在对话内的展示（`HostTurn.usage` 已落库，缺的是界面）。
 - 模型元信息（上下文窗口、输入模态、可用状态）：等宿主上报。
@@ -230,3 +230,11 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 | 设置 | `getApprovalPolicy` / `setApprovalPolicy`、`getSettings` / `updateSettings` | 已具备 |
 
 v1 加法已全部补齐并标记为“已具备”（2026-12-12）。实现顺序仍是先桥后 P1；后续只允许加法，破坏性变更需改本节。
+
+**已知缺口（不属于桥 v1，但影响 P1/P2）**
+
+- 团队创建、立项提案仍走原 proposal 流程，未统一走审核策略。
+- 宿主命令事件未解析/转发（见第 8 节）。
+- 回滚只落到事项状态，工作区文件快照/恢复未实现。
+- 设置项只做存储与校验，界面接线在 P1。
+- 搜索只做范围过滤，无多用户可见性模型（当前单用户）。
