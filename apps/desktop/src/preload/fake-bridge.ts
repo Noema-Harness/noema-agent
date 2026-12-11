@@ -73,7 +73,12 @@ const matters: Array<Record<string, unknown>> = [
         id: 'task-1',
         status: 'done',
         steps: [{ id: 'step-1', label: '实现首页' }],
-        fileChanges: [{ path: 'src/pages/home.tsx' }],
+        fileChanges: [
+          {
+            relativePath: 'src/pages/home.tsx',
+            diffText: '@@ -1 +1 @@\n-旧首页\n+新首页',
+          },
+        ],
         commandBatches: [],
       },
     ],

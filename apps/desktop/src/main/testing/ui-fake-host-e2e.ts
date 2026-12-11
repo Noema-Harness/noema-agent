@@ -180,6 +180,16 @@ const sendThreadScript = `(() => {
   return 'clicked';
 })()`;
 const threadSentScript = `document.body.innerText.includes('首页我看过了')`;
+const openDiffScript = `(() => {
+  const button = [...document.querySelectorAll('.n-team-view button')].find((candidate) =>
+    candidate.innerText.includes('src/pages/home.tsx'),
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const diffVisibleScript = `Boolean(document.querySelector('.n-diff'))`;
+
 const acceptMatterScript = `(() => {
   const button = [...document.querySelectorAll('.n-team-view button')].find((candidate) =>
     candidate.innerText.trim() === '验收',
@@ -498,6 +508,7 @@ export async function runUiFakeHostE2e(
       threadSentScript,
       '线程消息出现',
     );
+    await run('open-diff', openDiffScript, diffVisibleScript, 'diff 展开');
     await run(
       'accept-matter',
       acceptMatterScript,

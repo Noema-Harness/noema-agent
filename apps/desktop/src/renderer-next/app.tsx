@@ -128,6 +128,7 @@ function App() {
     unknown
   > | null>(null);
   const [meetingAgentPick, setMeetingAgentPick] = useState('');
+  const [diffKey, setDiffKey] = useState('');
   const [capsTools, setCapsTools] = useState('');
   const [capsSkills, setCapsSkills] = useState('');
   const [projectTitle, setProjectTitle] = useState('');
@@ -1259,10 +1260,26 @@ function App() {
                             />
                             {changes.map((change, index) => {
                               const row = change as Record<string, unknown>;
+                              const path = String(
+                                row.relativePath ?? row.path ?? '',
+                              );
+                              const key = `${String(task.id)}:${path}`;
+                              const diff = String(row.diffText ?? '');
                               return (
-                                <p className="n-muted" key={index}>
-                                  {String(row.path ?? row.filePath ?? '')}
-                                </p>
+                                <div key={index}>
+                                  <Button
+                                    onClick={() =>
+                                      setDiffKey(diffKey === key ? '' : key)
+                                    }
+                                  >
+                                    {path || '文件改动'}
+                                  </Button>
+                                  {diffKey === key && diff ? (
+                                    <pre className="n-diff">
+                                      {diff.slice(0, 4000)}
+                                    </pre>
+                                  ) : null}
+                                </div>
                               );
                             })}
                           </div>

@@ -256,3 +256,13 @@
 .n-search button {
   white-space: nowrap;
 }
+
+.n-diff {
+  max-height: 320px;
+  overflow: auto;
+  padding: var(--noema-space-2);
+  border-radius: var(--noema-radius-sm);
+  background: #f6f6f4;
+  font-size: var(--noema-font-size-1);
+  white-space: pre-wrap;
+}
