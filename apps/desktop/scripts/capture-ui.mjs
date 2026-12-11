@@ -40,6 +40,7 @@ const child = spawn(
     '--disable-gpu',
     // 走应用自己的测试入口：它设 userData 且跳过单实例锁，不会和用户正在用的 Noema 抢窗口。
     `--noema-e2e-user-data-dir=${userDataDir}`,
+    ...(process.env.NOEMA_UI_REBUILD === '1' ? ['--noema-ui-rebuild'] : []),
     `--user-data-dir=${userDataDir}`,
   ],
   {

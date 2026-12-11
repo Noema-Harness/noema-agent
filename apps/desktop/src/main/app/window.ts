@@ -151,12 +151,14 @@ export function createMainWindow(options: MainWindowOptions): void {
         rendererLoadRetryTimer = setTimeout(() => {
           rendererLoadRetryTimer = undefined;
           if (window.isDestroyed()) return;
-          void window.loadURL(rendererDevServerUrl).catch((error) => {
-            options.writeRendererHealthLog('dev-renderer-load-retry-failed', {
-              attempt: rendererLoadRetryCount,
-              error: error instanceof Error ? error.message : String(error),
+          void window
+            .loadURL(rebuildUrl ?? rendererDevServerUrl)
+            .catch((error) => {
+              options.writeRendererHealthLog('dev-renderer-load-retry-failed', {
+                attempt: rendererLoadRetryCount,
+                error: error instanceof Error ? error.message : String(error),
+              });
             });
-          });
         }, 500);
       },
     );
@@ -299,11 +301,17 @@ export function createMainWindow(options: MainWindowOptions): void {
   });
 
   const rebuildPage =
-    process.env.NOEMA_UI_REBUILD === '1' ? 'renderer-next.html' : 'index.html';
+    process.env.NOEMA_UI_REBUILD === '1' ||
+    process.argv.includes('--noema-ui-rebuild')
+      ? 'renderer-next.html'
+      : 'index.html';
+  const rebuildUrl = options.devServerUrl
+    ? new URL(rebuildPage, options.devServerUrl).toString()
+    : null;
   if (options.testRendererUrl) {
     void window.loadURL(options.testRendererUrl);
   } else if (options.devServerUrl) {
-    void window.loadURL(new URL(rebuildPage, options.devServerUrl).toString());
+    void window.loadURL(rebuildUrl ?? options.devServerUrl);
   } else {
     void window.loadFile(
       path.join(

@@ -35,14 +35,14 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 
 - `src/renderer-next` 增加 `app.tsx`/`app.css`/`renderer-next.html`：对话列表（Noema 置顶 + 每个成员，带未读）、团队列表、导航（对话/团队/市场/设置）与空/加载/错误态。
 - `window.ts` 用 `NOEMA_UI_REBUILD=1` 选择新入口；Vite 三个 HTML 入口（main/gallery/renderer-next），`vite build` 产出 `dist/renderer-next.html`。
-- 未做：S1 截图与 E2E（Electron 直接抓图进程崩溃，BrowserSkill 未安装）；市场/设置仅占位。
+- 截图：`NOEMA_UI_REBUILD=1 npm run ui:capture -- --surfaces chat --out .work/ui-next6` 已抓到新外壳（对话列表、导航、占位），manifest 在 `.work/ui-next6`；E2E 未做，市场/设置仅占位。
 
 ### S0 前端基础（2026-12-12）
 
 - 新增 `src/renderer-next`：`tokens.css`、`primitives.tsx`（Button/Field/Select/ListRow/TraceRow/ApprovalCard/Empty/Loading/Error/Dialog）、`gallery.tsx`。
 - `gallery.html` 作为 Vite 第二入口；`vite build` 产出 `dist/gallery.html`（构建通过）。
 - `source:check` 增加 renderer-next 门禁：primitives/gallery 之外禁止原生 select/input/button；`renderer-next` 已归类为独立层。
-- 未做：画廊截图（本机 BrowserSkill 未安装，Electron 抓图入口尚未指向 gallery）。
+- 画廊构建通过；截图随 S1 抓图路径可复用，尚未单独抓。
 
 ## S0 前后端语义补齐（2026-12-12）
 
