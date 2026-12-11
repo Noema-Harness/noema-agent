@@ -156,6 +156,36 @@ const meetingEndedScript = `![...document.querySelectorAll('.n-list-row')].some(
   row.innerText.includes('实测会议'),
 )`;
 
+const hireScript = `(() => {
+  const button = [...document.querySelectorAll('.n-team-view button')].find((candidate) =>
+    candidate.innerText.trim() === '招入',
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const hiredScript = `document.querySelector('.n-list-pane')?.innerText.includes('前端工程师') ?? false`;
+const fillMcpScript = `(() => {
+  const name = document.querySelector('input[placeholder="名称"]');
+  const url = document.querySelector('input[placeholder="http(s) 地址"]');
+  if (!name || !url) return 'no-inputs';
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  setter.call(name, '真宿主工具集');
+  name.dispatchEvent(new Event('input', { bubbles: true }));
+  setter.call(url, 'http://127.0.0.1:9000/mcp');
+  url.dispatchEvent(new Event('input', { bubbles: true }));
+  return 'filled';
+})()`;
+const addMcpScript = `(() => {
+  const button = [...document.querySelectorAll('.n-team-view button')].find((candidate) =>
+    candidate.innerText.trim() === '添加',
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const mcpAddedScript = `document.querySelector('.n-team-view')?.innerText.includes('真宿主工具集') ?? false`;
+
 const navMarketScript = `(() => {
   const button = [...document.querySelectorAll('.n-nav button, .n-nav a, .n-nav div')].find((candidate) =>
     candidate.textContent?.trim() === '市场',
@@ -238,7 +268,15 @@ export async function runUiRealHostE2e(
     );
     await run('confirm-end', confirmEndScript, meetingEndedScript, '会议结束');
     await run('view-市场', navMarketScript, marketScript, '市场条目');
+    await run('hire', hireScript, hiredScript, '市场招入');
     await run('view-设置', navSettingsScript, settingsScript, '设置项');
+    await run(
+      'fill-mcp',
+      fillMcpScript,
+      `Boolean(document.querySelector('input[placeholder="名称"]')?.value)`,
+      'MCP 表单可填',
+    );
+    await run('add-mcp', addMcpScript, mcpAddedScript, 'MCP 已添加');
     return { ok: true, steps };
   } catch (error) {
     try {

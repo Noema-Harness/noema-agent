@@ -786,6 +786,23 @@ export function registerRootIpc({
     socialChatService?.getMarketplaceListing(id),
   );
   register(CHANNELS.teamList, () => socialChatService?.listTeams());
+  register(
+    CHANNELS.mcpServersList,
+    (options = {}) => socialChatService?.listMcpServers(options) ?? [],
+  );
+  register(
+    CHANNELS.mcpServerUpsert,
+    (input) => socialChatService?.upsertMcpServer(input) ?? [],
+  );
+  register(
+    CHANNELS.mcpServerEnabled,
+    (serverId, enabled) =>
+      socialChatService?.setMcpServerEnabled(serverId, enabled) ?? [],
+  );
+  register(
+    CHANNELS.mcpServerDelete,
+    (serverId) => socialChatService?.deleteMcpServer(serverId) ?? [],
+  );
   register(CHANNELS.teamCreate, (input) =>
     socialChatService?.createTeam(input),
   );
