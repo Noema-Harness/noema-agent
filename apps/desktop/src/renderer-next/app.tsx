@@ -5,9 +5,11 @@ import {
   Button,
   EmptyState,
   ErrorState,
+  Field,
   ListRow,
   LoadingState,
   NavItem,
+  Select,
 } from './primitives';
 import './tokens.css';
 import './app.css';
@@ -86,6 +88,9 @@ function App() {
     string,
     unknown
   > | null>(null);
+  const [agentCaps, setAgentCaps] = useState<Record<string, unknown> | null>(
+    null,
+  );
 
   useEffect(() => {
     const bridge = window.noema;
@@ -197,6 +202,35 @@ function App() {
       cancelled = true;
     };
   }, [selectedId]);
+
+  const agentId = selectedId.startsWith('agent:') ? selectedId.slice(6) : null;
+  useEffect(() => {
+    if (!agentId) {
+      setAgentCaps(null);
+      return;
+    }
+    let cancelled = false;
+    void window.noema
+      .getAgentCapabilities(agentId)
+      .then((caps) => {
+        if (!cancelled) setAgentCaps(caps as Record<string, unknown>);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [agentId]);
+
+  const savePermission = (type: string, mode: string) => {
+    if (!agentId || !agentCaps) return;
+    const permissions = {
+      ...((agentCaps.permissions as Record<string, string> | undefined) ?? {}),
+      [type]: mode,
+    };
+    void window.noema
+      .updateAgentCapabilities(agentId, { permissions })
+      .then((next) => setAgentCaps(next as Record<string, unknown>));
+  };
 
   const conversations = state
     ? [
@@ -349,6 +383,70 @@ function App() {
               }}
               onProviderChange={() => {}}
             />
+          ) : agentId ? (
+            <div className="n-team-view">
+              <header className="n-team-header">
+                <strong>
+                  {state.agents.find((agent) => agent.id === agentId)?.name ??
+                    agentId}
+                </strong>
+                <small>个人空间</small>
+              </header>
+              {agentCaps ? (
+                <>
+                  <section>
+                    <h3>能力</h3>
+                    <p className="n-muted">
+                      工具：
+                      {((agentCaps.tools as string[]) ?? []).join('、') ||
+                        '未配置'}
+                    </p>
+                    <p className="n-muted">
+                      技能：
+                      {((agentCaps.skills as string[]) ?? []).join('、') ||
+                        '未配置'}
+                    </p>
+                    <p className="n-muted">
+                      记忆范围：{String(agentCaps.memoryScope ?? 'personal')} ·
+                      工作区：
+                      {String(agentCaps.workspace ?? 'none')}
+                    </p>
+                  </section>
+                  <section>
+                    <h3>权限</h3>
+                    {[
+                      'launch',
+                      'assignment',
+                      'milestone',
+                      'acceptance',
+                      'change',
+                      'decision',
+                    ].map((type) => (
+                      <Field key={type} label={type}>
+                        <Select
+                          ariaLabel={type}
+                          value={
+                            ((agentCaps.permissions as Record<
+                              string,
+                              string
+                            >) ?? {})[type] ?? 'inherit'
+                          }
+                          options={[
+                            { value: 'inherit', label: '继承全局' },
+                            { value: 'auto', label: '自动批准' },
+                            { value: 'user', label: '送用户确认' },
+                            { value: 'deny', label: '禁止' },
+                          ]}
+                          onChange={(value) => savePermission(type, value)}
+                        />
+                      </Field>
+                    ))}
+                  </section>
+                </>
+              ) : (
+                <LoadingState text="正在读取 Agent 空间…" />
+              )}
+            </div>
           ) : selectedId.startsWith('matter-') ? (
             <div className="n-team-view">
               {matterDetail ? (
@@ -483,6 +581,7 @@ function App() {
                       key={member.agentId}
                       title={member.name}
                       meta={member.role === 'lead' ? '负责人' : '成员'}
+                      onClick={() => setSelectedId(`agent:${member.agentId}`)}
                     />
                   ))}
                 </div>
