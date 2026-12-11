@@ -1764,6 +1764,56 @@ export function migrateSocialChatSchema(
       if (foreignKeysOn) db.pragma('foreign_keys = ON');
     }
   }
+  if (current < 53 && targetVersion >= 53) {
+    const foreignKeysOn = db.pragma('foreign_keys', { simple: true }) === 1;
+    if (foreignKeysOn) db.pragma('foreign_keys = OFF');
+    try {
+      db.transaction(() => {
+        db.exec(`
+          CREATE TABLE social_rooms_v53 (
+            id TEXT PRIMARY KEY,
+            kind TEXT NOT NULL CHECK (kind IN ('direct', 'group', 'meeting')),
+            title TEXT NOT NULL,
+            parent_room_id TEXT REFERENCES social_rooms(id) ON DELETE CASCADE,
+            origin_message_id TEXT REFERENCES social_messages(id) ON DELETE CASCADE,
+            closed_at TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          );
+          INSERT INTO social_rooms_v53
+            (id, kind, title, parent_room_id, origin_message_id, closed_at,
+             created_at, updated_at)
+          SELECT id, kind, title, parent_room_id, origin_message_id, closed_at,
+                 created_at, updated_at
+          FROM social_rooms;
+          DROP TABLE social_rooms;
+          ALTER TABLE social_rooms_v53 RENAME TO social_rooms;
+          CREATE INDEX IF NOT EXISTS social_rooms_parent_order
+            ON social_rooms(parent_room_id, closed_at, updated_at);
+        `);
+        db.prepare(
+          'INSERT INTO social_schema_migrations(version, applied_at) VALUES (53, ?)',
+        ).run(isoNow());
+      })();
+    } finally {
+      if (foreignKeysOn) db.pragma('foreign_keys = ON');
+    }
+  }
+  if (current < 52 && targetVersion >= 52) {
+    db.transaction(() => {
+      const columns = db
+        .prepare('PRAGMA table_info(social_work_tasks)')
+        .all() as Array<{ name: string }>;
+      if (!columns.some((column) => column.name === 'matter_id')) {
+        db.exec(
+          'ALTER TABLE social_work_tasks ADD COLUMN matter_id TEXT REFERENCES formal_matters(id) ON DELETE SET NULL',
+        );
+      }
+      db.prepare(
+        'INSERT INTO social_schema_migrations(version, applied_at) VALUES (52, ?)',
+      ).run(isoNow());
+    })();
+  }
   if (current < 51 && targetVersion >= 51) {
     db.transaction(() => {
       // 会议是临时线程：会议本身、参与者、决定与正式事项。

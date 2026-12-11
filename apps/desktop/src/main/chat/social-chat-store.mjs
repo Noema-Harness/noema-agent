@@ -2240,14 +2240,59 @@ export class SocialChatStore {
         .run(now, roomId);
     });
     createTask();
+    // 工单是事项的 assignment 子类型：创建时同步一条正式事项。
+    if (
+      !this.db
+        .prepare(
+          'SELECT matter_id AS matterId FROM social_work_tasks WHERE id = ?',
+        )
+        .get(id)?.matterId
+    ) {
+      const matter = this.createMatter({
+        type: 'assignment',
+        scope: projectId ? 'project' : 'agent',
+        scopeId: projectId ?? agentId,
+        title: normalizedPrompt.slice(0, 120),
+        brief: normalizedPrompt,
+        status: 'approved',
+        sourceMessageId: normalizedSourceMessageId,
+      });
+      this.db
+        .prepare('UPDATE social_work_tasks SET matter_id = ? WHERE id = ?')
+        .run(matter.id, id);
+    }
     return this.getSocialWorkTask(id);
+  }
+
+  syncMatterForTask(taskId, status, verificationStatus) {
+    const row = this.db
+      .prepare(
+        'SELECT matter_id AS matterId FROM social_work_tasks WHERE id = ?',
+      )
+      .get(taskId);
+    if (!row?.matterId) return;
+    const next =
+      status === 'completed'
+        ? verificationStatus === 'verified'
+          ? 'done'
+          : 'review'
+        : status === 'failed'
+          ? 'cancelled'
+          : status === 'interrupted'
+            ? 'review'
+            : 'running';
+    this.db
+      .prepare(
+        'UPDATE formal_matters SET status = ?, updated_at = ? WHERE id = ?',
+      )
+      .run(next, isoNow(), row.matterId);
   }
 
   getSocialWorkTask(taskId) {
     const row = this.db
       .prepare(`
         SELECT id, room_id AS roomId, agent_id AS agentId,
-               source_message_id AS sourceMessageId,
+               source_message_id AS sourceMessageId, matter_id AS matterId,
                workspace_path AS workspacePath, workspace_key AS workspaceKey,
                workspace_identity_json AS workspaceIdentityJson,
                task_prompt AS taskPrompt, model, runtime,
@@ -4234,6 +4279,7 @@ export class SocialChatStore {
           taskId,
         );
     })();
+    this.syncMatterForTask(taskId, status, outcome.verificationStatus);
     this.db
       .prepare('UPDATE social_rooms SET updated_at = ? WHERE id = ?')
       .run(now, this.getSocialWorkTask(taskId).roomId);
