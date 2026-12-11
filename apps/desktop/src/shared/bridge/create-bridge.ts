@@ -418,6 +418,15 @@ export function createBridge(
       call('noema:meeting-end', id, payload),
     listMeetings: (query?: unknown) => call('noema:meeting-list', query),
     getMeeting: (id: string) => call('noema:meeting-get', id),
+    getAgentCapabilities: (id: string) =>
+      call('noema:agent-capabilities-get', id),
+    updateAgentCapabilities: (id: string, patch: unknown) =>
+      call('noema:agent-capabilities-set', id, patch),
+    getSettings: () => call('noema:settings-get'),
+    updateSettings: (patch: unknown) => call('noema:settings-set', patch),
+    searchScoped: (query: string, scopes?: string[]) =>
+      call('noema:search-scoped', query, scopes),
+    getMarketplaceListing: (id: string) => call('noema:market-listing-get', id),
     listTeams: () => call('noema:team-list'),
     createTeam: (input: unknown) => call('noema:team-create', input),
     updateTeam: (id: string, patch: unknown) =>

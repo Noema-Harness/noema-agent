@@ -1060,6 +1060,115 @@ export class SocialChatStore {
    * 审核路由：按事项类型决定自动批准、送用户或禁止。
    * 值只接受 'auto' | 'user' | 'deny'；只有用户路径可写。
    */
+  /** 按范围搜索：对话、事项、会议、成员。 */
+  searchScoped(
+    query,
+    scopes = ['conversations', 'matters', 'meetings', 'agents'],
+  ) {
+    const text = requireText(query, '搜索词', 200);
+    const like = `%${text.replaceAll('%', '\\%').replaceAll('_', '\\_')}%`;
+    const results = [];
+    if (scopes.includes('conversations')) {
+      for (const hit of this.searchSocialMessages(text)) {
+        results.push({ ...hit, kind: 'conversation' });
+      }
+    }
+    if (scopes.includes('matters')) {
+      for (const row of this.db
+        .prepare(
+          `SELECT id, title, brief, status FROM formal_matters
+           WHERE title LIKE ? ESCAPE '\\' OR brief LIKE ? ESCAPE '\\'
+           ORDER BY updated_at DESC LIMIT 20`,
+        )
+        .all(like, like)) {
+        results.push({
+          kind: 'matter',
+          id: row.id,
+          title: row.title,
+          snippet: row.brief,
+          status: row.status,
+        });
+      }
+    }
+    if (scopes.includes('meetings')) {
+      for (const row of this.db
+        .prepare(
+          `SELECT id, topic, minutes, status FROM social_meetings
+           WHERE topic LIKE ? ESCAPE '\\' OR minutes LIKE ? ESCAPE '\\'
+           ORDER BY started_at DESC LIMIT 20`,
+        )
+        .all(like, like)) {
+        results.push({
+          kind: 'meeting',
+          id: row.id,
+          title: row.topic,
+          snippet: row.minutes ?? '',
+          status: row.status,
+        });
+      }
+    }
+    if (scopes.includes('agents')) {
+      for (const row of this.db
+        .prepare(
+          `SELECT id, name, headline FROM social_agents
+           WHERE name LIKE ? ESCAPE '\\' OR headline LIKE ? ESCAPE '\\'
+           ORDER BY updated_at DESC LIMIT 20`,
+        )
+        .all(like, like)) {
+        results.push({
+          kind: 'agent',
+          id: row.id,
+          title: row.name,
+          snippet: row.headline ?? '',
+        });
+      }
+    }
+    return results;
+  }
+
+  getSettings() {
+    const defaults = {
+      notifications: true,
+      workspaceRoot: null,
+      backupDirectory: null,
+      marketReview: 'user',
+    };
+    const row = this.db
+      .prepare("SELECT value FROM app_settings WHERE key = 'app_settings'")
+      .get();
+    if (!row) return defaults;
+    try {
+      return { ...defaults, ...JSON.parse(row.value) };
+    } catch {
+      return defaults;
+    }
+  }
+
+  updateSettings(patch) {
+    if (!patch || typeof patch !== 'object') {
+      throw new TypeError('设置无效。');
+    }
+    const current = this.getSettings();
+    const next = { ...current };
+    for (const [key, value] of Object.entries(patch)) {
+      if (!(key in current)) throw new Error(`未知设置项：${key}`);
+      if (key === 'notifications' && typeof value !== 'boolean') {
+        throw new Error('通知开关必须是布尔值。');
+      }
+      if (key === 'marketReview' && !['user', 'noema'].includes(value)) {
+        throw new Error('市场审核方无效。');
+      }
+      next[key] = value;
+    }
+    this.db
+      .prepare(
+        `INSERT INTO app_settings (key, value, updated_at) VALUES ('app_settings', ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      )
+      .run(JSON.stringify(next), isoNow());
+    return next;
+  }
+
   getApprovalPolicy() {
     const defaults = {
       launch: 'user',
@@ -2204,6 +2313,75 @@ export class SocialChatStore {
 
   appendAgentAssetRevision(input) {
     return this.agentAssets.appendAgentAssetRevision(input);
+  }
+
+  /** 能力配置：工具、技能、MCP、记忆范围、工作区、模型偏好。 */
+  getAgentCapabilities(agentId) {
+    const agent = this.getAgent(requireText(agentId, '成员', 120));
+    let stored = {};
+    try {
+      stored = JSON.parse(
+        this.db
+          .prepare(
+            'SELECT capabilities_json AS json FROM social_agents WHERE id = ?',
+          )
+          .get(agent.id)?.json ?? '{}',
+      );
+    } catch {
+      stored = {};
+    }
+    return {
+      agentId: agent.id,
+      tools: Array.isArray(stored.tools)
+        ? stored.tools
+        : (agent.capabilities ?? []),
+      skills: Array.isArray(stored.skills) ? stored.skills : [],
+      mcp: Array.isArray(stored.mcp) ? stored.mcp : [],
+      memoryScope: stored.memoryScope ?? 'personal',
+      workspace: stored.workspace ?? 'none',
+      modelPreference: stored.modelPreference ?? null,
+    };
+  }
+
+  updateAgentCapabilities(agentId, patch, actor = 'user') {
+    const current = this.getAgentCapabilities(agentId);
+    const next = {
+      tools: patch.tools ?? current.tools,
+      skills: patch.skills ?? current.skills,
+      mcp: patch.mcp ?? current.mcp,
+      memoryScope: patch.memoryScope ?? current.memoryScope,
+      workspace: patch.workspace ?? current.workspace,
+      modelPreference: patch.modelPreference ?? current.modelPreference,
+    };
+    if (!['personal', 'team', 'project'].includes(next.memoryScope)) {
+      throw new Error('记忆范围无效。');
+    }
+    if (!['none', 'project'].includes(next.workspace)) {
+      throw new Error('工作区绑定无效。');
+    }
+    for (const key of ['tools', 'skills', 'mcp']) {
+      if (!Array.isArray(next[key])) throw new Error(`${key} 必须是数组。`);
+    }
+    this.db.transaction(() => {
+      this.db
+        .prepare('UPDATE social_agents SET capabilities_json = ? WHERE id = ?')
+        .run(JSON.stringify(next), current.agentId);
+      this.db
+        .prepare(
+          `INSERT INTO social_agent_capability_revisions
+             (id, agent_id, before_json, after_json, actor, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          randomUUID(),
+          current.agentId,
+          JSON.stringify(current),
+          JSON.stringify(next),
+          String(actor ?? 'user'),
+          isoNow(),
+        );
+    })();
+    return this.getAgentCapabilities(current.agentId);
   }
 
   getAgent(agentId) {

@@ -3992,3 +3992,64 @@ test('matters can be accepted and rolled back into a change matter', () => {
     db.close();
   }
 });
+
+test('agent capabilities can be edited and keep a revision', () => {
+  const { db, social } = makeStores();
+  try {
+    const agent = social.createAgent({
+      name: '配置测试',
+      headline: '能力',
+      description: '测试用成员。',
+    });
+    const id = agent.members[0].id;
+    const before = social.getAgentCapabilities(id);
+    assert.equal(before.memoryScope, 'personal');
+    const after = social.updateAgentCapabilities(
+      id,
+      { tools: ['read_file'], skills: ['review'], memoryScope: 'project' },
+      'user',
+    );
+    assert.deepEqual(after.tools, ['read_file']);
+    assert.equal(after.memoryScope, 'project');
+    const revisions = db
+      .prepare(
+        'SELECT COUNT(*) AS count FROM social_agent_capability_revisions WHERE agent_id = ?',
+      )
+      .get(id);
+    assert.equal(revisions.count, 1);
+    assert.throws(
+      () => social.updateAgentCapabilities(id, { memoryScope: 'global' }),
+      /记忆范围/u,
+    );
+  } finally {
+    db.close();
+  }
+});
+
+test('settings validate known keys and scoped search spans matters and agents', () => {
+  const { db, social } = makeStores();
+  try {
+    const defaults = social.getSettings();
+    assert.equal(defaults.notifications, true);
+    const next = social.updateSettings({ notifications: false });
+    assert.equal(next.notifications, false);
+    assert.throws(() => social.updateSettings({ unknown: 1 }), /未知设置项/u);
+
+    social.createAgent({
+      name: '检索员',
+      headline: '搜索',
+      description: '测试用成员。',
+    });
+    social.createMatter({
+      type: 'assignment',
+      scope: 'agent',
+      scopeId: 'agent-x',
+      title: '检索目标事项',
+    });
+    const hits = social.searchScoped('检索', ['matters', 'agents']);
+    assert.ok(hits.some((hit) => hit.kind === 'matter'));
+    assert.ok(hits.some((hit) => hit.kind === 'agent'));
+  } finally {
+    db.close();
+  }
+});

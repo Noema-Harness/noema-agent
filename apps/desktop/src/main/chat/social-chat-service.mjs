@@ -1995,6 +1995,34 @@ export class SocialChatService {
     return this.store.listMeetings(query ?? {});
   }
 
+  getAgentCapabilities(agentId) {
+    return this.store.getAgentCapabilities(agentId);
+  }
+
+  updateAgentCapabilities(agentId, patch) {
+    const next = this.store.updateAgentCapabilities(
+      agentId,
+      patch ?? {},
+      'user',
+    );
+    this.emit({ type: 'social-state-changed' });
+    return next;
+  }
+
+  getSettings() {
+    return this.store.getSettings();
+  }
+
+  updateSettings(patch) {
+    const next = this.store.updateSettings(patch ?? {});
+    this.emit({ type: 'social-state-changed' });
+    return next;
+  }
+
+  searchScoped(query, scopes) {
+    return this.store.searchScoped(query, scopes);
+  }
+
   listTeams() {
     return this.store.listTeams();
   }

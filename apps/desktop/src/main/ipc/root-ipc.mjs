@@ -17,6 +17,12 @@ const CHANNELS = Object.freeze({
   matterAccept: 'noema:matter-accept',
   matterRollback: 'noema:matter-rollback',
   matterReview: 'noema:matter-review',
+  agentCapsGet: 'noema:agent-capabilities-get',
+  agentCapsSet: 'noema:agent-capabilities-set',
+  settingsGet: 'noema:settings-get',
+  settingsSet: 'noema:settings-set',
+  searchScoped: 'noema:search-scoped',
+  marketListingGet: 'noema:market-listing-get',
   teamList: 'noema:team-list',
   teamCreate: 'noema:team-create',
   teamUpdate: 'noema:team-update',
@@ -756,6 +762,22 @@ export function registerRootIpc({
   );
   register(CHANNELS.mattersList, (query) =>
     socialChatService?.listMatters(query),
+  );
+  register(CHANNELS.agentCapsGet, (id) =>
+    socialChatService?.getAgentCapabilities(id),
+  );
+  register(CHANNELS.agentCapsSet, (id, patch) =>
+    socialChatService?.updateAgentCapabilities(id, patch),
+  );
+  register(CHANNELS.settingsGet, () => socialChatService?.getSettings());
+  register(CHANNELS.settingsSet, (patch) =>
+    socialChatService?.updateSettings(patch),
+  );
+  register(CHANNELS.searchScoped, (query, scopes) =>
+    socialChatService?.searchScoped(query, scopes),
+  );
+  register(CHANNELS.marketListingGet, (id) =>
+    socialChatService?.getMarketplaceListing(id),
   );
   register(CHANNELS.teamList, () => socialChatService?.listTeams());
   register(CHANNELS.teamCreate, (input) =>

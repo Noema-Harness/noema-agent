@@ -1928,6 +1928,33 @@ export function migrateSocialChatSchema(
         'INSERT INTO social_schema_migrations(version, applied_at) VALUES (51, ?)',
       ).run(isoNow());
     })();
+    if (current < 57 && targetVersion >= 57) {
+      db.transaction(() => {
+        const columns = db
+          .prepare('PRAGMA table_info(social_agents)')
+          .all() as Array<{ name: string }>;
+        if (!columns.some((column) => column.name === 'capabilities_json')) {
+          db.exec(
+            'ALTER TABLE social_agents ADD COLUMN capabilities_json TEXT',
+          );
+        }
+        db.exec(`
+        CREATE TABLE IF NOT EXISTS social_agent_capability_revisions (
+          id TEXT PRIMARY KEY,
+          agent_id TEXT NOT NULL REFERENCES social_agents(id) ON DELETE CASCADE,
+          before_json TEXT,
+          after_json TEXT NOT NULL,
+          actor TEXT NOT NULL DEFAULT 'user',
+          created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS social_agent_capability_revisions_agent
+          ON social_agent_capability_revisions(agent_id, created_at DESC);
+      `);
+        db.prepare(
+          'INSERT INTO social_schema_migrations(version, applied_at) VALUES (57, ?)',
+        ).run(isoNow());
+      })();
+    }
     if (current < 56 && targetVersion >= 56) {
       const foreignKeysOn = db.pragma('foreign_keys', { simple: true }) === 1;
       if (foreignKeysOn) db.pragma('foreign_keys = OFF');

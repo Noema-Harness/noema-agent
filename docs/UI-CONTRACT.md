@@ -223,10 +223,10 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 | 项目 | `createSocialProject`、`archiveSocialProject`、`restoreSocialProject`、`completeSocialProject`、计划读写 | — |
 | 事项 | `listMatters`、`createMatter`、`reviewMatter`、`getMatter`、`getMatterDetail`、`acceptMatter`、`rollbackMatter` | — |
 | 会议 | `createMeeting`、`endMeeting`、`joinMeeting`、`leaveMeeting`、`listMeetings`、`getMeeting` | — |
-| 成员 | `createSocialAgent`、`updateSocialAgentProfile`、`setSocialAgentArchived`、资产接口 | `updateAgentCapabilities`（工具/技能/MCP/记忆/工作区/模型偏好） |
-| 市场 | 列表/审核队列/招入/发布/审核/撤销 | 条目详情（技能、工具建议、版本） |
+| 成员 | `createSocialAgent`、`updateSocialAgentProfile`、`setSocialAgentArchived`、资产接口、`getAgentCapabilities`、`updateAgentCapabilities` | — |
+| 市场 | 列表/详情/审核队列/招入（fork）/发布/审核/撤销；邀请=团队加人 | — |
 | 宿主控制 | `refreshModels`、`selectModel`、`selectHostMode`、`selectHostOption` | — |
-| 搜索 | `searchSocialMessages` | 范围参数（对话/事项/会议纪要/成员） |
-| 设置 | `getApprovalPolicy` / `setApprovalPolicy` | `getSettings` / `updateSettings`（D16 清单） |
+| 搜索 | `searchSocialMessages`、`searchScoped`（对话/事项/会议/成员） | — |
+| 设置 | `getApprovalPolicy` / `setApprovalPolicy`、`getSettings` / `updateSettings` | — |
 
 实现顺序：先补齐“P1 前需补”的加法，再开始 P1 外壳；每补一项，桥契约对应行改为“已具备”。

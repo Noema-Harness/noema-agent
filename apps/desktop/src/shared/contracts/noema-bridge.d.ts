@@ -1737,6 +1737,14 @@ export interface NoemaBridge {
   ): Promise<unknown>;
   listMeetings(query?: { status?: string }): Promise<unknown>;
   getMeeting(id: string): Promise<unknown>;
+  getAgentCapabilities(id: string): Promise<unknown>;
+  updateAgentCapabilities(id: string, patch: unknown): Promise<unknown>;
+  getSettings(): Promise<Record<string, unknown>>;
+  updateSettings(
+    patch: Record<string, unknown>,
+  ): Promise<Record<string, unknown>>;
+  searchScoped(query: string, scopes?: string[]): Promise<unknown[]>;
+  getMarketplaceListing(id: string): Promise<unknown>;
   listTeams(): Promise<unknown>;
   createTeam(input: {
     title: string;
