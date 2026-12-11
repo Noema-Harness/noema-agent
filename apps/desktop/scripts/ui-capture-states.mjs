@@ -28,7 +28,13 @@ for (const state of states) {
   const outDir = path.join(outRoot, `ui-state-${state}`);
   const result = spawnSync(
     process.execPath,
-    ['scripts/capture-ui.mjs', '--surfaces', 'chat', '--out', outDir],
+    [
+      'scripts/capture-ui.mjs',
+      '--surfaces',
+      readOption('surfaces', 'all'),
+      '--out',
+      outDir,
+    ],
     {
       cwd: desktopRoot,
       env: {

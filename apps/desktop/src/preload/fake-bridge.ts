@@ -35,6 +35,7 @@ const teams = [
   {
     id: 'team-core',
     name: '核心团队',
+    title: '核心团队',
     leadAgentId: 'agent-lin',
     members: [
       { agentId: 'agent-lin', name: '林', role: 'lead' },
@@ -46,6 +47,7 @@ const projects = [
   {
     id: 'project-site',
     name: '官网重做',
+    title: '官网重做',
     teamId: 'team-core',
     summary: '把首页与定价页重做',
   },

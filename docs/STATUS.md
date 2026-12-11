@@ -35,7 +35,8 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 
 - 新外壳成为默认且唯一渲染入口（`renderer-next.html`）；删除旧 `src/renderer`、`index.html` 入口与旧渲染层测试，`source:check` 入口改为 `renderer-next/app.tsx`，`renderer-next` 纳入平台/跨层规则。
 - 视觉层仍是 `tokens.css` + `primitives.tsx`；对话页把执行器状态横幅移到正文顶部，列表只放对话，搜索行横排。
-- 七态截图：`npm run ui:capture-states`（假宿主把界面推到 ready/empty/loading/error/offline/denied，各抓一张）；对话页六态已核对（ready/empty/loading/error/offline/denied），错误态列表与正文一致显示失败与重试；busy 只在发送瞬间出现，未单独抓图。
+- 七态截图：`npm run ui:capture-states`（默认全部表面；假宿主把界面推到 ready/empty/loading/error/offline/denied）；对话页六态已核对，错误态列表与正文一致显示失败与重试。busy 只在发送瞬间出现，未单独抓图。
+- 假宿主 E2E 扩展：同一轮里切团队/市场/设置并断言各自内容可见（`view-团队/市场/设置`）。
 - 事项详情可补线程消息；团队页可新建团队；设置可改工作区、MCP 与诊断。项目创建仍走 `createSocialProject`（桥没有 teamId 参数），未做界面入口。
 
 ### S5 市场/设置/搜索（2026-12-12）

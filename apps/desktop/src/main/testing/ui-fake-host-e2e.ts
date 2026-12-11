@@ -76,6 +76,24 @@ const authorScript = `(() => {
   return text.includes('用户') && text.includes('Noema');
 })()`;
 
+function navScript(label: string) {
+  return `(() => {
+  const button = Array.from(document.querySelectorAll('.n-nav button, .n-nav a, .n-nav div')).find((candidate) =>
+    candidate.textContent?.trim() === '${label}',
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+}
+
+const navTeamsScript = navScript('团队');
+const navMarketScript = navScript('市场');
+const navSettingsScript = navScript('设置');
+const teamsScript = `document.body.innerText.includes('核心团队')`;
+const marketScript = `document.body.innerText.includes('前端工程师')`;
+const settingsScript = `document.body.innerText.includes('工作区根目录')`;
+
 export async function runUiFakeHostE2e(
   window: BrowserWindow,
   outDir: string,
@@ -127,6 +145,17 @@ export async function runUiFakeHostE2e(
     if (allowed !== 'clicked') throw new Error(`批准未触发：${allowed}`);
     await poll(window, approvalGoneScript, '批准卡片消失');
     record('approval-answered', 'gone');
+
+    for (const [label, script, ready, waitFor] of [
+      ['团队', navTeamsScript, teamsScript, '团队列表出现'],
+      ['市场', navMarketScript, marketScript, '市场条目出现'],
+      ['设置', navSettingsScript, settingsScript, '设置项出现'],
+    ] as const) {
+      const moved = await evaluate<string>(window, script);
+      if (moved !== 'clicked') throw new Error(`切换到${label}失败：${moved}`);
+      await poll(window, ready, waitFor);
+      record(`view-${label}`, 'visible');
+    }
 
     return { ok: true, steps };
   } catch (error) {

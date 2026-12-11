@@ -99,6 +99,9 @@ function App() {
   const [teamName, setTeamName] = useState('');
   const [workspaceDraft, setWorkspaceDraft] = useState('');
   const [listings, setListings] = useState<Array<Record<string, unknown>>>([]);
+  const [reviewQueue, setReviewQueue] = useState<
+    Array<Record<string, unknown>>
+  >([]);
   const [settings, setSettings] = useState<Record<string, unknown> | null>(
     null,
   );
@@ -530,6 +533,111 @@ function App() {
             ) : (
               <EmptyState text="市场里还没有已通过的条目。" />
             )}
+            <section>
+              <h3>发布成员</h3>
+              <div className="n-list">
+                {(state?.agents ?? [])
+                  .filter((agent) => agent.kind === 'specialist')
+                  .map((agent) => (
+                    <div className="n-list-row" key={agent.id}>
+                      <span>{agent.name}</span>
+                      <Button
+                        onClick={() => {
+                          void window.noema
+                            .publishMemberToMarket(agent.id)
+                            .then(() =>
+                              window.noema.listMarketplaceReviewQueue(),
+                            )
+                            .then((queue) =>
+                              setReviewQueue(
+                                queue as unknown as Array<
+                                  Record<string, unknown>
+                                >,
+                              ),
+                            );
+                        }}
+                      >
+                        分享到市场
+                      </Button>
+                    </div>
+                  ))}
+              </div>
+            </section>
+            <section>
+              <h3>待审核</h3>
+              {reviewQueue.length ? (
+                <div className="n-list">
+                  {reviewQueue.map((listing) => (
+                    <div className="n-list-row" key={String(listing.id)}>
+                      <span>
+                        {String(listing.name ?? listing.id)}
+                        <small className="n-muted">
+                          {String(listing.headline ?? '')}
+                        </small>
+                      </span>
+                      <span className="n-row">
+                        <Button
+                          variant="primary"
+                          onClick={() => {
+                            void window.noema
+                              .reviewMarketplaceListing(String(listing.id), {
+                                decision: 'approve',
+                              })
+                              .then(() =>
+                                Promise.all([
+                                  window.noema.listMarketplaceListings({
+                                    status: 'approved',
+                                    limit: 50,
+                                  }),
+                                  window.noema.listMarketplaceReviewQueue(),
+                                ]),
+                              )
+                              .then(([approved, queue]) => {
+                                setListings(
+                                  approved as unknown as Array<
+                                    Record<string, unknown>
+                                  >,
+                                );
+                                setReviewQueue(
+                                  queue as unknown as Array<
+                                    Record<string, unknown>
+                                  >,
+                                );
+                              });
+                          }}
+                        >
+                          通过
+                        </Button>
+                        <Button
+                          variant="danger"
+                          onClick={() => {
+                            void window.noema
+                              .reviewMarketplaceListing(String(listing.id), {
+                                decision: 'reject',
+                                note: '未通过界面审核',
+                              })
+                              .then(() =>
+                                window.noema.listMarketplaceReviewQueue(),
+                              )
+                              .then((queue) =>
+                                setReviewQueue(
+                                  queue as unknown as Array<
+                                    Record<string, unknown>
+                                  >,
+                                ),
+                              );
+                          }}
+                        >
+                          拒绝
+                        </Button>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="n-muted">没有待审核的条目。</p>
+              )}
+            </section>
           </>
         ) : null}
 
