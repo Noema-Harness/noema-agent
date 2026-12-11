@@ -958,10 +958,6 @@ async function startNoema() {
               recordDiagnosticEvent(diagnosticForFile(event));
           },
           toolSession: chatToolSession,
-          modelBaseUrl: providerSecretStore?.getBaseUrl() ?? null,
-          modelEnv: providerSecretStore?.isConfigured()
-            ? { NOEMA_MODEL_API_KEY: providerSecretStore.get() ?? '' }
-            : null,
           getPermissionMode: () =>
             (rootStore?.getExecutionPermissions()?.externalFiles ?? 'ask') as
               | 'read-only'

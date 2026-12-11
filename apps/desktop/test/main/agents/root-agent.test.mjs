@@ -199,75 +199,52 @@ test('turn-specific citation guidance follows prior conversation for cache reuse
   store.close();
 });
 
-test('first connection selects the configured provider default when available', async () => {
+test('first connection selects the first host model', async () => {
   const store = new RootStore(':memory:');
-  const provider = {
-    baseUrl: 'http://127.0.0.1:31415/v1',
-    listModels: async () => [
-      { name: 'free-router', label: 'FreeLLMAPI 免费路由' },
-      { name: 'auto:noema-free', label: 'Noema 免费模型链' },
-    ],
-  };
   const agent = new RootAgent({
     store,
-    provider,
-    secretStore: createSecretStore(),
-  });
-
-  const state = await agent.refreshModels();
-
-  assert.equal(state.selectedModel, 'free-router');
-  assert.equal(store.getSelectedModel(), 'free-router');
-  store.close();
-});
-
-test('host models carry the app when Noema has no gateway', async () => {
-  const store = new RootStore(':memory:');
-  const provider = {
-    baseUrl: 'https://api.deepseek.com/v1',
-    listModels: async () => {
-      throw new Error('no API key');
-    },
-  };
-  const agent = new RootAgent({
-    store,
-    provider,
+    provider: { baseUrl: 'https://api.deepseek.com/v1' },
     secretStore: createSecretStore(),
     listHostModels: async () => [
       {
         value: '["deepseek-account","deepseek-flash"]',
         label: 'deepseek-flash',
       },
+      {
+        value: '["deepseek-account","deepseek-v4-pro"]',
+        label: 'deepseek-v4-pro',
+      },
     ],
   });
 
   const state = await agent.refreshModels();
 
-  assert.equal(state.connected, true);
-  assert.equal(state.models.length, 1);
-  assert.equal(state.models[0].label, 'deepseek-flash');
   assert.equal(state.selectedModel, '["deepseek-account","deepseek-flash"]');
-  assert.equal(state.error, null);
+  assert.equal(
+    store.getSelectedModel(),
+    '["deepseek-account","deepseek-flash"]',
+  );
+  assert.equal(state.models.length, 2);
   store.close();
 });
 
-test('first connection selects the first provider model when the preferred model is absent', async () => {
+test('no host models means no chat, and the gateway cannot fill in', async () => {
   const store = new RootStore(':memory:');
-  const provider = {
-    baseUrl: 'http://127.0.0.1:31415/v1',
-    listModels: async () => [
-      { name: 'free-router', label: 'FreeLLMAPI 免费路由' },
-    ],
-  };
   const agent = new RootAgent({
     store,
-    provider,
+    provider: {
+      baseUrl: 'https://api.deepseek.com/v1',
+      listModels: async () => [{ name: 'gateway-only', label: 'gateway' }],
+    },
     secretStore: createSecretStore(),
+    listHostModels: async () => [],
   });
 
   const state = await agent.refreshModels();
 
-  assert.equal(state.selectedModel, 'free-router');
+  assert.equal(state.connected, false);
+  assert.deepEqual(state.models, []);
+  assert.match(state.error, /执行器没有列出可用模型/u);
   store.close();
 });
 
@@ -1932,7 +1909,12 @@ test('stores FreeLLMAPI connection status without exposing the API key', async (
       { name: 'free-router', label: 'FreeLLMAPI 免费路由' },
     ],
   };
-  const agent = new RootAgent({ store, provider, secretStore });
+  const agent = new RootAgent({
+    store,
+    provider,
+    secretStore,
+    listHostModels: async () => [{ value: '["host","m1"]', label: 'm1' }],
+  });
   const state = await agent.configureProvider({
     baseUrl: 'http://127.0.0.1:31415',
     apiKey: 'sensitive-test-key',

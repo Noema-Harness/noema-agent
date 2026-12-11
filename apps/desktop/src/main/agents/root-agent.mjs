@@ -498,30 +498,16 @@ export class RootAgent {
       try {
         hostModels = [...((await this.listHostModels()) ?? [])];
       } catch {
-        // 宿主没答上来不等于没有模型：网关或后续重试仍可能给出。
         hostModels = [];
       }
     }
-    let gatewayModels = [];
-    let gatewayError = null;
-    try {
-      gatewayModels = await this.provider.listModels();
-    } catch (error) {
-      gatewayError =
-        error?.message || '无法连接模型服务。请检查地址、网络和凭据后重试。';
-    }
-    // 宿主自己的 provider 优先：它就是这一轮真正会执行的那个。
-    const models = [
-      ...hostModels.map((model) => ({
-        name: model.value,
-        label: model.label,
-        routeKind: 'direct',
-        executionStatus: 'ready',
-      })),
-      ...gatewayModels.filter(
-        (model) => !hostModels.some((host) => host.value === model.name),
-      ),
-    ];
+    // 模型只有宿主这一个来源：Noema 不再自己连模型服务，也不合并网关清单。
+    const models = hostModels.map((model) => ({
+      name: model.value,
+      label: model.label,
+      routeKind: 'direct',
+      executionStatus: 'ready',
+    }));
     if (models.length > 0) {
       this.modelState = {
         connected: true,
@@ -529,21 +515,14 @@ export class RootAgent {
         error: null,
         checking: false,
       };
-      const selectedModel = this.store.getSelectedModel();
-      if (!selectedModel) {
-        const defaultName =
-          hostModels[0]?.value ??
-          (models.find((model) => model.name === 'deepseek-flash') ?? models[0])
-            .name;
-        this.store.setSelectedModel(defaultName);
+      if (!this.store.getSelectedModel()) {
+        this.store.setSelectedModel(models[0].name);
       }
     } else {
       this.modelState = {
         connected: false,
         models: [],
-        error:
-          gatewayError ??
-          '没有可用的模型：先在执行器里配置 provider，或在设置里添加模型服务。',
+        error: '执行器没有列出可用模型。先在执行器里配置 provider，再刷新。',
         checking: false,
       };
     }

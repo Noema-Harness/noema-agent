@@ -50,15 +50,6 @@ export async function createAgentRuntime(
   let dshProjectExecutor: ReturnType<typeof createHostWorkAdapter> | null =
     null;
   try {
-    const rawBaseUrl = providerSecretStore.getBaseUrl() ?? null;
-    const baseUrl =
-      providerSecretStore.isConfigured() &&
-      typeof rawBaseUrl === 'string' &&
-      rawBaseUrl
-        ? rawBaseUrl.endsWith('/v1')
-          ? rawBaseUrl
-          : `${rawBaseUrl.replace(/\/+$/u, '')}/v1`
-        : null;
     // 宿主管模型：即使 Noema 没配网关，后台 agent 也能用宿主自己的 provider 跑。
     const host = firstHost({ userDataPath });
     if (await host.probe()) {
@@ -66,12 +57,6 @@ export async function createAgentRuntime(
         rootStore.getExecutionPermissions().externalFiles ?? 'ask';
       dshProjectExecutor = createHostWorkAdapter({
         host,
-        providerBaseUrl: baseUrl,
-        // 没配网关时必须返回 null，而不是空串：null 才表示"走宿主自己的 provider"。
-        getApiKey: () =>
-          providerSecretStore.isConfigured()
-            ? (providerSecretStore.get() ?? null)
-            : null,
         getPermissionMode: () =>
           (rootStore.getExecutionPermissions().externalFiles ?? 'ask') as
             | 'read-only'
