@@ -29,6 +29,7 @@
     "check": "node scripts/check.mjs milestone",
     "ui:capture": "npm run ui:capture --workspace noema-desktop --",
     "ui:e2e-fake-host": "npm run ui:e2e-fake-host --workspace noema-desktop --",
+    "ui:e2e-real-host": "npm run ui:e2e-real-host --workspace noema-desktop --",
     "ui:capture-states": "npm run ui:capture-states --workspace noema-desktop --",
     "docs:check": "node scripts/maintenance.mjs docs",
     "figure:check": "node scripts/figure.mjs check",

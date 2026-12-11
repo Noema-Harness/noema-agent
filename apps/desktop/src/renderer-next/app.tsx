@@ -584,8 +584,9 @@ function App() {
                 disabled={!teamName.trim() || !state?.agents.length}
                 onClick={() => {
                   const lead =
-                    state?.agents.find((agent) => agent.kind === 'core') ??
-                    state?.agents[0];
+                    state?.agents.find(
+                      (agent) => agent.kind === 'specialist',
+                    ) ?? state?.agents[0];
                   if (!lead) return;
                   void window.noema
                     .createTeam({
@@ -1702,6 +1703,7 @@ function App() {
                       ) : null}
                       <Button
                         variant="danger"
+                        disabled={member.role === 'lead'}
                         onClick={() => {
                           void window.noema
                             .removeTeamMember(selectedTeam.id, member.agentId)
@@ -1740,7 +1742,11 @@ function App() {
           />
           <Button
             variant="primary"
-            disabled={!agentName.trim() || !agentHeadline.trim()}
+            disabled={
+              !agentName.trim() ||
+              !agentHeadline.trim() ||
+              !agentDescription.trim()
+            }
             onClick={() => {
               void window.noema
                 .createSocialAgent({

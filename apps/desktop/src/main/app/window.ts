@@ -12,6 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { redactSensitiveText } from '../../shared/text/sensitive-text.ts';
 import { captureUiSurfaces, surfacesFromEnv } from '../testing/ui-capture.ts';
 import { runUiFakeHostE2e } from '../testing/ui-fake-host-e2e.ts';
+import { runUiRealHostE2e } from '../testing/ui-real-host-e2e.ts';
 import {
   createWindowPreferences,
   isInternalNavigation,
@@ -131,6 +132,30 @@ export function createMainWindow(options: MainWindowOptions): void {
             });
           } catch (error) {
             options.writeRendererHealthLog('renderer-ui-fake-host-e2e-failed', {
+              error: error instanceof Error ? error.message : String(error),
+            });
+          } finally {
+            app.quit();
+          }
+        })();
+      }, delay).unref?.();
+    });
+  }
+  // 真宿主 E2E：NOEMA_UI_REAL_E2E_DIR 给出目录就用真实桥跑一遍管理动作。
+  const uiRealE2eDir = process.env.NOEMA_UI_REAL_E2E_DIR;
+  if (uiRealE2eDir) {
+    window.webContents.once('did-finish-load', () => {
+      const delay = Number(process.env.NOEMA_UI_REAL_E2E_DELAY_MS) || 3_000;
+      setTimeout(() => {
+        void (async () => {
+          try {
+            const result = await runUiRealHostE2e(window, uiRealE2eDir);
+            options.writeRendererHealthLog('renderer-ui-real-host-e2e', {
+              ok: result.ok,
+              steps: result.steps.map((step) => step.step),
+            });
+          } catch (error) {
+            options.writeRendererHealthLog('renderer-ui-real-host-e2e-failed', {
               error: error instanceof Error ? error.message : String(error),
             });
           } finally {
