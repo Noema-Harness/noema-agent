@@ -18,14 +18,27 @@ function emit(event: Record<string, unknown>) {
 }
 
 const agents = [
-  { id: 'noema', name: 'Noema', kind: 'noema', capabilities: ['read'] },
+  {
+    id: 'noema',
+    name: 'Noema',
+    kind: 'noema',
+    headline: '执行者',
+    capabilities: ['read'],
+  },
   {
     id: 'agent-lin',
     name: '林',
     kind: 'specialist',
+    headline: '界面实现',
     capabilities: ['read', 'edit'],
   },
-  { id: 'agent-yu', name: '余', kind: 'specialist', capabilities: ['read'] },
+  {
+    id: 'agent-yu',
+    name: '余',
+    kind: 'specialist',
+    headline: '资料核对',
+    capabilities: ['read'],
+  },
 ];
 
 const messages: Array<Record<string, unknown>> = [];
@@ -53,28 +66,30 @@ const projects = [
   },
 ];
 
+const rooms = [
+  {
+    id: 'room-noema',
+    title: 'Noema',
+    kind: 'direct',
+    agentId: 'noema',
+    memberIds: [],
+    unread: 1,
+  },
+  {
+    id: 'room-agent-lin',
+    title: '林',
+    kind: 'direct',
+    agentId: 'agent-lin',
+    memberIds: ['agent-lin'],
+    unread: 0,
+  },
+];
+
 function socialState() {
   const empty = fakeState === 'empty';
   return {
     agents: empty ? [] : agents,
-    rooms: [
-      {
-        id: 'room-noema',
-        title: 'Noema',
-        kind: 'direct',
-        agentId: 'noema',
-        memberIds: [],
-        unread: 1,
-      },
-      {
-        id: 'room-agent-lin',
-        title: '林',
-        kind: 'direct',
-        agentId: 'agent-lin',
-        memberIds: ['agent-lin'],
-        unread: 0,
-      },
-    ],
+    rooms,
     teams: empty ? [] : teams,
     projects: empty ? [] : projects,
     models: [
@@ -167,6 +182,38 @@ export function createFakeBridge() {
       meetings.filter(
         (meeting) => !filter?.status || meeting.status === filter.status,
       ),
+    createSocialAgent: async (input: { name: string; headline: string }) => {
+      const agent = {
+        id: `agent-${agents.length + 1}`,
+        name: input.name,
+        kind: 'specialist',
+        headline: input.headline,
+        capabilities: ['read'],
+      };
+      agents.push(agent);
+      const room = {
+        id: `room-${agent.id}`,
+        title: input.name,
+        kind: 'direct',
+        agentId: agent.id,
+        memberIds: [agent.id],
+        unread: 0,
+      };
+      rooms.push(room);
+      return { room };
+    },
+    updateSocialAgentProfile: async (input: {
+      agentId: string;
+      name: string;
+      headline: string;
+    }) => {
+      const agent = agents.find((entry) => entry.id === input.agentId);
+      if (agent) {
+        agent.name = input.name;
+        agent.headline = input.headline;
+      }
+      return agent;
+    },
     chooseProjectWorkspace: async () => ({
       workspacePath: '/fixture/new-project',
       identity: { kind: 'fixture', path: '/fixture/new-project' },

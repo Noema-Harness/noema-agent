@@ -10,6 +10,7 @@ import {
   LoadingState,
   NavItem,
   Select,
+  Dialog,
   TextInput,
   Textarea,
 } from './primitives';
@@ -101,6 +102,13 @@ function App() {
   const [capsTools, setCapsTools] = useState('');
   const [capsSkills, setCapsSkills] = useState('');
   const [projectTitle, setProjectTitle] = useState('');
+  const [creatingAgent, setCreatingAgent] = useState(false);
+  const [agentName, setAgentName] = useState('');
+  const [agentHeadline, setAgentHeadline] = useState('');
+  const [agentDescription, setAgentDescription] = useState('');
+  const [profileName, setProfileName] = useState('');
+  const [profileHeadline, setProfileHeadline] = useState('');
+  const [profileDescription, setProfileDescription] = useState('');
   const [projectWorkspace, setProjectWorkspace] = useState<{
     workspacePath: string;
     identity: unknown;
@@ -327,6 +335,17 @@ function App() {
   }, [agentCaps]);
 
   useEffect(() => {
+    if (!agentId || !state) return;
+    const agent = state.agents.find((candidate) => candidate.id === agentId);
+    if (!agent) return;
+    setProfileName(agent.name ?? '');
+    setProfileHeadline(agent.headline ?? '');
+    setProfileDescription(
+      (agent as unknown as { description?: string }).description ?? '',
+    );
+  }, [agentId, state]);
+
+  useEffect(() => {
     if (view !== 'market' || !listings.length) return;
     if (listings.some((listing) => String(listing.id) === selectedId)) return;
     setSelectedId(String(listings[0]?.id ?? ''));
@@ -491,6 +510,11 @@ function App() {
                     还没有成员。去市场招入，或新建一位伙伴。
                   </p>
                 ) : null}
+                <div className="n-row">
+                  <Button onClick={() => setCreatingAgent(true)}>
+                    新建伙伴
+                  </Button>
+                </div>
               </div>
             ) : null}
           </>
@@ -865,6 +889,39 @@ function App() {
               </strong>
               <small>个人空间</small>
             </header>
+            <section>
+              <h3>资料</h3>
+              <Field label="名字">
+                <TextInput value={profileName} onChange={setProfileName} />
+              </Field>
+              <Field label="一句话介绍">
+                <TextInput
+                  value={profileHeadline}
+                  onChange={setProfileHeadline}
+                />
+              </Field>
+              <Textarea
+                value={profileDescription}
+                placeholder="他负责什么、怎么工作"
+                onChange={setProfileDescription}
+              />
+              <Button
+                variant="primary"
+                disabled={!profileName.trim() || !profileHeadline.trim()}
+                onClick={() => {
+                  void window.noema
+                    .updateSocialAgentProfile({
+                      agentId,
+                      name: profileName.trim(),
+                      headline: profileHeadline.trim(),
+                      description: profileDescription.trim(),
+                    })
+                    .then(refreshState);
+                }}
+              >
+                保存资料
+              </Button>
+            </section>
             {agentCaps ? (
               <>
                 <section>
@@ -1419,6 +1476,45 @@ function App() {
           </div>
         )}
       </main>
+      {creatingAgent ? (
+        <Dialog title="新建伙伴" onClose={() => setCreatingAgent(false)}>
+          <Field label="名字">
+            <TextInput value={agentName} onChange={setAgentName} />
+          </Field>
+          <Field label="一句话介绍">
+            <TextInput value={agentHeadline} onChange={setAgentHeadline} />
+          </Field>
+          <Textarea
+            value={agentDescription}
+            placeholder="他负责什么、怎么工作"
+            onChange={setAgentDescription}
+          />
+          <Button
+            variant="primary"
+            disabled={!agentName.trim() || !agentHeadline.trim()}
+            onClick={() => {
+              void window.noema
+                .createSocialAgent({
+                  name: agentName.trim(),
+                  headline: agentHeadline.trim(),
+                  description: agentDescription.trim(),
+                  projectWork: true,
+                })
+                .then((created) => {
+                  setCreatingAgent(false);
+                  setAgentName('');
+                  setAgentHeadline('');
+                  setAgentDescription('');
+                  setSelectedId(created.room.id);
+                  return window.noema.getSocialState();
+                })
+                .then((next) => setState(next as SocialState));
+            }}
+          >
+            创建
+          </Button>
+        </Dialog>
+      ) : null}
     </div>
   );
 }

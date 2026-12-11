@@ -146,6 +146,43 @@ const yuLeadScript = `(() => {
   );
   return Boolean(row && row.innerText.includes('负责人'));
 })()`;
+const openCreateAgentScript = `(() => {
+  const button = [...document.querySelectorAll('button')].find((candidate) =>
+    candidate.innerText.includes('新建伙伴'),
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const fillAgentScript = `(() => {
+  const dialog = document.querySelector('.n-dialog');
+  if (!dialog) return 'no-dialog';
+  const inputs = dialog.querySelectorAll('input');
+  if (inputs.length < 2) return 'few-inputs';
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  setter.call(inputs[0], '小周');
+  inputs[0].dispatchEvent(new Event('input', { bubbles: true }));
+  setter.call(inputs[1], '资料核对');
+  inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
+  const area = dialog.querySelector('textarea');
+  if (area) {
+    const areaSetter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+    areaSetter.call(area, '负责来源与事实核对。');
+    area.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  return 'filled';
+})()`;
+const createAgentScript = `(() => {
+  const dialog = document.querySelector('.n-dialog');
+  const button = dialog && [...dialog.querySelectorAll('button')].find((candidate) =>
+    candidate.innerText.trim() === '创建',
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const agentCreatedScript = `![...document.querySelectorAll('.n-dialog')].length && document.body.innerText.includes('小周')`;
+
 const fillProjectScript = `(() => {
   const input = document.querySelector('input[placeholder="项目名称"]');
   if (!input) return 'no-input';
@@ -299,6 +336,24 @@ export async function runUiFakeHostE2e(
       record(label, 'done');
     };
 
+    await run(
+      'open-create-agent',
+      openCreateAgentScript,
+      `Boolean(document.querySelector('.n-dialog'))`,
+      '新建伙伴对话框',
+    );
+    await run(
+      'fill-agent',
+      fillAgentScript,
+      `Boolean(document.querySelector('.n-dialog input')?.value)`,
+      '伙伴资料可填',
+    );
+    await run(
+      'create-agent',
+      createAgentScript,
+      agentCreatedScript,
+      '伙伴创建',
+    );
     await run('view-团队', navTeamsScript, teamsScript, '团队列表出现');
     await run('enter-team', enterTeamScript, teamViewScript, '团队成员出现');
     await run('remove-member', removeYuScript, noYuScript, '成员被移出');
