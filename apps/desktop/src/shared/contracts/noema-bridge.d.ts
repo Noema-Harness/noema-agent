@@ -1504,6 +1504,7 @@ export interface NoemaBridge {
     brief: string;
     agentIds: string[];
     leadAgentId?: string | null;
+    teamId?: string | null;
     originRoomId?: string;
     sourceMessageId?: string | null;
     workspacePath?: string | null;

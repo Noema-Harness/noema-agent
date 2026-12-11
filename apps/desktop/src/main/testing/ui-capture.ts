@@ -64,18 +64,6 @@ async function clickByText(window: BrowserWindow, text: string) {
   )) as boolean;
 }
 
-async function clickByAriaLabel(window: BrowserWindow, label: string) {
-  return (await evaluate(
-    window,
-    `(() => {
-    const target = document.querySelector('[aria-label=${JSON.stringify(label)}]');
-    if (!target) return false;
-    target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    return true;
-  })()`,
-  )) as boolean;
-}
-
 async function setViewport(
   window: BrowserWindow,
   width: number,
@@ -107,8 +95,6 @@ async function resetToChat(window: BrowserWindow) {
 const SIDEBAR = [
   { id: 'chat', label: '对话', text: '对话' },
   { id: 'team', label: '团队', text: '团队' },
-  { id: 'projects', label: '项目', text: '项目' },
-  { id: 'members', label: '成员', text: '成员' },
   { id: 'market', label: '市场', text: '市场' },
 ] as const;
 
@@ -120,9 +106,51 @@ export const UI_SURFACES: UiSurface[] = [
     enter: (window) => clickByText(window, item.text),
   })),
   {
+    id: 'team-detail',
+    label: '团队详情',
+    enter: async (window) => {
+      await clickByText(window, '团队');
+      return (await evaluate(
+        window,
+        `(() => {
+          const row = document.querySelector('.n-list-row');
+          if (!row) return false;
+          row.click();
+          return true;
+        })()`,
+      )) as boolean;
+    },
+    settleMs: 800,
+  },
+  {
+    id: 'agent-space',
+    label: 'Agent 个人空间',
+    enter: async (window) => {
+      await clickByText(window, '团队');
+      await evaluate(
+        window,
+        `(() => {
+          const row = document.querySelector('.n-list-row');
+          row?.click();
+        })()`,
+      );
+      await wait(300);
+      return (await evaluate(
+        window,
+        `(() => {
+          const member = document.querySelector('.n-team-view .n-list-row [role="button"]');
+          if (!member) return false;
+          member.click();
+          return true;
+        })()`,
+      )) as boolean;
+    },
+    settleMs: 1_000,
+  },
+  {
     id: 'settings',
-    label: '设置对话框',
-    enter: (window) => clickByAriaLabel(window, '设置'),
+    label: '设置',
+    enter: (window) => clickByText(window, '设置'),
     settleMs: 1_200,
   },
   {

@@ -911,6 +911,7 @@ export class SocialProjectStore {
     sourceMessageId = null,
     agentIds,
     leadAgentId = null,
+    teamId = null,
     workspacePath = null,
     workspaceIdentity = null,
   }) {
@@ -932,9 +933,24 @@ export class SocialProjectStore {
       throw new TypeError('项目需要 Noema 和至少一位专业成员。');
     }
     const uniqueAgentIds = [...new Set(agentIds.map((id) => id.trim()))];
+    const normalizedTeamId = teamId
+      ? requireText(teamId, '团队 ID', 200)
+      : null;
+    const existingTeam = normalizedTeamId
+      ? this.db
+          .prepare(`
+            SELECT id, lead_agent_id AS leadAgentId, group_room_id AS groupRoomId
+            FROM social_teams
+            WHERE id = ? AND archived_at IS NULL
+          `)
+          .get(normalizedTeamId)
+      : null;
+    if (normalizedTeamId && !existingTeam) {
+      throw new Error('团队不存在或已归档。');
+    }
     const normalizedLeadAgentId = leadAgentId
       ? requireText(leadAgentId, '项目负责人 ID', 200)
-      : null;
+      : (existingTeam?.leadAgentId ?? null);
     if (
       normalizedLeadAgentId &&
       normalizedLeadAgentId !== 'noema' &&
@@ -1007,23 +1023,25 @@ export class SocialProjectStore {
       uniqueAgentIds.forEach((agentId, position) =>
         insertGroupMember.run(groupRoomId, agentId, position),
       );
-      const teamId = `team-${projectId}`;
-      this.db
-        .prepare(`
-          INSERT INTO social_teams
-            (id, title, brief, status, lead_agent_id, group_room_id,
-             created_at, updated_at, archived_at)
-          VALUES (?, ?, ?, 'active', ?, ?, ?, ?, NULL)
-        `)
-        .run(
-          teamId,
-          normalizedTitle,
-          normalizedBrief,
-          normalizedLeadAgentId,
-          groupRoomId,
-          now,
-          now,
-        );
+      const projectTeamId = existingTeam?.id ?? `team-${projectId}`;
+      if (!existingTeam) {
+        this.db
+          .prepare(`
+            INSERT INTO social_teams
+              (id, title, brief, status, lead_agent_id, group_room_id,
+               created_at, updated_at, archived_at)
+            VALUES (?, ?, ?, 'active', ?, ?, ?, ?, NULL)
+          `)
+          .run(
+            projectTeamId,
+            normalizedTitle,
+            normalizedBrief,
+            normalizedLeadAgentId,
+            groupRoomId,
+            now,
+            now,
+          );
+      }
       this.db
         .prepare(`
           INSERT INTO social_projects
@@ -1042,7 +1060,7 @@ export class SocialProjectStore {
           normalizedWorkspacePath,
           normalizedWorkspacePath ? JSON.stringify(workspaceIdentity) : null,
           normalizedLeadAgentId,
-          teamId,
+          projectTeamId,
           now,
           now,
         );
@@ -1075,7 +1093,8 @@ export class SocialProjectStore {
         VALUES (?, ?, ?, ?)
       `);
       const insertTeamMember = this.db.prepare(`
-        INSERT INTO social_team_members (team_id, agent_id, role, joined_at)
+        INSERT OR IGNORE INTO social_team_members
+          (team_id, agent_id, role, joined_at)
         VALUES (?, ?, ?, ?)
       `);
       for (const { agent, roomId } of sessionRooms) {
@@ -1083,7 +1102,7 @@ export class SocialProjectStore {
         insertSessionMember.run(roomId, agent.id);
         insertProjectSession.run(projectId, agent.id, roomId, now);
         insertTeamMember.run(
-          teamId,
+          projectTeamId,
           agent.id,
           agent.id === normalizedLeadAgentId ? 'lead' : 'member',
           now,

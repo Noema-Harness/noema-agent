@@ -1404,3 +1404,22 @@ test('schema v11 upgrades to the current schema without deleting chats or re-ena
     db.close();
   }
 });
+
+test('a project can join an existing team without creating another team', () => {
+  const stores = makeStores();
+  const member = createMember(stores.socialChatStore);
+  const team = stores.socialChatStore.createTeam({
+    title: '平台组',
+    leadAgentId: member.agentId,
+  });
+  const project = stores.socialProjectStore.createProject({
+    id: 'project-join-team',
+    title: '加入团队的项目',
+    brief: '验证项目复用已有团队。',
+    agentIds: ['noema', member.agentId],
+    teamId: team.id,
+  });
+  assert.equal(project.teamId, team.id);
+  const teams = stores.socialChatStore.listTeams();
+  assert.equal(teams.filter((entry) => entry.title === '平台组').length, 1);
+});

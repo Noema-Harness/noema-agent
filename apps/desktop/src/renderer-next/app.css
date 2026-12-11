@@ -231,3 +231,28 @@
   color: var(--noema-color-muted);
   margin: 0;
 }
+
+.n-list-row > span > small {
+  display: inline-block;
+  margin-left: var(--noema-space-2);
+}
+
+.n-list-row button {
+  white-space: nowrap;
+}
+
+.n-list-row > span[role='button'] {
+  cursor: pointer;
+}
+
+.n-meeting-end {
+  display: flex;
+  flex-direction: column;
+  gap: var(--noema-space-2);
+  padding: var(--noema-space-2) 0;
+  flex-basis: 100%;
+}
+
+.n-search button {
+  white-space: nowrap;
+}

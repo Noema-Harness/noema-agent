@@ -94,6 +94,145 @@ const teamsScript = `document.body.innerText.includes('核心团队')`;
 const marketScript = `document.body.innerText.includes('前端工程师')`;
 const settingsScript = `document.body.innerText.includes('工作区根目录')`;
 
+const enterTeamScript = `(() => {
+  const row = Array.from(document.querySelectorAll('.n-list-row')).find((candidate) =>
+    candidate.innerText.includes('核心团队'),
+  );
+  if (!row) return 'missing';
+  row.click();
+  return 'clicked';
+})()`;
+const teamViewScript = `Boolean(document.querySelector('.n-team-view')?.innerText.includes('成员'))`;
+const memberYuScript = `[...document.querySelectorAll('.n-team-view .n-list-row')].some((row) => row.innerText.includes('余'))`;
+const removeYuScript = `(() => {
+  const row = Array.from(document.querySelectorAll('.n-team-view .n-list-row')).find((candidate) =>
+    candidate.innerText.includes('余'),
+  );
+  const button = row && Array.from(row.querySelectorAll('button')).find((candidate) =>
+    candidate.innerText.includes('移出'),
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const noYuScript = `![...document.querySelectorAll('.n-team-view .n-list-row')].some((row) => row.innerText.includes('余'))`;
+const addYuScript = `(() => {
+  const select = document.querySelector('select[aria-label="待加入成员"]');
+  if (!select) return 'no-select';
+  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+  setter.call(select, 'agent-yu');
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  const button = Array.from(document.querySelectorAll('.n-team-view button')).find((candidate) =>
+    candidate.innerText.includes('加入团队'),
+  );
+  if (!button) return 'no-add';
+  button.click();
+  return 'clicked';
+})()`;
+const leadYuScript = `(() => {
+  const row = Array.from(document.querySelectorAll('.n-team-view .n-list-row')).find((candidate) =>
+    candidate.innerText.includes('余'),
+  );
+  const button = row && Array.from(row.querySelectorAll('button')).find((candidate) =>
+    candidate.innerText.includes('设为负责人'),
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const yuLeadScript = `(() => {
+  const row = Array.from(document.querySelectorAll('.n-team-view .n-list-row')).find((candidate) =>
+    candidate.innerText.includes('余'),
+  );
+  return Boolean(row && row.innerText.includes('负责人'));
+})()`;
+const fillProjectScript = `(() => {
+  const input = document.querySelector('input[placeholder="项目名称"]');
+  if (!input) return 'no-input';
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  setter.call(input, '新项目');
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  return 'filled';
+})()`;
+const chooseWorkspaceScript = `(() => {
+  const button = Array.from(document.querySelectorAll('.n-team-view button')).find((candidate) =>
+    candidate.innerText.includes('选择工作文件夹'),
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const workspacePickedScript = `document.querySelector('.n-team-view')?.innerText.includes('/fixture/new-project') ?? false`;
+const createProjectScript = `(() => {
+  const button = Array.from(document.querySelectorAll('.n-team-view button')).find((candidate) =>
+    candidate.innerText.trim() === '立项',
+  );
+  if (!button) return 'no-create';
+  if (button.disabled) return 'disabled';
+  button.click();
+  return 'clicked';
+})()`;
+const projectCreatedScript = `document.querySelector('.n-team-view')?.innerText.includes('新项目') ?? false`;
+
+const createMeetingScript = `(() => {
+  const input = document.querySelector('input[placeholder="例如：本周方案评审"]');
+  if (!input) return 'no-input';
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  setter.call(input, '周会');
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  const button = Array.from(document.querySelectorAll('.n-team-view button')).find((candidate) =>
+    candidate.innerText.includes('发起'),
+  );
+  if (!button) return 'no-create';
+  button.click();
+  return 'clicked';
+})()`;
+const meetingScript = `document.querySelector('.n-team-view')?.innerText.includes('周会') ?? false`;
+const enterMeetingScript = `(() => {
+  const row = Array.from(document.querySelectorAll('.n-list-row')).find((candidate) =>
+    candidate.innerText.includes('周会'),
+  );
+  const button = row && Array.from(row.querySelectorAll('button')).find((candidate) =>
+    candidate.innerText.includes('进入'),
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const meetingRoomScript = `document.body.innerText.includes('周会')`;
+const endMeetingScript = `(() => {
+  const row = Array.from(document.querySelectorAll('.n-list-row')).find((candidate) =>
+    candidate.innerText.includes('周会'),
+  );
+  const button = row && Array.from(row.querySelectorAll('button')).find((candidate) =>
+    candidate.innerText.includes('结束'),
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const fillMinutesScript = `(() => {
+  const areas = Array.from(document.querySelectorAll('.n-meeting-end textarea'));
+  if (areas.length < 2) return 'no-areas';
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+  setter.call(areas[0], '定了下周上线');
+  areas[0].dispatchEvent(new Event('input', { bubbles: true }));
+  setter.call(areas[1], '先修登录，再发版');
+  areas[1].dispatchEvent(new Event('input', { bubbles: true }));
+  return 'filled';
+})()`;
+const confirmEndScript = `(() => {
+  const button = Array.from(document.querySelectorAll('.n-meeting-end button')).find((candidate) =>
+    candidate.innerText.includes('确认结束'),
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const meetingEndedScript = `![...document.querySelectorAll('.n-list-row')].some((row) =>
+  row.innerText.includes('周会'),
+)`;
+
 export async function runUiFakeHostE2e(
   window: BrowserWindow,
   outDir: string,
@@ -146,16 +285,67 @@ export async function runUiFakeHostE2e(
     await poll(window, approvalGoneScript, '批准卡片消失');
     record('approval-answered', 'gone');
 
-    for (const [label, script, ready, waitFor] of [
-      ['团队', navTeamsScript, teamsScript, '团队列表出现'],
-      ['市场', navMarketScript, marketScript, '市场条目出现'],
-      ['设置', navSettingsScript, settingsScript, '设置项出现'],
-    ] as const) {
+    const run = async (
+      label: string,
+      script: string,
+      ready: string,
+      waitFor: string,
+    ) => {
       const moved = await evaluate<string>(window, script);
-      if (moved !== 'clicked') throw new Error(`切换到${label}失败：${moved}`);
+      if (moved === 'missing' || moved.startsWith('no-')) {
+        throw new Error(`执行${label}失败：${moved}`);
+      }
       await poll(window, ready, waitFor);
-      record(`view-${label}`, 'visible');
-    }
+      record(label, 'done');
+    };
+
+    await run('view-团队', navTeamsScript, teamsScript, '团队列表出现');
+    await run('enter-team', enterTeamScript, teamViewScript, '团队成员出现');
+    await run('remove-member', removeYuScript, noYuScript, '成员被移出');
+    await run('add-member', addYuScript, memberYuScript, '成员被加入');
+    await run('set-lead', leadYuScript, yuLeadScript, '负责人变更');
+    await run(
+      'fill-project',
+      fillProjectScript,
+      `Boolean(document.querySelector('input[placeholder="项目名称"]')?.value)`,
+      '项目名可填',
+    );
+    await run(
+      'choose-workspace',
+      chooseWorkspaceScript,
+      workspacePickedScript,
+      '工作区已选',
+    );
+    await run(
+      'create-project',
+      createProjectScript,
+      projectCreatedScript,
+      '项目创建',
+    );
+    await run('create-meeting', createMeetingScript, meetingScript, '会议出现');
+    await run(
+      'enter-meeting',
+      enterMeetingScript,
+      meetingRoomScript,
+      '会议线程出现',
+    );
+    await run('view-团队', navTeamsScript, teamsScript, '团队列表出现');
+    await run('enter-team', enterTeamScript, teamViewScript, '团队成员出现');
+    await run(
+      'end-meeting',
+      endMeetingScript,
+      `Boolean(document.querySelector('.n-meeting-end'))`,
+      '结束表单出现',
+    );
+    await run(
+      'fill-minutes',
+      fillMinutesScript,
+      `document.querySelectorAll('.n-meeting-end textarea').length >= 2`,
+      '纪要与决定可填',
+    );
+    await run('confirm-end', confirmEndScript, meetingEndedScript, '会议结束');
+    await run('view-市场', navMarketScript, marketScript, '市场条目出现');
+    await run('view-设置', navSettingsScript, settingsScript, '设置项出现');
 
     return { ok: true, steps };
   } catch (error) {

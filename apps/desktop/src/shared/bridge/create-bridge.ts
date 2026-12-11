@@ -187,6 +187,7 @@ export function createBridge(
       title: string;
       brief: string;
       agentIds: string[];
+      teamId?: string | null;
       originRoomId?: string;
       sourceMessageId?: string | null;
       workspacePath?: string | null;

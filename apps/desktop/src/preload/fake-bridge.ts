@@ -99,7 +99,9 @@ function roomState(roomId: string) {
   return {
     room: {
       id: roomId,
-      title: roomId === 'room-noema' ? 'Noema' : '林',
+      title:
+        meetings.find((meeting) => meeting.roomId === roomId)?.topic ??
+        (roomId === 'room-noema' ? 'Noema' : '林'),
       closedAt: null,
     },
     members: agents.map((agent) => ({
@@ -165,9 +167,57 @@ export function createFakeBridge() {
       meetings.filter(
         (meeting) => !filter?.status || meeting.status === filter.status,
       ),
+    chooseProjectWorkspace: async () => ({
+      workspacePath: '/fixture/new-project',
+      identity: { kind: 'fixture', path: '/fixture/new-project' },
+    }),
+    createSocialProject: async (input: {
+      title: string;
+      teamId?: string | null;
+      agentIds: string[];
+    }) => {
+      const project = {
+        id: `project-${projects.length + 1}`,
+        name: input.title,
+        title: input.title,
+        teamId: input.teamId ?? 'team-core',
+        status: 'active',
+        brief: input.title,
+        summary: input.title,
+      };
+      projects.push(project);
+      return project;
+    },
+    addTeamMember: async (teamId: string, agentId: string) => {
+      const team = teams.find((entry) => entry.id === teamId);
+      const agent = agents.find((entry) => entry.id === agentId);
+      if (!team || !agent) return { ok: false };
+      if (!team.members.some((member) => member.agentId === agentId)) {
+        team.members.push({ agentId, name: agent.name, role: 'member' });
+      }
+      return { ok: true };
+    },
+    removeTeamMember: async (teamId: string, agentId: string) => {
+      const team = teams.find((entry) => entry.id === teamId);
+      if (!team) return { ok: false };
+      team.members = team.members.filter(
+        (member) => member.agentId !== agentId,
+      );
+      return { ok: true };
+    },
+    setTeamLead: async (teamId: string, agentId: string) => {
+      const team = teams.find((entry) => entry.id === teamId);
+      if (!team) return { ok: false };
+      team.leadAgentId = agentId;
+      for (const member of team.members) {
+        member.role = member.agentId === agentId ? 'lead' : 'member';
+      }
+      return { ok: true };
+    },
     createMeeting: async (input: { topic: string }) => {
       const meeting = {
         id: `meeting-${meetings.length + 1}`,
+        roomId: `meeting-room-${meetings.length + 1}`,
         topic: input.topic,
         status: 'open',
         participants: [],
@@ -175,9 +225,16 @@ export function createFakeBridge() {
       meetings.push(meeting);
       return meeting;
     },
-    endMeeting: async (id: string) => {
+    endMeeting: async (
+      id: string,
+      input?: { minutes?: string; decisions?: unknown[] },
+    ) => {
       const meeting = meetings.find((entry) => entry.id === id);
-      if (meeting) meeting.status = 'ended';
+      if (meeting) {
+        meeting.status = 'ended';
+        meeting.minutes = input?.minutes ?? '';
+        meeting.decisions = input?.decisions ?? [];
+      }
       return meeting;
     },
     listMarketplaceListings: async () => [
