@@ -96,6 +96,8 @@ function App() {
   const [meetings, setMeetings] = useState<Array<Record<string, unknown>>>([]);
   const [meetingTopic, setMeetingTopic] = useState('');
   const [matterDraft, setMatterDraft] = useState('');
+  const [teamName, setTeamName] = useState('');
+  const [workspaceDraft, setWorkspaceDraft] = useState('');
   const [listings, setListings] = useState<Array<Record<string, unknown>>>([]);
   const [settings, setSettings] = useState<Record<string, unknown> | null>(
     null,
@@ -454,6 +456,34 @@ function App() {
         {view === 'teams' ? (
           <>
             <header className="n-pane-header">团队</header>
+            <div className="n-search">
+              <TextInput
+                value={teamName}
+                placeholder="新团队名称"
+                onChange={setTeamName}
+              />
+              <Button
+                disabled={!teamName.trim() || !state?.agents.length}
+                onClick={() => {
+                  const lead =
+                    state?.agents.find((agent) => agent.kind === 'core') ??
+                    state?.agents[0];
+                  if (!lead) return;
+                  void window.noema
+                    .createTeam({
+                      title: teamName.trim(),
+                      leadAgentId: lead.id,
+                    })
+                    .then(() => window.noema.getSocialState())
+                    .then((next) => {
+                      setTeamName('');
+                      setState(next as SocialState);
+                    });
+                }}
+              >
+                建团队
+              </Button>
+            </div>
             {state?.teams?.length ? (
               <div className="n-list">
                 {state.teams.map((team) => (
@@ -538,9 +568,51 @@ function App() {
                     }}
                   />
                 </Field>
-                <p className="n-muted">
-                  工作区根目录：{String(settings.workspaceRoot ?? '未设置')}
-                </p>
+                <Field label="工作区根目录">
+                  <TextInput
+                    value={String(settings.workspaceRoot ?? '')}
+                    onChange={setWorkspaceDraft}
+                  />
+                </Field>
+                <div className="n-row">
+                  <Button
+                    disabled={!workspaceDraft.trim()}
+                    onClick={() => {
+                      const workspaceRoot = workspaceDraft.trim();
+                      if (!workspaceRoot) return;
+                      void window.noema
+                        .updateSettings({ workspaceRoot })
+                        .then((next) => {
+                          setWorkspaceDraft('');
+                          setSettings(next);
+                        });
+                    }}
+                  >
+                    保存路径
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      void window.noema
+                        .updateSettings({
+                          mcpServersEnabled: !settings.mcpServersEnabled,
+                        })
+                        .then(setSettings);
+                    }}
+                  >
+                    {settings.mcpServersEnabled ? '停用 MCP' : '启用 MCP'}
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      void window.noema
+                        .updateSettings({
+                          diagnosticsVerbose: !settings.diagnosticsVerbose,
+                        })
+                        .then(setSettings);
+                    }}
+                  >
+                    诊断详细：{settings.diagnosticsVerbose ? '开' : '关'}
+                  </Button>
+                </div>
                 <p className="n-muted">
                   MCP：{settings.mcpServersEnabled ? '启用' : '停用'} ·
                   诊断详细：
