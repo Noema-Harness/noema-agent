@@ -3757,3 +3757,54 @@ test('shared MCP servers are installed once and can be disabled', () => {
     db.close();
   }
 });
+
+test('meetings close into pending matters that need user review', () => {
+  const { db, social } = makeStores();
+  try {
+    const first = social.createAgent({
+      name: '甲',
+      headline: '负责讨论',
+      description: '测试用成员。',
+    });
+    const second = social.createAgent({
+      name: '乙',
+      headline: '参与讨论',
+      description: '测试用成员。',
+    });
+    const convener = first.members[0].id;
+    const participant = second.members[0].id;
+
+    const meeting = social.createMeeting({
+      topic: '立项讨论',
+      convenerAgentId: convener,
+      participantAgentIds: [participant],
+    });
+    assert.equal(meeting.status, 'open');
+    assert.equal(meeting.participants.length, 2);
+
+    const closed = social.endMeeting(meeting.id, {
+      minutes: '决定建立项目。',
+      decisions: [
+        {
+          text: '建立项目并指派负责人',
+          type: 'launch',
+          scope: 'team',
+          scopeId: 'team-x',
+          title: '建立项目',
+        },
+      ],
+    });
+    assert.equal(closed.status, 'closed');
+    assert.equal(closed.matters.length, 1);
+    assert.equal(closed.matters[0].status, 'pending_review');
+    assert.equal(closed.matters[0].sourceMeetingId, meeting.id);
+    assert.equal(closed.decisions.length, 1);
+
+    const pending = social.listMatters({ status: 'pending_review' });
+    assert.equal(pending.length, 1);
+    const approved = social.reviewMatter(pending[0].id, { approve: true });
+    assert.equal(approved.status, 'approved');
+  } finally {
+    db.close();
+  }
+});

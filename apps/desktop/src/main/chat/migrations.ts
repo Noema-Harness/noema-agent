@@ -1764,4 +1764,62 @@ export function migrateSocialChatSchema(
       if (foreignKeysOn) db.pragma('foreign_keys = ON');
     }
   }
+  if (current < 51 && targetVersion >= 51) {
+    db.transaction(() => {
+      // 会议是临时线程：会议本身、参与者、决定与正式事项。
+      // rooms.kind 暂不重建（删除性迁移留到前端重建时做），会议房间先用既有 kind 承载。
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS social_meetings (
+          id TEXT PRIMARY KEY,
+          room_id TEXT NOT NULL REFERENCES social_rooms(id) ON DELETE CASCADE,
+          topic TEXT NOT NULL,
+          convener_agent_id TEXT NOT NULL REFERENCES social_agents(id) ON DELETE RESTRICT,
+          status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+          started_at TEXT NOT NULL,
+          ended_at TEXT,
+          minutes TEXT
+        );
+        CREATE INDEX IF NOT EXISTS social_meetings_status
+          ON social_meetings(status, started_at DESC);
+        CREATE TABLE IF NOT EXISTS social_meeting_participants (
+          meeting_id TEXT NOT NULL REFERENCES social_meetings(id) ON DELETE CASCADE,
+          agent_id TEXT NOT NULL REFERENCES social_agents(id) ON DELETE RESTRICT,
+          role TEXT NOT NULL DEFAULT 'member',
+          joined_at TEXT NOT NULL,
+          left_at TEXT,
+          PRIMARY KEY (meeting_id, agent_id)
+        );
+        CREATE TABLE IF NOT EXISTS formal_matters (
+          id TEXT PRIMARY KEY,
+          type TEXT NOT NULL CHECK (
+            type IN ('launch', 'assignment', 'milestone', 'acceptance', 'change', 'decision')
+          ),
+          scope TEXT NOT NULL CHECK (scope IN ('agent', 'project', 'team')),
+          scope_id TEXT,
+          title TEXT NOT NULL,
+          brief TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL DEFAULT 'draft' CHECK (
+            status IN ('draft', 'pending_review', 'approved', 'running', 'review', 'done', 'cancelled')
+          ),
+          source_meeting_id TEXT REFERENCES social_meetings(id) ON DELETE SET NULL,
+          source_message_id TEXT REFERENCES social_messages(id) ON DELETE SET NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS formal_matters_scope
+          ON formal_matters(scope, scope_id, status);
+        CREATE TABLE IF NOT EXISTS social_decisions (
+          id TEXT PRIMARY KEY,
+          meeting_id TEXT NOT NULL REFERENCES social_meetings(id) ON DELETE CASCADE,
+          text TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed', 'accepted')),
+          matter_id TEXT REFERENCES formal_matters(id) ON DELETE SET NULL,
+          created_at TEXT NOT NULL
+        );
+      `);
+      db.prepare(
+        'INSERT INTO social_schema_migrations(version, applied_at) VALUES (51, ?)',
+      ).run(isoNow());
+    })();
+  }
 }

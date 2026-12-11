@@ -31,6 +31,23 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
   会话状态机、任务/发现/签收记录、治理台与治理图已移除，开发直接改、`npm run check` 过门即可。
 
+## 后端改造进度（2026-12-11）
+
+已落地：
+
+- 作者归属：`renderChatTask` 按 `agentId`/`senderName` 标注，成员回复不再被当成 Noema。
+- 迁移 51：`social_meetings`、`social_meeting_participants`、`social_decisions`、`formal_matters`；`SOCIAL_SCHEMA_VERSION = 51`。
+- store：`createMeeting/getMeeting/listMeetings/endMeeting`、`createMatter/getMatter/listMatters/reviewMatter`；会议结束时按决定生成 `pending_review` 事项。
+- 测试：store 57/57（含会议→待审事项→审核通过），全量 check 通过。
+
+未落地（后端后续）：
+
+- 写入侧补齐 `sender_agent_id`；`getContext` 带出作者名供 prompt/界面使用。
+- 会议运行时：发起/参与者状态事件、用户进出、结束触发事项生成；服务层与 IPC。
+- `social_projects.team_id` 回填后强制必填；停止读写 `lead_agent_id`。
+- 事项与 `social_work_tasks` 的关系（assignment 子类型）与验收/回滚接线。
+- `rooms.kind` 的删除性迁移（`group` 退场、`meeting` 显式）留到前端重建时做。
+
 ## 组织模型修订（2026-12-11，用户裁决）
 
 - 层级：用户与 Noema 在决策层；团队常驻；项目属于团队；成员（agent）是原子执行单位，**不必属于团队**。

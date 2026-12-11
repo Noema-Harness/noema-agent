@@ -663,6 +663,239 @@ export class SocialChatStore {
     this.db.prepare('DELETE FROM social_mcp_servers WHERE id = ?').run(id);
   }
 
+  // ── 会议与事项 ─────────────────────────────────────────────────────
+  createMeeting({ topic, convenerAgentId, participantAgentIds = [] }) {
+    const normalizedTopic = requireText(topic, '会议议题', 200);
+    const convener = this.getAgent(requireText(convenerAgentId, '发起人', 120));
+    const participants = [
+      convener.id,
+      ...participantAgentIds.map((id) => requireText(id, '参与者', 120)),
+    ].filter((id, index, list) => list.indexOf(id) === index);
+    const missing = participants.filter((id) => !this.getAgent(id));
+    if (missing.length) throw new Error('会议参与者不存在。');
+    const now = isoNow();
+    const meetingId = `meeting-${randomUUID()}`;
+    const roomId = `room-${randomUUID()}`;
+    this.db.transaction(() => {
+      this.db
+        .prepare(
+          `INSERT INTO social_rooms (id, kind, title, created_at, updated_at)
+           VALUES (?, 'group', ?, ?, ?)`,
+        )
+        .run(roomId, `会议：${normalizedTopic}`, now, now);
+      const member = this.db.prepare(
+        'INSERT INTO social_room_members (room_id, agent_id, position) VALUES (?, ?, ?)',
+      );
+      participants.forEach((agentId, position) =>
+        member.run(roomId, agentId, position),
+      );
+      this.db
+        .prepare(
+          `INSERT INTO social_messages
+             (id, room_id, turn_id, role, content, status, runtime, created_at, updated_at)
+           VALUES (?, ?, ?, 'system', ?, 'complete', 'system', ?, ?)`,
+        )
+        .run(
+          randomUUID(),
+          roomId,
+          randomUUID(),
+          `会议进行中：${normalizedTopic}；参与者可随时进出。`,
+          now,
+          now,
+        );
+      this.db
+        .prepare(
+          `INSERT INTO social_meetings
+             (id, room_id, topic, convener_agent_id, status, started_at)
+           VALUES (?, ?, ?, ?, 'open', ?)`,
+        )
+        .run(meetingId, roomId, normalizedTopic, convener.id, now);
+      const participant = this.db.prepare(
+        `INSERT INTO social_meeting_participants
+           (meeting_id, agent_id, role, joined_at)
+         VALUES (?, ?, ?, ?)`,
+      );
+      participants.forEach((agentId) =>
+        participant.run(
+          meetingId,
+          agentId,
+          agentId === convener.id ? 'convener' : 'member',
+          now,
+        ),
+      );
+    })();
+    return this.getMeeting(meetingId);
+  }
+
+  getMeeting(meetingId) {
+    const id = requireText(meetingId, '会议 ID', 120);
+    const row = this.db
+      .prepare(
+        `SELECT id, room_id AS roomId, topic, convener_agent_id AS convenerAgentId,
+                status, started_at AS startedAt, ended_at AS endedAt, minutes
+         FROM social_meetings WHERE id = ?`,
+      )
+      .get(id);
+    if (!row) return null;
+    return {
+      ...row,
+      participants: this.db
+        .prepare(
+          `SELECT agent_id AS agentId, role, joined_at AS joinedAt, left_at AS leftAt
+           FROM social_meeting_participants WHERE meeting_id = ?
+           ORDER BY joined_at ASC`,
+        )
+        .all(id),
+      decisions: this.db
+        .prepare(
+          `SELECT id, text, status, matter_id AS matterId, created_at AS createdAt
+           FROM social_decisions WHERE meeting_id = ? ORDER BY created_at ASC`,
+        )
+        .all(id),
+    };
+  }
+
+  listMeetings({ status } = {}) {
+    return this.db
+      .prepare(
+        `SELECT id, room_id AS roomId, topic, convener_agent_id AS convenerAgentId,
+                status, started_at AS startedAt, ended_at AS endedAt
+         FROM social_meetings ${status ? 'WHERE status = ?' : ''}
+         ORDER BY started_at DESC`,
+      )
+      .all(...(status ? [status] : []));
+  }
+
+  endMeeting(meetingId, { minutes = '', decisions = [] } = {}) {
+    const meeting = this.getMeeting(requireText(meetingId, '会议 ID', 120));
+    if (!meeting) throw new Error('会议不存在。');
+    if (meeting.status !== 'open') throw new Error('会议已结束。');
+    const now = isoNow();
+    const matters = [];
+    this.db.transaction(() => {
+      this.db
+        .prepare(
+          `UPDATE social_meetings SET status = 'closed', ended_at = ?, minutes = ?
+           WHERE id = ?`,
+        )
+        .run(now, String(minutes ?? ''), meeting.id);
+      const insertDecision = this.db.prepare(
+        `INSERT INTO social_decisions
+           (id, meeting_id, text, status, matter_id, created_at)
+         VALUES (?, ?, ?, 'accepted', ?, ?)`,
+      );
+      for (const decision of decisions) {
+        const matter = this.createMatter({
+          type: decision.type ?? 'decision',
+          scope: decision.scope ?? 'team',
+          scopeId: decision.scopeId ?? null,
+          title: decision.title ?? decision.text,
+          brief: decision.brief ?? decision.text,
+          sourceMeetingId: meeting.id,
+          status: 'pending_review',
+        });
+        matters.push(matter);
+        insertDecision.run(
+          randomUUID(),
+          meeting.id,
+          requireText(decision.text, '决定内容', 2000),
+          matter.id,
+          now,
+        );
+      }
+    })();
+    return { ...this.getMeeting(meeting.id), matters };
+  }
+
+  createMatter({
+    type = 'assignment',
+    scope = 'agent',
+    scopeId = null,
+    title,
+    brief = '',
+    status = 'draft',
+    sourceMeetingId = null,
+    sourceMessageId = null,
+  }) {
+    const id = `matter-${randomUUID()}`;
+    const now = isoNow();
+    this.db
+      .prepare(
+        `INSERT INTO formal_matters
+           (id, type, scope, scope_id, title, brief, status,
+            source_meeting_id, source_message_id, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        id,
+        type,
+        scope,
+        scopeId,
+        requireText(title, '事项标题', 200),
+        String(brief ?? ''),
+        status,
+        sourceMeetingId,
+        sourceMessageId,
+        now,
+        now,
+      );
+    return this.getMatter(id);
+  }
+
+  getMatter(matterId) {
+    return (
+      this.db
+        .prepare(
+          `SELECT id, type, scope, scope_id AS scopeId, title, brief, status,
+                  source_meeting_id AS sourceMeetingId,
+                  source_message_id AS sourceMessageId,
+                  created_at AS createdAt, updated_at AS updatedAt
+           FROM formal_matters WHERE id = ?`,
+        )
+        .get(requireText(matterId, '事项 ID', 120)) ?? null
+    );
+  }
+
+  listMatters({ scope = null, scopeId = null, status = null } = {}) {
+    const where = [];
+    const params = [];
+    if (scope) {
+      where.push('scope = ?');
+      params.push(scope);
+    }
+    if (scopeId) {
+      where.push('scope_id = ?');
+      params.push(scopeId);
+    }
+    if (status) {
+      where.push('status = ?');
+      params.push(status);
+    }
+    return this.db
+      .prepare(
+        `SELECT id, type, scope, scope_id AS scopeId, title, brief, status,
+                source_meeting_id AS sourceMeetingId,
+                created_at AS createdAt, updated_at AS updatedAt
+         FROM formal_matters ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+         ORDER BY created_at DESC`,
+      )
+      .all(...params);
+  }
+
+  reviewMatter(matterId, { approve }) {
+    const matter = this.getMatter(matterId);
+    if (!matter) throw new Error('事项不存在。');
+    if (matter.status !== 'pending_review') {
+      throw new Error('这个事项不需要审核。');
+    }
+    this.db
+      .prepare(
+        'UPDATE formal_matters SET status = ?, updated_at = ? WHERE id = ?',
+      )
+      .run(approve ? 'approved' : 'cancelled', isoNow(), matter.id);
+    return this.getMatter(matter.id);
+  }
+
   listMarketplaceListings({
     status = 'approved',
     kind = null,
