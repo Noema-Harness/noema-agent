@@ -31,6 +31,13 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 仓库只留四份权威文档（本文件、PRODUCT、ARCHITECTURE、OPERATIONS）加 `AGENTS.md` 与前缀检查链；
   会话状态机、任务/发现/签收记录、治理台与治理图已移除，开发直接改、`npm run check` 过门即可。
 
+## 前端 P0 审计（2026-12-11）
+
+- 已按 `UI-CONTRACT` 9.4 完成 P0：抓取 chat/team/projects/members/market/settings/chat-narrow 七个表面，逐项对照契约，产出 20 条差距（IA 重复入口、缺会议/事项/命令/用量、裸控件、状态缺失、文案漂移）。
+- 差距表与截图在 `.work/ui-rebuild/`（不入库）；P1–P5 的范围已按差距表切好。
+- 基础设施修复：`scripts/capture-ui.mjs` 增加 `--disable-gpu` 与 Chromium 级 `--user-data-dir`，用户正在运行 Noema 时也能重复抓图。
+- 结论：现有界面仍是“对话/团队/项目/成员”四平级入口，重建必须按 P1 外壳起步，不能先改聊天页。
+
 ## 后端改造进度（2026-12-11）
 
 已落地：
