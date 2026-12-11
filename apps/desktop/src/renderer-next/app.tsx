@@ -78,6 +78,25 @@ type Approval = {
 
 type View = 'chat' | 'teams' | 'market' | 'settings';
 
+const STATUS_LABELS: Record<string, string> = {
+  open: '进行中',
+  review: '待验收',
+  done: '已完成',
+  rolled_back: '已回滚',
+  active: '进行中',
+  archived: '已归档',
+  pending: '待审核',
+  approved: '已通过',
+  rejected: '已拒绝',
+  revoked: '已撤回',
+  ended: '已结束',
+};
+
+function statusLabel(value: unknown) {
+  const key = String(value ?? '');
+  return STATUS_LABELS[key] ?? (key || '—');
+}
+
 function App() {
   const [state, setState] = useState<SocialState | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -1149,7 +1168,7 @@ function App() {
               <>
                 <header className="n-team-header">
                   <strong>{String(matterDetail.title ?? selectedId)}</strong>
-                  <small>{String(matterDetail.status ?? '')}</small>
+                  <small>{statusLabel(matterDetail.status)}</small>
                 </header>
                 <p className="n-muted">{String(matterDetail.brief ?? '')}</p>
                 <section>
@@ -1215,7 +1234,7 @@ function App() {
                         return (
                           <div key={String(task.id)} className="n-evidence">
                             <ListRow
-                              title={String(task.status ?? '任务')}
+                              title={statusLabel(task.status ?? '任务')}
                               meta={`步骤 ${steps.length} · 文件 ${changes.length} · 命令 ${batches.length}`}
                             />
                             {changes.map((change, index) => {
@@ -1315,7 +1334,7 @@ function App() {
                     <ListRow
                       key={String(matter.id)}
                       title={String(matter.title ?? matter.id)}
-                      meta={String(matter.status ?? '')}
+                      meta={statusLabel(matter.status)}
                       onClick={() => setSelectedId(String(matter.id))}
                     />
                   ))}
@@ -1431,7 +1450,7 @@ function App() {
                     <div className="n-list-row" key={String(meeting.id)}>
                       <span>{String(meeting.topic ?? meeting.id)}</span>
                       <span className="n-row">
-                        <small>{String(meeting.status ?? 'open')}</small>
+                        <small>{statusLabel(meeting.status ?? 'open')}</small>
                         <Button
                           onClick={() => {
                             setSelectedId(String(meeting.roomId ?? ''));

@@ -45,6 +45,30 @@ const messages: Array<Record<string, unknown>> = [];
 const approvals: Array<Record<string, unknown>> = [];
 const meetings: Array<Record<string, unknown>> = [];
 const mcpServers: Array<Record<string, unknown>> = [];
+const matters: Array<Record<string, unknown>> = [
+  {
+    id: 'matter-1',
+    title: '验收首页',
+    status: 'review',
+    brief: '确认首页尺寸、空态与错误态。',
+    messages: [
+      {
+        id: 'matter-message-1',
+        text: '首页已完成，等待验收。',
+        authorName: '林',
+      },
+    ],
+    tasks: [
+      {
+        id: 'task-1',
+        status: 'done',
+        steps: [{ id: 'step-1', label: '实现首页' }],
+        fileChanges: [{ path: 'src/pages/home.tsx' }],
+        commandBatches: [],
+      },
+    ],
+  },
+];
 const teams = [
   {
     id: 'team-core',
@@ -178,8 +202,33 @@ export function createFakeBridge() {
     getSocialRoom: async (roomId: string) => roomState(roomId),
     markRoomRead: async () => undefined,
     listUnreadCounts: async () => [],
-    listMatters: async () => [],
-    getMatterDetail: async () => null,
+    listMatters: async () => matters,
+    getMatterDetail: async (id: string) =>
+      matters.find((matter) => matter.id === id) ?? null,
+    acceptMatter: async (id: string) => {
+      const matter = matters.find((entry) => entry.id === id);
+      if (matter) matter.status = 'done';
+      return matter;
+    },
+    rollbackMatter: async (id: string) => {
+      const matter = matters.find((entry) => entry.id === id);
+      if (matter) matter.status = 'rolled_back';
+      return matter;
+    },
+    appendMatterMessage: async (
+      id: string,
+      input: { text: string; authorKind: string },
+    ) => {
+      const matter = matters.find((entry) => entry.id === id);
+      if (matter) {
+        (matter.messages as Array<Record<string, unknown>>).push({
+          id: `matter-message-${Date.now()}`,
+          text: input.text,
+          authorName: input.authorKind === 'user' ? '你' : 'Noema',
+        });
+      }
+      return { ok: true };
+    },
     listMeetings: async (filter?: { status?: string }) =>
       meetings.filter(
         (meeting) => !filter?.status || meeting.status === filter.status,

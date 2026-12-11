@@ -123,6 +123,39 @@ export const UI_SURFACES: UiSurface[] = [
     settleMs: 800,
   },
   {
+    id: 'matter-detail',
+    label: '事项详情',
+    enter: async (window) => {
+      await clickByText(window, '团队');
+      await evaluate(
+        window,
+        `(() => {
+          document.querySelector('.n-list-row')?.click();
+        })()`,
+      );
+      await wait(300);
+      await evaluate(
+        window,
+        `(() => {
+          document.querySelector('.n-team-view .n-list-row')?.click();
+        })()`,
+      );
+      await wait(300);
+      return (await evaluate(
+        window,
+        `(() => {
+          const row = [...document.querySelectorAll('.n-team-view .n-list-row')].find((candidate) =>
+            candidate.innerText.includes('验收首页'),
+          );
+          if (!row) return false;
+          row.click();
+          return true;
+        })()`,
+      )) as boolean;
+    },
+    settleMs: 800,
+  },
+  {
     id: 'agent-space',
     label: 'Agent 个人空间',
     enter: async (window) => {

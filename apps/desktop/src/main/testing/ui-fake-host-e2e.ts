@@ -146,6 +146,50 @@ const yuLeadScript = `(() => {
   );
   return Boolean(row && row.innerText.includes('负责人'));
 })()`;
+const openProjectScript = `(() => {
+  const row = [...document.querySelectorAll('.n-team-view .n-list-row')].find((candidate) =>
+    candidate.innerText.includes('新项目'),
+  );
+  if (!row) return 'missing';
+  row.click();
+  return 'clicked';
+})()`;
+const openMatterScript = `(() => {
+  const row = [...document.querySelectorAll('.n-list-row')].find((candidate) =>
+    candidate.innerText.includes('验收首页'),
+  );
+  if (!row) return 'missing';
+  row.click();
+  return 'clicked';
+})()`;
+const matterViewScript = `document.body.innerText.includes('证据')`;
+const fillThreadScript = `(() => {
+  const area = document.querySelector('.n-team-view textarea');
+  if (!area) return 'no-area';
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+  setter.call(area, '首页我看过了，可以验收。');
+  area.dispatchEvent(new Event('input', { bubbles: true }));
+  return 'filled';
+})()`;
+const sendThreadScript = `(() => {
+  const button = [...document.querySelectorAll('.n-team-view button')].find((candidate) =>
+    candidate.innerText.trim() === '发送',
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const threadSentScript = `document.body.innerText.includes('首页我看过了')`;
+const acceptMatterScript = `(() => {
+  const button = [...document.querySelectorAll('.n-team-view button')].find((candidate) =>
+    candidate.innerText.trim() === '验收',
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
+const matterDoneScript = `document.body.innerText.includes('已完成')`;
+
 const fillMcpScript = `(() => {
   const name = document.querySelector('input[placeholder="名称"]');
   const url = document.querySelector('input[placeholder="http(s) 地址"]');
@@ -398,6 +442,35 @@ export async function runUiFakeHostE2e(
       projectCreatedScript,
       '项目创建',
     );
+    await run(
+      'open-project',
+      openProjectScript,
+      `document.body.innerText.includes('事项')`,
+      '项目详情',
+    );
+    await run('open-matter', openMatterScript, matterViewScript, '事项详情');
+    await run(
+      'fill-thread',
+      fillThreadScript,
+      `Boolean(document.querySelector('.n-team-view textarea')?.value)`,
+      '线程可填',
+    );
+    await run(
+      'send-thread',
+      sendThreadScript,
+      threadSentScript,
+      '线程消息出现',
+    );
+    await run(
+      'accept-matter',
+      acceptMatterScript,
+      matterDoneScript,
+      '事项验收',
+    );
+
+    await run('view-团队', navTeamsScript, teamsScript, '团队列表出现');
+    await run('enter-team', enterTeamScript, teamViewScript, '团队成员出现');
+
     await run('create-meeting', createMeetingScript, meetingScript, '会议出现');
     await run(
       'enter-meeting',
