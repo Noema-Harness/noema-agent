@@ -37,7 +37,7 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 - 视觉层仍是 `tokens.css` + `primitives.tsx`；对话页把执行器状态横幅移到正文顶部，列表只放对话，搜索行横排。
 - 七态截图：`npm run ui:capture-states`（默认全部表面；假宿主把界面推到 ready/empty/loading/error/offline/denied）；对话页六态已核对，错误态列表与正文一致显示失败与重试。busy 只在发送瞬间出现，未单独抓图。
 - 假宿主 E2E 扩展：同一轮里切团队/市场/设置并断言各自内容可见（`view-团队/市场/设置`）。
-- 事项详情可补线程消息；团队页可新建团队；设置可改工作区、MCP 与诊断。项目创建仍走 `createSocialProject`（桥没有 teamId 参数），未做界面入口。
+- 事项详情可补线程消息；团队页可新建团队；设置可改工作区、MCP 与诊断。项目创建仍走 `createSocialProject`（桥没有 teamId 参数），未做界面入口；会议加入/退出、市场条目详情、Agent 工具/技能编辑同样未做界面，桥侧已有会议加入/退出。
 
 ### S5 市场/设置/搜索（2026-12-12）
 
