@@ -6,6 +6,11 @@
  */
 type Listener = (event: Record<string, unknown>) => void;
 
+const fakeState =
+  process.argv
+    .find((argument) => argument.startsWith('--noema-fake-state='))
+    ?.split('=')[1] ?? 'ready';
+
 const listeners = new Set<Listener>();
 
 function emit(event: Record<string, unknown>) {
@@ -47,8 +52,9 @@ const projects = [
 ];
 
 function socialState() {
+  const empty = fakeState === 'empty';
   return {
-    agents,
+    agents: empty ? [] : agents,
     rooms: [
       {
         id: 'room-noema',
@@ -67,8 +73,8 @@ function socialState() {
         unread: 0,
       },
     ],
-    teams,
-    projects,
+    teams: empty ? [] : teams,
+    projects: empty ? [] : projects,
     models: [
       { name: 'deepseek-chat', label: 'DeepSeek Chat' },
       { name: 'deepseek-reasoner', label: 'DeepSeek Reasoner' },
@@ -82,7 +88,7 @@ function socialState() {
       ],
     },
     hostOptions: [],
-    connected: true,
+    connected: fakeState !== 'offline',
     error: null,
   };
 }
@@ -141,7 +147,13 @@ function reply(roomId: string, agentId: string) {
 
 export function createFakeBridge() {
   const bridge = {
-    getSocialState: async () => socialState(),
+    getSocialState: async () => {
+      if (fakeState === 'error') throw new Error('连接执行器失败');
+      if (fakeState === 'offline') throw new Error('fetch failed: 离线');
+      if (fakeState === 'denied') throw new Error('permission denied: 无权限');
+      if (fakeState === 'loading') return new Promise(() => undefined);
+      return socialState();
+    },
     getSocialRoom: async (roomId: string) => roomState(roomId),
     markRoomRead: async () => undefined,
     listUnreadCounts: async () => [],

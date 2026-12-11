@@ -34,7 +34,8 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 ### S6 视觉与切换（2026-12-12）
 
 - 新外壳成为默认且唯一渲染入口（`renderer-next.html`）；删除旧 `src/renderer`、`index.html` 入口与旧渲染层测试，`source:check` 入口改为 `renderer-next/app.tsx`，`renderer-next` 纳入平台/跨层规则。
-- 视觉层仍是 `tokens.css` + `primitives.tsx`；未做逐表面排版评审。
+- 视觉层仍是 `tokens.css` + `primitives.tsx`；对话页把执行器状态横幅移到正文顶部，列表只放对话，搜索行横排。
+- 七态截图：`npm run ui:capture-states`（假宿主把界面推到 ready/empty/loading/error/offline/denied，各抓一张）；对话页六态已核对，错误态列表与正文一致显示失败与重试。
 
 ### S5 市场/设置/搜索（2026-12-12）
 

@@ -25,6 +25,7 @@
     "e2e:windows-runner-readonly-live": "node scripts/windows-runner-live-readonly-e2e.mjs",
     "ui:capture": "node scripts/capture-ui.mjs",
     "ui:e2e-fake-host": "node scripts/ui-e2e-fake-host.mjs",
+    "ui:capture-states": "node scripts/ui-capture-states.mjs",
     "e2e:host-fake-model": "node scripts/host-fake-model-e2e.mjs",
     "e2e:project-plan": "node scripts/project-plan-e2e.mjs",
     "e2e:project-collaboration": "node scripts/project-collaboration-live.mjs",

@@ -79,6 +79,9 @@ export function createMainWindow(options: MainWindowOptions): void {
         ...(process.env.NOEMA_FAKE_UI_BRIDGE === '1'
           ? ['--noema-fake-ui-bridge']
           : []),
+        ...(process.env.NOEMA_FAKE_UI_STATE
+          ? [`--noema-fake-state=${process.env.NOEMA_FAKE_UI_STATE}`]
+          : []),
       ],
     ),
   });

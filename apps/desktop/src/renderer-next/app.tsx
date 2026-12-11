@@ -350,7 +350,13 @@ function App() {
           </NavItem>
         </nav>
         <div className="n-rail-footer">
-          {state?.connected === false ? '未连接' : '已连接'}
+          {state
+            ? state.connected === false
+              ? '未连接'
+              : '已连接'
+            : error
+              ? '连接失败'
+              : '连接中'}
         </div>
       </aside>
 
@@ -532,298 +538,303 @@ function App() {
       </section>
 
       <main className="n-main">
-        {state ? (
-          view === 'chat' ? (
-            <>
-              {state.connected === false ? (
-                <div className="n-banner" role="status">
-                  执行器未就绪：模型与权限由宿主接管，连上后才能开始对话。
-                </div>
-              ) : null}
-              {offline ? (
-                <div className="n-banner" role="status">
-                  离线：读不到执行器状态。显示的是本地已有记录。
-                </div>
-              ) : null}
-              {denied ? (
-                <div className="n-banner" role="status">
-                  没有权限读取执行器状态；请检查宿主授权。
-                </div>
-              ) : null}
-              <Conversation
-                roomId={selectedId}
-                provider={state}
-                approvals={approvals.filter(
-                  (approval) => approval.roomId === selectedId,
-                )}
-                onApproval={(approvalId, optionId) => {
-                  void window.noema.respondChatApproval(approvalId, optionId);
-                }}
-                onProviderChange={() => {}}
-              />
-            </>
-          ) : agentId ? (
-            <div className="n-team-view">
-              <header className="n-team-header">
-                <strong>
-                  {state.agents.find((agent) => agent.id === agentId)?.name ??
-                    agentId}
-                </strong>
-                <small>个人空间</small>
-              </header>
-              {agentCaps ? (
-                <>
-                  <section>
-                    <h3>能力</h3>
-                    <p className="n-muted">
-                      工具：
-                      {((agentCaps.tools as string[]) ?? []).join('、') ||
-                        '未配置'}
-                    </p>
-                    <p className="n-muted">
-                      技能：
-                      {((agentCaps.skills as string[]) ?? []).join('、') ||
-                        '未配置'}
-                    </p>
-                    <p className="n-muted">
-                      记忆范围：{String(agentCaps.memoryScope ?? 'personal')} ·
-                      工作区：
-                      {String(agentCaps.workspace ?? 'none')}
-                    </p>
-                  </section>
-                  <section>
-                    <h3>权限</h3>
-                    {[
-                      'launch',
-                      'assignment',
-                      'milestone',
-                      'acceptance',
-                      'change',
-                      'decision',
-                    ].map((type) => (
-                      <Field key={type} label={type}>
-                        <Select
-                          ariaLabel={type}
-                          value={
-                            ((agentCaps.permissions as Record<
-                              string,
-                              string
-                            >) ?? {})[type] ?? 'inherit'
-                          }
-                          options={[
-                            { value: 'inherit', label: '继承全局' },
-                            { value: 'auto', label: '自动批准' },
-                            { value: 'user', label: '送用户确认' },
-                            { value: 'deny', label: '禁止' },
-                          ]}
-                          onChange={(value) => savePermission(type, value)}
-                        />
-                      </Field>
-                    ))}
-                  </section>
-                </>
-              ) : (
-                <LoadingState text="正在读取 Agent 空间…" />
+        {!state ? (
+          error ? (
+            <ErrorState
+              text={error}
+              action={
+                <Button onClick={() => window.location.reload()}>重试</Button>
+              }
+            />
+          ) : (
+            <LoadingState />
+          )
+        ) : view === 'chat' ? (
+          <>
+            {state.connected === false ? (
+              <div className="n-banner" role="status">
+                执行器未就绪：模型与权限由宿主接管，连上后才能开始对话。
+              </div>
+            ) : null}
+            {offline ? (
+              <div className="n-banner" role="status">
+                离线：读不到执行器状态。显示的是本地已有记录。
+              </div>
+            ) : null}
+            {denied ? (
+              <div className="n-banner" role="status">
+                没有权限读取执行器状态；请检查宿主授权。
+              </div>
+            ) : null}
+            <Conversation
+              roomId={selectedId}
+              provider={state}
+              approvals={approvals.filter(
+                (approval) => approval.roomId === selectedId,
               )}
-            </div>
-          ) : selectedId.startsWith('matter-') ? (
-            <div className="n-team-view">
-              {matterDetail ? (
-                <>
-                  <header className="n-team-header">
-                    <strong>{String(matterDetail.title ?? selectedId)}</strong>
-                    <small>{String(matterDetail.status ?? '')}</small>
-                  </header>
-                  <p className="n-muted">{String(matterDetail.brief ?? '')}</p>
-                  <section>
-                    <h3>线程</h3>
-                    {Array.isArray(matterDetail.messages) &&
-                    matterDetail.messages.length ? (
-                      <div className="n-list">
-                        {matterDetail.messages.map((message) => {
-                          const row = message as Record<string, unknown>;
-                          return (
-                            <ListRow
-                              key={String(row.id)}
-                              title={String(row.text ?? '')}
-                              meta={String(
-                                row.authorName ?? row.authorKind ?? '',
-                              )}
-                            />
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <EmptyState text="线程里还没有汇报。" />
-                    )}
-                  </section>
-                  <div className="n-row">
-                    {matterDetail.status === 'review' ? (
-                      <Button
-                        variant="primary"
-                        onClick={() => {
-                          void window.noema
-                            .acceptMatter(selectedId)
-                            .then(() =>
-                              window.noema
-                                .getMatterDetail(selectedId)
-                                .then((detail) =>
-                                  setMatterDetail(
-                                    detail as Record<string, unknown>,
-                                  ),
-                                ),
-                            );
-                        }}
-                      >
-                        验收
-                      </Button>
-                    ) : null}
-                    {matterDetail.status === 'done' ? (
-                      <Button
-                        variant="danger"
-                        onClick={() => {
-                          void window.noema
-                            .rollbackMatter(selectedId, '界面回滚')
-                            .then(() =>
-                              window.noema
-                                .getMatterDetail(selectedId)
-                                .then((detail) =>
-                                  setMatterDetail(
-                                    detail as Record<string, unknown>,
-                                  ),
-                                ),
-                            );
-                        }}
-                      >
-                        回滚
-                      </Button>
-                    ) : null}
-                  </div>
-                </>
-              ) : (
-                <LoadingState text="正在读取事项…" />
-              )}
-            </div>
-          ) : selectedProject ? (
-            <div className="n-team-view">
-              <header className="n-team-header">
-                <strong>{selectedProject.title}</strong>
-                <small>{selectedProject.status}</small>
-              </header>
-              <p className="n-muted">{selectedProject.brief}</p>
-              <section>
-                <h3>事项</h3>
-                {matters.length ? (
-                  <div className="n-list">
-                    {matters.map((matter) => (
-                      <ListRow
-                        key={String(matter.id)}
-                        title={String(matter.title ?? matter.id)}
-                        meta={String(matter.status ?? '')}
-                        onClick={() => setSelectedId(String(matter.id))}
+              onApproval={(approvalId, optionId) => {
+                void window.noema.respondChatApproval(approvalId, optionId);
+              }}
+              onProviderChange={() => {}}
+            />
+          </>
+        ) : agentId ? (
+          <div className="n-team-view">
+            <header className="n-team-header">
+              <strong>
+                {state.agents.find((agent) => agent.id === agentId)?.name ??
+                  agentId}
+              </strong>
+              <small>个人空间</small>
+            </header>
+            {agentCaps ? (
+              <>
+                <section>
+                  <h3>能力</h3>
+                  <p className="n-muted">
+                    工具：
+                    {((agentCaps.tools as string[]) ?? []).join('、') ||
+                      '未配置'}
+                  </p>
+                  <p className="n-muted">
+                    技能：
+                    {((agentCaps.skills as string[]) ?? []).join('、') ||
+                      '未配置'}
+                  </p>
+                  <p className="n-muted">
+                    记忆范围：{String(agentCaps.memoryScope ?? 'personal')} ·
+                    工作区：
+                    {String(agentCaps.workspace ?? 'none')}
+                  </p>
+                </section>
+                <section>
+                  <h3>权限</h3>
+                  {[
+                    'launch',
+                    'assignment',
+                    'milestone',
+                    'acceptance',
+                    'change',
+                    'decision',
+                  ].map((type) => (
+                    <Field key={type} label={type}>
+                      <Select
+                        ariaLabel={type}
+                        value={
+                          ((agentCaps.permissions as Record<string, string>) ??
+                            {})[type] ?? 'inherit'
+                        }
+                        options={[
+                          { value: 'inherit', label: '继承全局' },
+                          { value: 'auto', label: '自动批准' },
+                          { value: 'user', label: '送用户确认' },
+                          { value: 'deny', label: '禁止' },
+                        ]}
+                        onChange={(value) => savePermission(type, value)}
                       />
-                    ))}
-                  </div>
-                ) : (
-                  <EmptyState text="还没有事项。指派、立项、变更都会落在这里。" />
-                )}
-              </section>
-            </div>
-          ) : selectedTeam ? (
-            <div className="n-team-view">
-              <header className="n-team-header">
-                <strong>{selectedTeam.title}</strong>
-                <small>{selectedTeam.members.length} 位成员</small>
-              </header>
-              <section>
-                <h3>项目</h3>
-                {teamProjects.length ? (
-                  <div className="n-list">
-                    {teamProjects.map((project) => (
-                      <ListRow
-                        key={project.id}
-                        title={project.title}
-                        meta={project.status}
-                        onClick={() => setSelectedId(project.id)}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <EmptyState text="这个团队还没有项目。立项走审核后创建。" />
-                )}
-              </section>
-              <section>
-                <h3>会议</h3>
+                    </Field>
+                  ))}
+                </section>
+              </>
+            ) : (
+              <LoadingState text="正在读取 Agent 空间…" />
+            )}
+          </div>
+        ) : selectedId.startsWith('matter-') ? (
+          <div className="n-team-view">
+            {matterDetail ? (
+              <>
+                <header className="n-team-header">
+                  <strong>{String(matterDetail.title ?? selectedId)}</strong>
+                  <small>{String(matterDetail.status ?? '')}</small>
+                </header>
+                <p className="n-muted">{String(matterDetail.brief ?? '')}</p>
+                <section>
+                  <h3>线程</h3>
+                  {Array.isArray(matterDetail.messages) &&
+                  matterDetail.messages.length ? (
+                    <div className="n-list">
+                      {matterDetail.messages.map((message) => {
+                        const row = message as Record<string, unknown>;
+                        return (
+                          <ListRow
+                            key={String(row.id)}
+                            title={String(row.text ?? '')}
+                            meta={String(
+                              row.authorName ?? row.authorKind ?? '',
+                            )}
+                          />
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <EmptyState text="线程里还没有汇报。" />
+                  )}
+                </section>
                 <div className="n-row">
-                  <Field label="议题">
-                    <TextInput
-                      value={meetingTopic}
-                      placeholder="例如：本周方案评审"
-                      onChange={setMeetingTopic}
-                    />
-                  </Field>
-                  <Button variant="primary" onClick={createMeeting}>
-                    发起
-                  </Button>
+                  {matterDetail.status === 'review' ? (
+                    <Button
+                      variant="primary"
+                      onClick={() => {
+                        void window.noema
+                          .acceptMatter(selectedId)
+                          .then(() =>
+                            window.noema
+                              .getMatterDetail(selectedId)
+                              .then((detail) =>
+                                setMatterDetail(
+                                  detail as Record<string, unknown>,
+                                ),
+                              ),
+                          );
+                      }}
+                    >
+                      验收
+                    </Button>
+                  ) : null}
+                  {matterDetail.status === 'done' ? (
+                    <Button
+                      variant="danger"
+                      onClick={() => {
+                        void window.noema
+                          .rollbackMatter(selectedId, '界面回滚')
+                          .then(() =>
+                            window.noema
+                              .getMatterDetail(selectedId)
+                              .then((detail) =>
+                                setMatterDetail(
+                                  detail as Record<string, unknown>,
+                                ),
+                              ),
+                          );
+                      }}
+                    >
+                      回滚
+                    </Button>
+                  ) : null}
                 </div>
-                {meetings.length ? (
-                  <div className="n-list">
-                    {meetings.map((meeting) => (
-                      <div className="n-list-row" key={String(meeting.id)}>
-                        <span>{String(meeting.topic ?? meeting.id)}</span>
-                        <span className="n-row">
-                          <small>{String(meeting.status ?? 'open')}</small>
-                          <Button
-                            onClick={() => {
-                              void window.noema
-                                .endMeeting(String(meeting.id), {
-                                  minutes: '',
-                                  decisions: [],
-                                })
-                                .then(() =>
-                                  window.noema.listMeetings({ status: 'open' }),
-                                )
-                                .then((rows) =>
-                                  setMeetings(
-                                    rows as Array<Record<string, unknown>>,
-                                  ),
-                                );
-                            }}
-                          >
-                            结束
-                          </Button>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <EmptyState text="没有进行中的会议。需要拍板时再开。" />
-                )}
-              </section>
-              <section>
-                <h3>成员</h3>
+              </>
+            ) : (
+              <LoadingState text="正在读取事项…" />
+            )}
+          </div>
+        ) : selectedProject ? (
+          <div className="n-team-view">
+            <header className="n-team-header">
+              <strong>{selectedProject.title}</strong>
+              <small>{selectedProject.status}</small>
+            </header>
+            <p className="n-muted">{selectedProject.brief}</p>
+            <section>
+              <h3>事项</h3>
+              {matters.length ? (
                 <div className="n-list">
-                  {selectedTeam.members.map((member) => (
+                  {matters.map((matter) => (
                     <ListRow
-                      key={member.agentId}
-                      title={member.name}
-                      meta={member.role === 'lead' ? '负责人' : '成员'}
-                      onClick={() => setSelectedId(`agent:${member.agentId}`)}
+                      key={String(matter.id)}
+                      title={String(matter.title ?? matter.id)}
+                      meta={String(matter.status ?? '')}
+                      onClick={() => setSelectedId(String(matter.id))}
                     />
                   ))}
                 </div>
-              </section>
-            </div>
-          ) : (
-            <div className="n-main-placeholder">
-              <EmptyState text="这个表面将在后续阶段接上。" />
-              <footer className="n-main-meta">
-                当前选择：{selectedId} · 模型：{state.selectedModel ?? '未选择'}
-              </footer>
-            </div>
-          )
+              ) : (
+                <EmptyState text="还没有事项。指派、立项、变更都会落在这里。" />
+              )}
+            </section>
+          </div>
+        ) : selectedTeam ? (
+          <div className="n-team-view">
+            <header className="n-team-header">
+              <strong>{selectedTeam.title}</strong>
+              <small>{selectedTeam.members.length} 位成员</small>
+            </header>
+            <section>
+              <h3>项目</h3>
+              {teamProjects.length ? (
+                <div className="n-list">
+                  {teamProjects.map((project) => (
+                    <ListRow
+                      key={project.id}
+                      title={project.title}
+                      meta={project.status}
+                      onClick={() => setSelectedId(project.id)}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState text="这个团队还没有项目。立项走审核后创建。" />
+              )}
+            </section>
+            <section>
+              <h3>会议</h3>
+              <div className="n-row">
+                <Field label="议题">
+                  <TextInput
+                    value={meetingTopic}
+                    placeholder="例如：本周方案评审"
+                    onChange={setMeetingTopic}
+                  />
+                </Field>
+                <Button variant="primary" onClick={createMeeting}>
+                  发起
+                </Button>
+              </div>
+              {meetings.length ? (
+                <div className="n-list">
+                  {meetings.map((meeting) => (
+                    <div className="n-list-row" key={String(meeting.id)}>
+                      <span>{String(meeting.topic ?? meeting.id)}</span>
+                      <span className="n-row">
+                        <small>{String(meeting.status ?? 'open')}</small>
+                        <Button
+                          onClick={() => {
+                            void window.noema
+                              .endMeeting(String(meeting.id), {
+                                minutes: '',
+                                decisions: [],
+                              })
+                              .then(() =>
+                                window.noema.listMeetings({ status: 'open' }),
+                              )
+                              .then((rows) =>
+                                setMeetings(
+                                  rows as Array<Record<string, unknown>>,
+                                ),
+                              );
+                          }}
+                        >
+                          结束
+                        </Button>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <EmptyState text="没有进行中的会议。需要拍板时再开。" />
+              )}
+            </section>
+            <section>
+              <h3>成员</h3>
+              <div className="n-list">
+                {selectedTeam.members.map((member) => (
+                  <ListRow
+                    key={member.agentId}
+                    title={member.name}
+                    meta={member.role === 'lead' ? '负责人' : '成员'}
+                    onClick={() => setSelectedId(`agent:${member.agentId}`)}
+                  />
+                ))}
+              </div>
+            </section>
+          </div>
         ) : (
-          <LoadingState text="正在读取 Noema 状态…" />
+          <div className="n-main-placeholder">
+            <EmptyState text="这个表面将在后续阶段接上。" />
+            <footer className="n-main-meta">
+              当前选择：{selectedId} · 模型：{state.selectedModel ?? '未选择'}
+            </footer>
+          </div>
         )}
       </main>
     </div>
