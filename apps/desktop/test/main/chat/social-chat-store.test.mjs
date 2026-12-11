@@ -3758,6 +3758,64 @@ test('shared MCP servers are installed once and can be disabled', () => {
   }
 });
 
+
+test('meeting join/leave updates participants and leaves a status notice', () => {
+  const { db, social } = makeStores();
+  try {
+    const first = social.createAgent({
+      name: '甲',
+      headline: '主持',
+      description: '测试用成员。',
+    });
+    const second = social.createAgent({
+      name: '乙',
+      headline: '旁听',
+      description: '测试用成员。',
+    });
+    const convener = first.members[0].id;
+    const listener = second.members[0].id;
+    const meeting = social.createMeeting({
+      topic: '方案评审',
+      convenerAgentId: convener,
+    });
+    const joined = social.joinMeeting(meeting.id, listener);
+    assert.equal(joined.participants.length, 2);
+    const left = social.leaveMeeting(meeting.id, listener);
+    const participant = left.participants.find((row) => row.agentId === listener);
+    assert.ok(participant.leftAt);
+    const snapshot = social.getRoomSnapshot(
+      social.getAgentResidentRoomId(convener),
+      { limit: 5 },
+    );
+    assert.ok(
+      snapshot.messages.some((message) =>
+        String(message.noticeKind ?? '').startsWith('meeting_status'),
+      ),
+    );
+  } finally {
+    db.close();
+  }
+});
+
+test('projects cannot be inserted without a team', () => {
+  const { db } = makeStores();
+  try {
+    assert.throws(
+      () =>
+        db
+          .prepare(
+            `INSERT INTO social_projects
+               (id, title, brief, group_room_id, team_id, created_at, updated_at)
+             VALUES ('p-no-team', 't', 'b', 'room-noema', NULL, 'now', 'now')`,
+          )
+          .run(),
+      /project_requires_team/u,
+    );
+  } finally {
+    db.close();
+  }
+});
+
 test('meetings close into pending matters that need user review', () => {
   const { db, social } = makeStores();
   try {
