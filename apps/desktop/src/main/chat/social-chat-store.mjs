@@ -2804,6 +2804,12 @@ export class SocialChatStore {
       this.db
         .prepare('UPDATE social_work_tasks SET matter_id = ? WHERE id = ?')
         .run(matter.id, id);
+    } else {
+      const target = this.getMatter(matterId);
+      if (!target) throw new Error('事项不存在。');
+      this.db
+        .prepare('UPDATE social_work_tasks SET matter_id = ? WHERE id = ?')
+        .run(target.id, id);
     }
     return this.getSocialWorkTask(id);
   }
