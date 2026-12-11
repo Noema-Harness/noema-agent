@@ -13,6 +13,12 @@ const CHANNELS = Object.freeze({
   meetingList: 'noema:meeting-list',
   mattersList: 'noema:matters-list',
   matterReview: 'noema:matter-review',
+  teamList: 'noema:team-list',
+  teamCreate: 'noema:team-create',
+  teamUpdate: 'noema:team-update',
+  teamLead: 'noema:team-lead',
+  teamMemberAdd: 'noema:team-member-add',
+  teamMemberRemove: 'noema:team-member-remove',
   roomRead: 'noema:room-read',
   unreadCounts: 'noema:unread-counts',
   approvalPolicyGet: 'noema:approval-policy-get',
@@ -746,6 +752,22 @@ export function registerRootIpc({
   );
   register(CHANNELS.mattersList, (query) =>
     socialChatService?.listMatters(query),
+  );
+  register(CHANNELS.teamList, () => socialChatService?.listTeams());
+  register(CHANNELS.teamCreate, (input) =>
+    socialChatService?.createTeam(input),
+  );
+  register(CHANNELS.teamUpdate, (id, patch) =>
+    socialChatService?.updateTeam(id, patch),
+  );
+  register(CHANNELS.teamLead, (id, agentId) =>
+    socialChatService?.setTeamLead(id, agentId),
+  );
+  register(CHANNELS.teamMemberAdd, (id, agentId, role) =>
+    socialChatService?.addTeamMember(id, agentId, role),
+  );
+  register(CHANNELS.teamMemberRemove, (id, agentId) =>
+    socialChatService?.removeTeamMember(id, agentId),
   );
   register(CHANNELS.roomRead, (roomId) =>
     socialChatService?.markRoomRead(roomId),

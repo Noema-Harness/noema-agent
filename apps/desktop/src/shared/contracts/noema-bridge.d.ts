@@ -1737,6 +1737,16 @@ export interface NoemaBridge {
   ): Promise<unknown>;
   listMeetings(query?: { status?: string }): Promise<unknown>;
   getMeeting(id: string): Promise<unknown>;
+  listTeams(): Promise<unknown>;
+  createTeam(input: {
+    title: string;
+    brief?: string;
+    leadAgentId: string;
+  }): Promise<unknown>;
+  updateTeam(id: string, patch: { title?: string; brief?: string }): Promise<unknown>;
+  setTeamLead(id: string, agentId: string): Promise<unknown>;
+  addTeamMember(id: string, agentId: string, role?: string): Promise<unknown>;
+  removeTeamMember(id: string, agentId: string): Promise<unknown>;
   markRoomRead(
     roomId: string,
   ): Promise<{ roomId: string; lastReadSeq: number }>;

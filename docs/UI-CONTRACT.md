@@ -219,7 +219,7 @@ Does not own: 产品定位（PRODUCT）、结构与边界（ARCHITECTURE）、�
 | 域 | 现有桥 | P1 前需补（加法） |
 | --- | --- | --- |
 | 会话与消息 | `getSocialState`、`getSocialRoom`、`sendSocialMessage`、`stopSocialReply`、`retrySocialReply`、`respondChatApproval`、`markRoomRead`、`listUnreadCounts` | — |
-| 团队 | `getSocialState`（teams/members） | `createTeam`、`updateTeam`、`addTeamMember`、`removeTeamMember`、`setTeamLead` |
+| 团队 | `listTeams`、`createTeam`、`updateTeam`、`setTeamLead`、`addTeamMember`、`removeTeamMember` | — |
 | 项目 | `createSocialProject`、`archiveSocialProject`、`restoreSocialProject`、`completeSocialProject`、计划读写 | — |
 | 事项 | `listMatters`、`createMatter`、`reviewMatter` | `getMatter`（含证据索引） |
 | 会议 | `createMeeting`、`endMeeting`、`joinMeeting`、`leaveMeeting`、`listMeetings`、`getMeeting` | — |

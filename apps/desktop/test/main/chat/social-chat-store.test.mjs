@@ -3936,3 +3936,35 @@ test('read markers track unread messages per room', () => {
     db.close();
   }
 });
+
+test('teams can be created with a lead, gains members, and refuse removing the lead', () => {
+  const { db, social } = makeStores();
+  try {
+    const lead = social.createAgent({
+      name: '负责人',
+      headline: '带队',
+      description: '测试用成员。',
+    });
+    const member = social.createAgent({
+      name: '成员',
+      headline: '执行',
+      description: '测试用成员。',
+    });
+    const team = social.createTeam({
+      title: '研发团队',
+      brief: '负责研发',
+      leadAgentId: lead.members[0].id,
+    });
+    assert.equal(team.leadAgentId, lead.members[0].id);
+    const withMember = social.addTeamMember(team.id, member.members[0].id);
+    assert.equal(withMember.memberCount, 2);
+    assert.throws(
+      () => social.removeTeamMember(team.id, lead.members[0].id),
+      /负责人/u,
+    );
+    const removed = social.removeTeamMember(team.id, member.members[0].id);
+    assert.equal(removed.memberCount, 1);
+  } finally {
+    db.close();
+  }
+});

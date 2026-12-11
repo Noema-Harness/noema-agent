@@ -720,6 +720,132 @@ export class SocialChatStore {
   }
 
   // ── 会议与事项 ─────────────────────────────────────────────────────
+  // ── 团队 ─────────────────────────────────────────────────────
+  listTeams() {
+    return this.db
+      .prepare(
+        `SELECT t.id, t.title, t.brief, t.status,
+                t.lead_agent_id AS leadAgentId,
+                lead.name AS leadName,
+                (SELECT COUNT(*) FROM social_team_members AS m
+                 WHERE m.team_id = t.id AND m.removed_at IS NULL) AS memberCount,
+                t.created_at AS createdAt, t.updated_at AS updatedAt,
+                t.archived_at AS archivedAt
+         FROM social_teams AS t
+         LEFT JOIN social_agents AS lead ON lead.id = t.lead_agent_id
+         ORDER BY t.updated_at DESC`,
+      )
+      .all();
+  }
+
+  getTeam(teamId) {
+    return this.listTeams().find((team) => team.id === teamId) ?? null;
+  }
+
+  createTeam({ title, brief = '', leadAgentId }) {
+    const normalizedTitle = requireText(title, '团队名称', 120);
+    const lead = this.getAgent(requireText(leadAgentId, '负责人', 120));
+    const teamId = `team-${randomUUID()}`;
+    const roomId = `room-${randomUUID()}`;
+    const now = isoNow();
+    this.db.transaction(() => {
+      this.db
+        .prepare(
+          `INSERT INTO social_rooms (id, kind, title, created_at, updated_at)
+           VALUES (?, 'group', ?, ?, ?)`,
+        )
+        .run(roomId, `团队：${normalizedTitle}`, now, now);
+      this.db
+        .prepare(
+          `INSERT INTO social_teams
+             (id, title, brief, status, lead_agent_id, group_room_id, created_at, updated_at)
+           VALUES (?, ?, ?, 'active', ?, ?, ?, ?)`,
+        )
+        .run(teamId, normalizedTitle, String(brief ?? ''), lead.id, roomId, now, now);
+      this.db
+        .prepare(
+          `INSERT INTO social_team_members (team_id, agent_id, role, joined_at)
+           VALUES (?, ?, 'lead', ?)`,
+        )
+        .run(teamId, lead.id, now);
+    })();
+    return this.getTeam(teamId);
+  }
+
+  updateTeam(teamId, { title, brief } = {}) {
+    const team = this.getTeam(requireText(teamId, '团队 ID', 120));
+    if (!team) throw new Error('团队不存在。');
+    this.db
+      .prepare(
+        `UPDATE social_teams
+         SET title = COALESCE(?, title), brief = COALESCE(?, brief), updated_at = ?
+         WHERE id = ?`,
+      )
+      .run(
+        title === undefined ? null : requireText(title, '团队名称', 120),
+        brief === undefined ? null : String(brief ?? ''),
+        isoNow(),
+        team.id,
+      );
+    return this.getTeam(team.id);
+  }
+
+  setTeamLead(teamId, agentId) {
+    const team = this.getTeam(requireText(teamId, '团队 ID', 120));
+    if (!team) throw new Error('团队不存在。');
+    const lead = this.getAgent(requireText(agentId, '负责人', 120));
+    const now = isoNow();
+    this.db.transaction(() => {
+      this.db
+        .prepare('UPDATE social_teams SET lead_agent_id = ?, updated_at = ? WHERE id = ?')
+        .run(lead.id, now, team.id);
+      this.db
+        .prepare(
+          `INSERT INTO social_team_members (team_id, agent_id, role, joined_at)
+           VALUES (?, ?, 'lead', ?)
+           ON CONFLICT(team_id, agent_id) DO UPDATE SET
+             role = 'lead', removed_at = NULL`,
+        )
+        .run(team.id, lead.id, now);
+      this.db
+        .prepare(
+          `UPDATE social_projects SET lead_agent_id = ?, updated_at = ?
+           WHERE team_id = ?`,
+        )
+        .run(lead.id, now, team.id);
+    })();
+    return this.getTeam(team.id);
+  }
+
+  addTeamMember(teamId, agentId, role = 'member') {
+    const team = this.getTeam(requireText(teamId, '团队 ID', 120));
+    if (!team) throw new Error('团队不存在。');
+    const agent = this.getAgent(requireText(agentId, '成员', 120));
+    this.db
+      .prepare(
+        `INSERT INTO social_team_members (team_id, agent_id, role, joined_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(team_id, agent_id) DO UPDATE SET
+           role = excluded.role, removed_at = NULL`,
+      )
+      .run(team.id, agent.id, role === 'lead' ? 'lead' : 'member', isoNow());
+    return this.getTeam(team.id);
+  }
+
+  removeTeamMember(teamId, agentId) {
+    const team = this.getTeam(requireText(teamId, '团队 ID', 120));
+    if (!team) throw new Error('团队不存在。');
+    const agent = this.getAgent(requireText(agentId, '成员', 120));
+    if (team.leadAgentId === agent.id) throw new Error('不能移除团队负责人。');
+    this.db
+      .prepare(
+        `UPDATE social_team_members SET removed_at = ?
+         WHERE team_id = ? AND agent_id = ? AND removed_at IS NULL`,
+      )
+      .run(isoNow(), team.id, agent.id);
+    return this.getTeam(team.id);
+  }
+
   createMeeting({ topic, convenerAgentId, participantAgentIds = [] }) {
     const normalizedTopic = requireText(topic, '会议议题', 200);
     const convener = this.getAgent(requireText(convenerAgentId, '发起人', 120));

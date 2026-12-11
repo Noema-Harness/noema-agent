@@ -1995,6 +1995,40 @@ export class SocialChatService {
     return this.store.listMeetings(query ?? {});
   }
 
+  listTeams() {
+    return this.store.listTeams();
+  }
+
+  createTeam(input) {
+    const team = this.store.createTeam(input ?? {});
+    this.emit({ type: 'social-state-changed' });
+    return team;
+  }
+
+  updateTeam(teamId, patch) {
+    const team = this.store.updateTeam(teamId, patch ?? {});
+    this.emit({ type: 'social-state-changed' });
+    return team;
+  }
+
+  setTeamLead(teamId, agentId) {
+    const team = this.store.setTeamLead(teamId, agentId);
+    this.emit({ type: 'social-state-changed' });
+    return team;
+  }
+
+  addTeamMember(teamId, agentId, role) {
+    const team = this.store.addTeamMember(teamId, agentId, role);
+    this.emit({ type: 'social-state-changed' });
+    return team;
+  }
+
+  removeTeamMember(teamId, agentId) {
+    const team = this.store.removeTeamMember(teamId, agentId);
+    this.emit({ type: 'social-state-changed' });
+    return team;
+  }
+
   markRoomRead(roomId) {
     const seq = this.store.markRoomRead(roomId);
     this.emit({ type: 'social-state-changed' });

@@ -418,6 +418,16 @@ export function createBridge(
       call('noema:meeting-end', id, payload),
     listMeetings: (query?: unknown) => call('noema:meeting-list', query),
     getMeeting: (id: string) => call('noema:meeting-get', id),
+    listTeams: () => call('noema:team-list'),
+    createTeam: (input: unknown) => call('noema:team-create', input),
+    updateTeam: (id: string, patch: unknown) =>
+      call('noema:team-update', id, patch),
+    setTeamLead: (id: string, agentId: string) =>
+      call('noema:team-lead', id, agentId),
+    addTeamMember: (id: string, agentId: string, role?: string) =>
+      call('noema:team-member-add', id, agentId, role),
+    removeTeamMember: (id: string, agentId: string) =>
+      call('noema:team-member-remove', id, agentId),
     markRoomRead: (roomId: string) => call('noema:room-read', roomId),
     listUnreadCounts: () => call('noema:unread-counts'),
     getApprovalPolicy: () => call('noema:approval-policy-get'),
