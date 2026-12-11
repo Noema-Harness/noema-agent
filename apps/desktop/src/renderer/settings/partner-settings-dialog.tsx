@@ -8,7 +8,6 @@ type PartnerSettingsDialogModel = Pick<
   SocialChatController,
   | 'setSettingsOpen'
   | 'state'
-  | 'activeModel'
   | 'dialogRef'
   | 'settingsOpen'
   | 'closeSettingsDialog'
@@ -30,8 +29,6 @@ type PartnerSettingsDialogModel = Pick<
   | 'setProviderBaseUrl'
   | 'providerApiKey'
   | 'setProviderApiKey'
-  | 'switchingModel'
-  | 'handleModelChange'
   | 'savingWebSearch'
   | 'handleWebSearchClear'
   | 'webSearchApiKey'
@@ -51,7 +48,6 @@ export function PartnerSettingsDialog({
   const {
     setSettingsOpen,
     state,
-    activeModel,
     dialogRef,
     settingsOpen,
     closeSettingsDialog,
@@ -73,8 +69,6 @@ export function PartnerSettingsDialog({
     setProviderBaseUrl,
     providerApiKey,
     setProviderApiKey,
-    switchingModel,
-    handleModelChange,
     savingWebSearch,
     handleWebSearchClear,
     webSearchApiKey,
@@ -102,7 +96,7 @@ export function PartnerSettingsDialog({
         <div className="dialog-heading">
           <div>
             <h2 id="connection-settings-title">设置</h2>
-            <p>模型、记忆、提醒和搜索。</p>
+            <p>伙伴、搜索与执行权限。</p>
           </div>
           <NoemaButton
             className="icon-button"
@@ -218,53 +212,9 @@ export function PartnerSettingsDialog({
               </label>
             </>
           )}
-          <label className="dialog-field">
-            <span>对话模型</span>
-            <NoemaSelect
-              aria-label="在设置中选择对话模型"
-              data-dialog-initial-focus={
-                state?.providerConfigured && !editProviderConfig
-                  ? modelOptions.length > 0
-                  : undefined
-              }
-              value={activeModel}
-              disabled={modelOptions.length === 0 || switchingModel}
-              onChange={(event) => void handleModelChange(event.target.value)}
-            >
-              {modelOptions.length === 0 && !activeModel ? (
-                <option value="" disabled>
-                  连接后显示可用模型
-                </option>
-              ) : null}
-              {activeModel &&
-              !modelOptions.some((model) => model.name === activeModel) ? (
-                <option value={activeModel} disabled>
-                  {activeModel} · 当前目录未列出
-                </option>
-              ) : null}
-              {modelOptions.map((model) => (
-                <option
-                  key={model.name}
-                  value={model.name}
-                  disabled={
-                    model.executionStatus === 'exhausted' ||
-                    model.executionStatus === 'needsKey'
-                  }
-                >
-                  {model.label}
-                  {model.executionStatus === 'ready'
-                    ? ' · 最近可用'
-                    : model.executionStatus === 'exhausted'
-                      ? ' · 暂不可用'
-                      : model.executionStatus === 'needsKey'
-                        ? ' · 需密钥'
-                        : ' · 状态未知'}
-                </option>
-              ))}
-            </NoemaSelect>
-          </label>
           <p className="dialog-footnote">
-            远程服务请使用 HTTPS。发送内容由模型服务商处理。
+            对话用执行器自己已经配好的模型；切换模型在对话框下方。这里配置的网关只是额外路由，
+            不配也能用。
           </p>
           <section
             className="settings-provider-section"

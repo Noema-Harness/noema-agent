@@ -352,6 +352,10 @@ export function CoreChatApp() {
     activeReply,
     providerReady,
     providerWarning,
+    modelOptions,
+    activeModel,
+    switchingModel,
+    handleModelChange,
     setSettingsOpen,
     notice,
     liveTrace,
@@ -1128,7 +1132,7 @@ export function CoreChatApp() {
         </nav>
         <div className="core-sidebar-foot">
           <span className="core-status-dot" data-ready={providerReady} />
-          {providerReady ? '本地运行' : '模型未连接'}
+          {providerReady ? '执行器就绪' : '执行器未就绪'}
         </div>
       </aside>
       <div className="core-shell" data-section={section}>
@@ -1408,6 +1412,28 @@ export function CoreChatApp() {
                   event.target.value = '';
                 }}
               />
+              {modelOptions.length > 0 ? (
+                <label
+                  className="core-model-select"
+                  title="模型来自当前执行器；切换执行器后列表会跟着变"
+                >
+                  <span>模型</span>
+                  <select
+                    value={activeModel}
+                    disabled={switchingModel}
+                    aria-label="选择模型"
+                    onChange={(event) => {
+                      void handleModelChange(event.target.value);
+                    }}
+                  >
+                    {modelOptions.map((option) => (
+                      <option key={option.name} value={option.name}>
+                        {option.label || option.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
               <NoemaButton
                 className="icon-button"
                 type="button"

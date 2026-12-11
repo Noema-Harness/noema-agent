@@ -929,6 +929,8 @@ async function startNoema() {
               },
             });
             // 时间线上留一条可见分隔线：换执行者这件事用户应当看得见。
+            // 新执行器有自己的模型清单：换过去之后要按它的 provider 重新列。
+            void agent?.refreshModels?.();
             try {
               socialChatStore?.appendRoomNotice({
                 roomId: 'room-noema',

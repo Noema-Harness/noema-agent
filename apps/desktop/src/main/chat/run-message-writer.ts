@@ -12,38 +12,29 @@ export class RunMessageWriter {
     getSocialMessage: (messageId: string) => NoemaSocialMessage;
   };
   declare emit: (event: object) => void;
-  declare secretStore: { isConfigured: () => boolean };
   declare getSelectedModel: () => string | null;
 
   constructor({
     store,
     emit,
-    secretStore,
     getSelectedModel,
   }: {
     store: RunMessageWriter['store'];
     emit: RunMessageWriter['emit'];
-    secretStore: RunMessageWriter['secretStore'];
     getSelectedModel: RunMessageWriter['getSelectedModel'];
   }) {
     this.store = store;
     this.emit = emit;
-    this.secretStore = secretStore;
     this.getSelectedModel = getSelectedModel;
   }
 
   requireReadyModel() {
-    if (!this.secretStore.isConfigured()) {
-      throw new ModelProviderError(
-        'credentials_missing',
-        '请先在设置中连接模型服务。',
-      );
-    }
+    // 模型是宿主的事：这里只要求"有选中的模型"，不要求 Noema 自己配了网关。
     const model = this.getSelectedModel();
     if (typeof model !== 'string' || !model.trim()) {
       throw new ModelProviderError(
         'model_unavailable',
-        '当前没有可用模型。请刷新模型列表后再试。',
+        '当前没有可用模型。请先在执行器里配置 provider，或刷新模型列表后再试。',
       );
     }
     return model;

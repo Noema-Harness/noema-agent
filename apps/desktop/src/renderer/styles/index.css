@@ -6812,6 +6812,37 @@ select:disabled {
   height: 32px;
   padding: 0;
 }
+.core-model-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #6b6a66;
+  background: #f1efe9;
+  max-width: 46%;
+}
+.core-model-select span {
+  flex: none;
+  opacity: 0.75;
+}
+.core-model-select select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: #1f1f1d;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.core-model-select select:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
 .core-attachments {
   width: min(760px, calc(100% - 48px));
   margin: 0 auto 8px;

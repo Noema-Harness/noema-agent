@@ -545,7 +545,6 @@ export class SocialChatService {
     this.runMessages = new RunMessageWriter({
       store: this.store,
       emit: (event) => this.emit(event),
-      secretStore: this.secretStore,
       getSelectedModel: () => this.getSelectedModel(),
     });
     this.messageActions = new ChatMessageActions({
