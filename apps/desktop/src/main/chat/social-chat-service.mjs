@@ -976,7 +976,10 @@ export class SocialChatService {
           : event.status === 'failed'
             ? 'failed'
             : 'completed';
-        const detail = `类别：${event.toolKind}`;
+        const paths = Array.isArray(event.locations) ? event.locations : [];
+        const detail = [`类别：${event.toolKind}`, ...paths.slice(0, 3)].join(
+          ' · ',
+        );
         record({
           key: `tool:${event.toolCallId ?? event.title}`,
           kind: 'tool',

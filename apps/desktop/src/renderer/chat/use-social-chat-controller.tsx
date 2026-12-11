@@ -2818,6 +2818,15 @@ export function useSocialChatController() {
   };
   const modelOptions = state?.models ?? [];
   const hostOptions = state?.hostOptions ?? [];
+  const hostModes = state?.hostModes ?? null;
+  const setHostMode = async (id: string) => {
+    try {
+      await window.noema.selectHostMode(id);
+      await refreshState();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : '模式没有切换成功。');
+    }
+  };
   const setHostOption = async (id: string, value: string | null) => {
     try {
       await window.noema.selectHostOption(id, value);
@@ -3188,6 +3197,8 @@ export function useSocialChatController() {
     modelOptions,
     hostOptions,
     setHostOption,
+    hostModes,
+    setHostMode,
     beginProviderEdit,
     providerBaseUrl,
     setProviderBaseUrl,

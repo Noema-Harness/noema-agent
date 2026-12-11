@@ -5,6 +5,7 @@ import { createBridgeRouter } from './bridge-router.ts';
 const CHANNELS = Object.freeze({
   models: 'noema:refresh-models',
   hostOption: 'noema:host-option',
+  hostMode: 'noema:host-mode',
   configureProvider: 'noema:configure-provider',
   configureWebSearch: 'noema:configure-web-search',
   clearWebSearch: 'noema:clear-web-search',
@@ -716,6 +717,10 @@ export function registerRootIpc({
     );
   }
   register(CHANNELS.models, () => rootAgent.refreshModels());
+  register(CHANNELS.hostMode, (id) => {
+    rootAgent.setHostMode(id);
+    return rootAgent.refreshModels();
+  });
   register(CHANNELS.hostOption, (id, value) => {
     rootAgent.setHostOption(id, value ?? null);
     return rootAgent.refreshModels();

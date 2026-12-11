@@ -355,6 +355,8 @@ export function CoreChatApp() {
     modelOptions,
     hostOptions,
     setHostOption,
+    hostModes,
+    setHostMode,
     activeModel,
     switchingModel,
     handleModelChange,
@@ -1414,6 +1416,27 @@ export function CoreChatApp() {
                   event.target.value = '';
                 }}
               />
+              {hostModes && hostModes.available.length > 1 ? (
+                <label
+                  className="core-model-select"
+                  title="执行器自报的运行模式"
+                >
+                  <span>模式</span>
+                  <select
+                    value={hostModes.currentModeId}
+                    aria-label="执行器模式"
+                    onChange={(event) => {
+                      void setHostMode(event.target.value);
+                    }}
+                  >
+                    {hostModes.available.map((mode) => (
+                      <option key={mode.id} value={mode.id}>
+                        {mode.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
               {hostOptions
                 .filter((option) => option.id !== 'model')
                 .map((option) => {

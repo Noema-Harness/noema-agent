@@ -61,6 +61,8 @@ export type HostEvent =
       status: string;
       /** 宿主对工具的分类：读、写、执行、搜索、抓取……；没报就是 other */
       toolKind: string;
+      /** 宿主报的受影响文件/位置（绝对路径） */
+      locations?: readonly string[];
     }>
   | Readonly<{
       kind: 'plan';
@@ -105,10 +107,22 @@ export type HostModelChoice = Readonly<{
   group?: string;
 }>;
 
-/** 一次探测得到的宿主能力：模型目录 + 全部可设配置项。 */
+/** 宿主自报的运行模式（权限预设/计划模式等）。 */
+export type HostMode = Readonly<{
+  id: string;
+  name: string;
+  description?: string;
+}>;
+export type HostModes = Readonly<{
+  currentModeId: string;
+  available: readonly HostMode[];
+}>;
+
+/** 一次探测得到的宿主能力：模型目录 + 配置项 + 模式。 */
 export type HostCatalog = Readonly<{
   models: readonly HostModelChoice[];
   options: readonly HostConfigOption[];
+  modes?: HostModes;
 }>;
 
 export type HostSession = Readonly<{
@@ -118,6 +132,10 @@ export type HostSession = Readonly<{
   capabilities: HostCapabilities;
   /** 宿主自己的会话 id，只用于和宿主对话 */
   providerSessionId: string;
+  /** 宿主自报的运行模式；没报就没有 */
+  readonly modes?: HostModes;
+  /** 切宿主模式；宿主没支持时拒绝 */
+  setMode?(modeId: string): Promise<void>;
   /** 宿主自报的配置项；不在列表里的值不许设 */
   options: readonly HostConfigOption[];
   prompt(

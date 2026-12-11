@@ -136,6 +136,14 @@ export interface NoemaProviderState {
   checking: boolean;
   models: NoemaModel[];
   /** 宿主自报的其它配置项（推理强度等） */
+  hostModes?: {
+    currentModeId: string;
+    available: ReadonlyArray<{
+      id: string;
+      name: string;
+      description?: string;
+    }>;
+  } | null;
   hostOptions?: ReadonlyArray<{
     id: string;
     name: string;
@@ -505,6 +513,7 @@ export type NoemaSocialState = Pick<
   | 'checking'
   | 'models'
   | 'hostOptions'
+  | 'hostModes'
   | 'selectedModel'
   | 'error'
   | 'providerConfigured'
@@ -1715,6 +1724,7 @@ export interface NoemaBridge {
   openWorkspaceFolder(input: {
     workspacePath: string;
   }): Promise<{ root: string }>;
+  selectHostMode(id: string): Promise<NoemaProviderState>;
   selectHostOption(
     id: string,
     value: string | null,

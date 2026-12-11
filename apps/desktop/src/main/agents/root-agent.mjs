@@ -495,11 +495,13 @@ export class RootAgent {
     this.modelState = { ...this.modelState, checking: true };
     let hostModels = [];
     let hostOptions = [];
+    let hostModes = null;
     if (typeof this.listHostCatalog === 'function') {
       try {
         const catalog = await this.listHostCatalog();
         hostModels = [...(catalog?.models ?? [])];
         hostOptions = [...(catalog?.options ?? [])];
+        hostModes = catalog?.modes ?? null;
       } catch {
         hostModels = [];
         hostOptions = [];
@@ -528,6 +530,7 @@ export class RootAgent {
         connected: false,
         models: [],
         hostOptions: [],
+        hostModes: null,
         error: '执行器没有列出可用模型。先在执行器里配置 provider，再刷新。',
         checking: false,
       };
@@ -595,6 +598,13 @@ export class RootAgent {
     this.store.setSelectedModel(name);
     this.emit({ type: 'model-selected', model: name });
     return name;
+  }
+
+  /** @param {string} id @param {string | null} value */
+  setHostMode(id) {
+    if (typeof id !== 'string' || !id.trim()) throw new TypeError('缺少模式');
+    this.store.setHostMode(id);
+    this.emit({ type: 'models-updated' });
   }
 
   /** @param {string} id @param {string | null} value */

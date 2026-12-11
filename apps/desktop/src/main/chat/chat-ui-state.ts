@@ -113,6 +113,7 @@ export class ChatUiState {
       checking: root.checking,
       models: root.models,
       hostOptions: root.hostOptions,
+      hostModes: root.hostModes,
       selectedModel: root.selectedModel,
       error: root.error,
       providerConfigured: root.providerConfigured,

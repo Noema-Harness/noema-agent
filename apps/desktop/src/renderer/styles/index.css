@@ -7857,6 +7857,11 @@ select:disabled {
   color: #8b857b;
 }
 
+.chat-approval-kind {
+  margin-left: 6px;
+  opacity: 0.7;
+  font-size: 11px;
+}
 .chat-approval-actions {
   display: flex;
   flex-wrap: wrap;

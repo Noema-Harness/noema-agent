@@ -958,6 +958,7 @@ async function startNoema() {
               recordDiagnosticEvent(diagnosticForFile(event));
           },
           toolSession: chatToolSession,
+          getHostMode: () => rootStore?.getHostMode() ?? null,
           getHostOptions: () =>
             (rootStore?.getHostOptions() ?? {}) as Record<string, string>,
           getPermissionMode: () =>

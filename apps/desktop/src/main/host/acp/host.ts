@@ -146,6 +146,13 @@ function mapUpdates(update: SessionUpdate): HostEvent[] {
           title: update.title ?? update.toolCallId,
           status: update.status ?? 'pending',
           toolKind: update.kind ?? 'other',
+          ...(update.locations?.length
+            ? {
+                locations: update.locations
+                  .map((location) => location.path)
+                  .filter((path): path is string => typeof path === 'string'),
+              }
+            : {}),
         },
       ];
       for (const item of update.content ?? []) {
@@ -409,7 +416,28 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
     link: Connection,
     providerSessionId: string,
     initialOptions: readonly SessionConfigOption[] | null | undefined = [],
+    initialModes:
+      | {
+          currentModeId: string;
+          availableModes: readonly {
+            id: string;
+            name: string;
+            description?: string | null;
+          }[];
+        }
+      | null
+      | undefined = null,
   ): HostSession {
+    let currentModes = initialModes
+      ? {
+          currentModeId: initialModes.currentModeId,
+          available: initialModes.availableModes.map((mode) => ({
+            id: mode.id,
+            name: mode.name,
+            ...(mode.description ? { description: mode.description } : {}),
+          })),
+        }
+      : null;
     const queue = link.queue(providerSessionId);
     let currentOptions = flattenConfigOptions(initialOptions);
 
@@ -455,6 +483,17 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
       providerSessionId,
       get options() {
         return currentOptions;
+      },
+      get modes() {
+        return currentModes ?? undefined;
+      },
+      async setMode(modeId) {
+        if (!currentModes) throw new Error('宿主没有提供可切换的模式');
+        await link.agent.request('session/set_mode', {
+          sessionId: providerSessionId,
+          modeId,
+        });
+        currentModes = { ...currentModes, currentModeId: modeId };
       },
       prompt,
       async setOption(configId, value) {
@@ -518,6 +557,20 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
             ...(choice.group ? { group: choice.group } : {}),
           })),
           options: configOptions,
+          ...(created.modes
+            ? {
+                modes: {
+                  currentModeId: created.modes.currentModeId,
+                  available: created.modes.availableModes.map((mode) => ({
+                    id: mode.id,
+                    name: mode.name,
+                    ...(mode.description
+                      ? { description: mode.description }
+                      : {}),
+                  })),
+                },
+              }
+            : {}),
         };
       } catch (error) {
         const tail = link.stderrTail();
@@ -541,6 +594,7 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
           link,
           created.sessionId,
           created.configOptions,
+          created.modes,
         );
       } catch (error) {
         await link.close();
@@ -568,6 +622,7 @@ export function createAcpHost(dialect: AcpDialect): HostAdapter {
           link,
           providerSessionId,
           resumed.configOptions,
+          resumed.modes,
         );
       } catch (error) {
         await link.close();

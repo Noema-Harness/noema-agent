@@ -2558,6 +2558,24 @@ export class RootStore {
     return map;
   }
 
+  getHostMode() {
+    return (
+      this.db
+        .prepare("SELECT value FROM app_settings WHERE key = 'host_mode'")
+        .get()?.value ?? null
+    );
+  }
+
+  /** @param {string} id */
+  setHostMode(id) {
+    this.db
+      .prepare(
+        `INSERT INTO app_settings (key, value, updated_at) VALUES ('host_mode', ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      )
+      .run(id, new Date().toISOString());
+  }
+
   /** @param {string} id @param {string | null} value null 表示清掉、用宿主默认 */
   setHostOption(id, value) {
     const key = `host_option:${id}`;

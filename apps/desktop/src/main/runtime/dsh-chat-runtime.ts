@@ -135,6 +135,7 @@ export class DshChatRuntime {
   declare modelBaseUrl: string | null;
   declare modelEnv: Readonly<Record<string, string>> | null;
   /** 宿主其它配置项的选择（推理强度等），键为宿主 option id。 */
+  declare getHostMode: (() => string | null) | null;
   declare getHostOptions: (() => Record<string, string>) | null;
   declare onSessionId: ((sessionId: string) => void) | null;
   declare onHostSwitch:
@@ -163,6 +164,7 @@ export class DshChatRuntime {
     getPermissionMode = () => 'ask',
     modelBaseUrl = null,
     modelEnv = null,
+    getHostMode = null,
     getHostOptions = null,
     onSessionId = null,
     onHostSwitch = null,
@@ -184,6 +186,7 @@ export class DshChatRuntime {
     modelBaseUrl?: string | null;
     /** 随宿主启动的环境（例如 NOEMA_MODEL_API_KEY） */
     modelEnv?: Readonly<Record<string, string>> | null;
+    getHostMode?: (() => string | null) | null;
     getHostOptions?: (() => Record<string, string>) | null;
     onSessionId?: ((sessionId: string) => void) | null;
     onHostSwitch?:
@@ -217,6 +220,7 @@ export class DshChatRuntime {
     this.getPermissionMode = getPermissionMode;
     this.modelBaseUrl = modelBaseUrl;
     this.modelEnv = modelEnv;
+    this.getHostMode = getHostMode;
     this.getHostOptions = getHostOptions;
     this.onSessionId = typeof onSessionId === 'function' ? onSessionId : null;
     this.onHostSwitch =
@@ -354,6 +358,16 @@ export class DshChatRuntime {
           ? preferred
           : findModelChoice(session.options, model);
       if (advertised) await session.setOption('model', advertised);
+    }
+    // 宿主模式（权限预设/计划模式）：只设宿主列出来的值。
+    const wantedMode = this.getHostMode?.() ?? null;
+    if (
+      wantedMode &&
+      session.modes?.available.some((mode) => mode.id === wantedMode) &&
+      session.modes.currentModeId !== wantedMode &&
+      session.setMode
+    ) {
+      await session.setMode(wantedMode);
     }
     // 其余配置项（推理强度等）：只设宿主列出来的值，没选过就保持宿主默认。
     const selectedOptions = this.getHostOptions?.() ?? {};
