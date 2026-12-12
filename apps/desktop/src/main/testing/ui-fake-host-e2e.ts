@@ -73,7 +73,7 @@ const approvalGoneScript = `!document.querySelector('.n-approval')`;
 
 const authorScript = `(() => {
   const text = document.body.innerText;
-  return text.includes('用户') && text.includes('Noema');
+  return text.includes('你') && text.includes('Noema');
 })()`;
 
 function navScript(label: string) {
@@ -203,10 +203,21 @@ const acceptMatterScript = `(() => {
 const matterDoneScript = `document.body.innerText.includes('已完成')`;
 
 const hireScript = `(() => {
-  const button = [...document.querySelectorAll('.n-team-view button')].find((candidate) =>
-    candidate.innerText.trim() === '招入',
+  const buttons = [...document.querySelectorAll('button')].filter((candidate) =>
+    (candidate.textContent ?? '').includes('招入'),
   );
-  if (!button) return 'missing';
+  const button = buttons[buttons.length - 1];
+  if (!button) {
+    return 'missing-' + JSON.stringify(
+      [...document.querySelectorAll('*')]
+        .filter(
+          (element) =>
+            element.children.length === 0 &&
+            (element.textContent ?? '').trim() === '招入',
+        )
+        .map((element) => element.tagName + '.' + element.className),
+    );
+  }
   button.click();
   return 'clicked';
 })()`;
@@ -307,6 +318,14 @@ const createAgentScript = `(() => {
 })()`;
 const agentCreatedScript = `![...document.querySelectorAll('.n-dialog')].length && document.body.innerText.includes('小周')`;
 
+const openProjectFormScript = `(() => {
+  const button = [...document.querySelectorAll('.n-section-head button')].find((candidate) =>
+    candidate.innerText.includes('立项'),
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
 const fillProjectScript = `(() => {
   const input = document.querySelector('input[placeholder="项目名称"]');
   if (!input) return 'no-input';
@@ -325,7 +344,12 @@ const chooseWorkspaceScript = `(() => {
 })()`;
 const workspacePickedScript = `document.querySelector('.n-team-view')?.innerText.includes('/fixture/new-project') ?? false`;
 const createProjectScript = `(() => {
-  const button = Array.from(document.querySelectorAll('.n-team-view button')).find((candidate) =>
+  const row = [...document.querySelectorAll('.n-team-view section .n-row')].find((candidate) =>
+    [...candidate.querySelectorAll('button')].some(
+      (button) => button.innerText.trim() === '立项',
+    ),
+  );
+  const button = row && [...row.querySelectorAll('button')].find((candidate) =>
     candidate.innerText.trim() === '立项',
   );
   if (!button) return 'no-create';
@@ -335,13 +359,25 @@ const createProjectScript = `(() => {
 })()`;
 const projectCreatedScript = `document.querySelector('.n-team-view')?.innerText.includes('新项目') ?? false`;
 
+const openMeetingFormScript = `(() => {
+  const button = [...document.querySelectorAll('.n-section-head button')].find((candidate) =>
+    candidate.innerText.includes('发起'),
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
 const createMeetingScript = `(() => {
   const input = document.querySelector('input[placeholder="例如：本周方案评审"]');
   if (!input) return 'no-input';
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
   setter.call(input, '周会');
   input.dispatchEvent(new Event('input', { bubbles: true }));
-  const button = Array.from(document.querySelectorAll('.n-team-view button')).find((candidate) =>
+  const section = [...document.querySelectorAll('.n-team-view section')].find(
+    (candidate) => candidate.querySelector('h3')?.innerText.trim() === '会议',
+  );
+  const row = section?.querySelector('.n-row');
+  const button = row && [...row.querySelectorAll('button')].find((candidate) =>
     candidate.innerText.includes('发起'),
   );
   if (!button) return 'no-create';
@@ -453,7 +489,7 @@ export async function runUiFakeHostE2e(
       waitFor: string,
     ) => {
       const moved = await evaluate<string>(window, script);
-      if (moved === 'missing' || moved.startsWith('no-')) {
+      if (moved.startsWith('missing') || moved.startsWith('no-')) {
         throw new Error(`执行${label}失败：${moved}`);
       }
       await poll(window, ready, waitFor);
@@ -483,6 +519,12 @@ export async function runUiFakeHostE2e(
     await run('remove-member', removeYuScript, noYuScript, '成员被移出');
     await run('add-member', addYuScript, memberYuScript, '成员被加入');
     await run('set-lead', leadYuScript, yuLeadScript, '负责人变更');
+    await run(
+      'open-project-form',
+      openProjectFormScript,
+      `Boolean(document.querySelector('input[placeholder="项目名称"]'))`,
+      '立项表单',
+    );
     await run(
       'fill-project',
       fillProjectScript,
@@ -531,6 +573,12 @@ export async function runUiFakeHostE2e(
     await run('view-团队', navTeamsScript, teamsScript, '团队列表出现');
     await run('enter-team', enterTeamScript, teamViewScript, '团队成员出现');
 
+    await run(
+      'open-meeting-form',
+      openMeetingFormScript,
+      `Boolean(document.querySelector('input[placeholder="例如：本周方案评审"]'))`,
+      '会议表单',
+    );
     await run('create-meeting', createMeetingScript, meetingScript, '会议出现');
     record(
       'meeting-api',

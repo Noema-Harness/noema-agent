@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { NoemaSocialRoomState } from '../shared/contracts/noema-bridge';
 import {
   ApprovalCard,
+  Avatar,
   Button,
   EmptyState,
   Field,
@@ -135,6 +136,7 @@ export function Conversation({
   return (
     <div className="n-conversation">
       <header className="n-conversation-header">
+        <Avatar name={room?.room.title ?? roomId} size={30} />
         <strong>{room?.room.title ?? roomId}</strong>
         {room?.room.closedAt ? <small>已关闭</small> : null}
       </header>
@@ -145,7 +147,7 @@ export function Conversation({
         {(room?.messages ?? []).map((message) => {
           const author =
             message.role === 'user'
-              ? '用户'
+              ? '你'
               : message.agentId === 'noema'
                 ? 'Noema'
                 : (agentById.get(message.agentId ?? '') ?? '成员');
@@ -156,6 +158,9 @@ export function Conversation({
               data-role={message.role}
             >
               <header>
+                {message.role === 'user' ? null : (
+                  <Avatar name={author} size={22} />
+                )}
                 <strong>{author}</strong>
                 {message.noticeKind ? (
                   <small>{message.noticeKind}</small>

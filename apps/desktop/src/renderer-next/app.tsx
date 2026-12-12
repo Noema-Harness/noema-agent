@@ -10,7 +10,9 @@ import {
   LoadingState,
   NavItem,
   Select,
+  Avatar,
   Dialog,
+  Icon,
   TextInput,
   Textarea,
 } from './primitives';
@@ -121,6 +123,9 @@ function App() {
   const [meetingTopic, setMeetingTopic] = useState('');
   const [matterDraft, setMatterDraft] = useState('');
   const [teamName, setTeamName] = useState('');
+  const [teamFormOpen, setTeamFormOpen] = useState(false);
+  const [projectFormOpen, setProjectFormOpen] = useState(false);
+  const [meetingFormOpen, setMeetingFormOpen] = useState(false);
   const [workspaceDraft, setWorkspaceDraft] = useState('');
   const [mcpServers, setMcpServers] = useState<Array<Record<string, unknown>>>(
     [],
@@ -347,6 +352,7 @@ function App() {
       })
       .then(() => {
         setMeetingTopic('');
+        setMeetingFormOpen(false);
         return window.noema.listMeetings({ status: 'open' });
       })
       .then((rows) => setMeetings(rows as Array<Record<string, unknown>>));
@@ -442,11 +448,12 @@ function App() {
     : [];
 
   return (
-    <div className="n-shell">
+    <div className="n-shell" data-view={view}>
       <aside className="n-rail">
         <div className="n-brand">Noema</div>
         <nav className="n-nav">
           <NavItem
+            icon={<Icon name="chat" />}
             active={view === 'chat'}
             onClick={() => {
               setSelectedId('room-noema');
@@ -455,13 +462,22 @@ function App() {
           >
             对话
           </NavItem>
-          <NavItem active={view === 'teams'} onClick={() => setView('teams')}>
+          <NavItem
+            icon={<Icon name="team" />}
+            active={view === 'teams'}
+            onClick={() => setView('teams')}
+          >
             团队
           </NavItem>
-          <NavItem active={view === 'market'} onClick={() => setView('market')}>
+          <NavItem
+            icon={<Icon name="market" />}
+            active={view === 'market'}
+            onClick={() => setView('market')}
+          >
             市场
           </NavItem>
           <NavItem
+            icon={<Icon name="settings" />}
             active={view === 'settings'}
             onClick={() => setView('settings')}
           >
@@ -483,7 +499,7 @@ function App() {
         <div className="n-search">
           <TextInput
             value={query}
-            placeholder="搜索对话、事项、会议、成员"
+            placeholder="搜索对话、事项、会议"
             onChange={setQuery}
           />
           <Button
@@ -580,6 +596,7 @@ function App() {
                 ) : null}
                 <div className="n-row">
                   <Button onClick={() => setCreatingAgent(true)}>
+                    <Icon name="plus" size={16} />
                     新建伙伴
                   </Button>
                 </div>
@@ -590,41 +607,51 @@ function App() {
 
         {view === 'teams' ? (
           <>
-            <header className="n-pane-header">团队</header>
-            <div className="n-search">
-              <TextInput
-                value={teamName}
-                placeholder="新团队名称"
-                onChange={setTeamName}
-              />
-              <Button
-                disabled={!teamName.trim() || !state?.agents.length}
-                onClick={() => {
-                  const lead =
-                    state?.agents.find(
-                      (agent) => agent.kind === 'specialist',
-                    ) ?? state?.agents[0];
-                  if (!lead) return;
-                  void window.noema
-                    .createTeam({
-                      title: teamName.trim(),
-                      leadAgentId: lead.id,
-                    })
-                    .then((created) => {
-                      setSelectedId(
-                        String((created as { id?: string }).id ?? ''),
-                      );
-                      return window.noema.getSocialState();
-                    })
-                    .then((next) => {
-                      setTeamName('');
-                      setState(next as SocialState);
-                    });
-                }}
-              >
-                建团队
+            <header className="n-pane-header">
+              <span>团队</span>
+              <Button onClick={() => setTeamFormOpen((open) => !open)}>
+                <Icon name="plus" size={15} />
+                新建
               </Button>
-            </div>
+            </header>
+            {teamFormOpen ? (
+              <div className="n-search">
+                <TextInput
+                  value={teamName}
+                  placeholder="新团队名称"
+                  onChange={setTeamName}
+                />
+                <Button
+                  variant="primary"
+                  disabled={!teamName.trim() || !state?.agents.length}
+                  onClick={() => {
+                    const lead =
+                      state?.agents.find(
+                        (agent) => agent.kind === 'specialist',
+                      ) ?? state?.agents[0];
+                    if (!lead) return;
+                    void window.noema
+                      .createTeam({
+                        title: teamName.trim(),
+                        leadAgentId: lead.id,
+                      })
+                      .then((created) => {
+                        setSelectedId(
+                          String((created as { id?: string }).id ?? ''),
+                        );
+                        setTeamFormOpen(false);
+                        return window.noema.getSocialState();
+                      })
+                      .then((next) => {
+                        setTeamName('');
+                        setState(next as SocialState);
+                      });
+                  }}
+                >
+                  创建
+                </Button>
+              </div>
+            ) : null}
             {state?.teams?.length ? (
               <div className="n-list">
                 {state.teams.map((team) => (
@@ -762,7 +789,10 @@ function App() {
                   .filter((agent) => agent.kind === 'specialist')
                   .map((agent) => (
                     <div className="n-list-row" key={agent.id}>
-                      <span>{agent.name}</span>
+                      <Avatar name={agent.name} />
+                      <span className="n-list-body">
+                        <span className="n-list-title">{agent.name}</span>
+                      </span>
                       <Button
                         onClick={() => {
                           void window.noema
@@ -791,11 +821,14 @@ function App() {
                 <div className="n-list">
                   {reviewQueue.map((listing) => (
                     <div className="n-list-row" key={String(listing.id)}>
-                      <span>
-                        {String(listing.name ?? listing.id)}
-                        <small className="n-muted">
+                      <Avatar name={String(listing.name ?? listing.id)} />
+                      <span className="n-list-body">
+                        <span className="n-list-title">
+                          {String(listing.name ?? listing.id)}
+                        </span>
+                        <span className="n-list-meta">
                           {String(listing.headline ?? '')}
-                        </small>
+                        </span>
                       </span>
                       <span className="n-row">
                         <Button
@@ -984,86 +1017,89 @@ function App() {
             </section>
             {settings ? (
               <>
-                <Field label="通知">
-                  <Select
-                    ariaLabel="通知"
-                    value={settings.notifications ? 'on' : 'off'}
-                    options={[
-                      { value: 'on', label: '开' },
-                      { value: 'off', label: '关' },
-                    ]}
-                    onChange={(value) => {
-                      void window.noema
-                        .updateSettings({ notifications: value === 'on' })
-                        .then(setSettings);
-                    }}
-                  />
-                </Field>
-                <Field label="市场审核方">
-                  <Select
-                    ariaLabel="市场审核方"
-                    value={String(settings.marketReview ?? 'user')}
-                    options={[
-                      { value: 'user', label: '用户' },
-                      { value: 'noema', label: 'Noema' },
-                    ]}
-                    onChange={(value) => {
-                      void window.noema
-                        .updateSettings({ marketReview: value })
-                        .then(setSettings);
-                    }}
-                  />
-                </Field>
-                <Field label="工作区根目录">
-                  <TextInput
-                    value={String(settings.workspaceRoot ?? '')}
-                    onChange={setWorkspaceDraft}
-                  />
-                </Field>
-                <div className="n-row">
-                  <Button
-                    disabled={!workspaceDraft.trim()}
-                    onClick={() => {
-                      const workspaceRoot = workspaceDraft.trim();
-                      if (!workspaceRoot) return;
-                      void window.noema
-                        .updateSettings({ workspaceRoot })
-                        .then((next) => {
-                          setWorkspaceDraft('');
-                          setSettings(next);
-                        });
-                    }}
-                  >
-                    保存路径
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      void window.noema
-                        .updateSettings({
-                          mcpServersEnabled: !settings.mcpServersEnabled,
-                        })
-                        .then(setSettings);
-                    }}
-                  >
-                    {settings.mcpServersEnabled ? '停用 MCP' : '启用 MCP'}
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      void window.noema
-                        .updateSettings({
-                          diagnosticsVerbose: !settings.diagnosticsVerbose,
-                        })
-                        .then(setSettings);
-                    }}
-                  >
-                    诊断详细：{settings.diagnosticsVerbose ? '开' : '关'}
-                  </Button>
-                </div>
-                <p className="n-muted">
-                  MCP：{settings.mcpServersEnabled ? '启用' : '停用'} ·
-                  诊断详细：
-                  {settings.diagnosticsVerbose ? '开' : '关'}
-                </p>
+                <section>
+                  <h3>应用</h3>
+                  <Field label="通知">
+                    <Select
+                      ariaLabel="通知"
+                      value={settings.notifications ? 'on' : 'off'}
+                      options={[
+                        { value: 'on', label: '开' },
+                        { value: 'off', label: '关' },
+                      ]}
+                      onChange={(value) => {
+                        void window.noema
+                          .updateSettings({ notifications: value === 'on' })
+                          .then(setSettings);
+                      }}
+                    />
+                  </Field>
+                  <Field label="市场审核方">
+                    <Select
+                      ariaLabel="市场审核方"
+                      value={String(settings.marketReview ?? 'user')}
+                      options={[
+                        { value: 'user', label: '用户' },
+                        { value: 'noema', label: 'Noema' },
+                      ]}
+                      onChange={(value) => {
+                        void window.noema
+                          .updateSettings({ marketReview: value })
+                          .then(setSettings);
+                      }}
+                    />
+                  </Field>
+                  <Field label="工作区根目录">
+                    <TextInput
+                      value={String(settings.workspaceRoot ?? '')}
+                      onChange={setWorkspaceDraft}
+                    />
+                  </Field>
+                  <div className="n-row">
+                    <Button
+                      disabled={!workspaceDraft.trim()}
+                      onClick={() => {
+                        const workspaceRoot = workspaceDraft.trim();
+                        if (!workspaceRoot) return;
+                        void window.noema
+                          .updateSettings({ workspaceRoot })
+                          .then((next) => {
+                            setWorkspaceDraft('');
+                            setSettings(next);
+                          });
+                      }}
+                    >
+                      保存路径
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        void window.noema
+                          .updateSettings({
+                            mcpServersEnabled: !settings.mcpServersEnabled,
+                          })
+                          .then(setSettings);
+                      }}
+                    >
+                      {settings.mcpServersEnabled ? '停用 MCP' : '启用 MCP'}
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        void window.noema
+                          .updateSettings({
+                            diagnosticsVerbose: !settings.diagnosticsVerbose,
+                          })
+                          .then(setSettings);
+                      }}
+                    >
+                      诊断详细：{settings.diagnosticsVerbose ? '开' : '关'}
+                    </Button>
+                  </div>
+                  <p className="n-muted">
+                    MCP：{settings.mcpServersEnabled ? '启用' : '停用'} ·
+                    诊断详细：
+                    {settings.diagnosticsVerbose ? '开' : '关'}
+                  </p>
+                </section>
                 <section>
                   <h3>MCP 服务器</h3>
                   {mcpServers.length ? (
@@ -1159,6 +1195,13 @@ function App() {
         ) : agentId ? (
           <div className="n-team-view">
             <header className="n-team-header">
+              <Avatar
+                name={
+                  state.agents.find((agent) => agent.id === agentId)?.name ??
+                  agentId
+                }
+                size={32}
+              />
               <strong>
                 {state.agents.find((agent) => agent.id === agentId)?.name ??
                   agentId}
@@ -1324,6 +1367,10 @@ function App() {
             {matterDetail ? (
               <>
                 <header className="n-team-header">
+                  <Avatar
+                    name={String(matterDetail.title ?? selectedId)}
+                    size={32}
+                  />
                   <strong>{String(matterDetail.title ?? selectedId)}</strong>
                   <small>{statusLabel(matterDetail.status)}</small>
                 </header>
@@ -1336,13 +1383,21 @@ function App() {
                       {matterDetail.messages.map((message) => {
                         const row = message as Record<string, unknown>;
                         return (
-                          <ListRow
-                            key={String(row.id)}
-                            title={String(row.text ?? '')}
-                            meta={String(
-                              row.authorName ?? row.authorKind ?? '',
-                            )}
-                          />
+                          <div className="n-list-row" key={String(row.id)}>
+                            <Avatar
+                              name={String(
+                                row.authorName ?? row.authorKind ?? '?',
+                              )}
+                            />
+                            <span className="n-list-body">
+                              <span className="n-list-title">
+                                {String(row.text ?? '')}
+                              </span>
+                              <span className="n-list-meta">
+                                {String(row.authorName ?? row.authorKind ?? '')}
+                              </span>
+                            </span>
+                          </div>
                         );
                       })}
                     </div>
@@ -1391,6 +1446,7 @@ function App() {
                         return (
                           <div key={String(task.id)} className="n-evidence">
                             <ListRow
+                              avatar={false}
                               title={statusLabel(task.status ?? '任务')}
                               meta={`步骤 ${steps.length} · 文件 ${changes.length} · 命令 ${batches.length}`}
                             />
@@ -1476,6 +1532,7 @@ function App() {
         ) : selectedProject ? (
           <div className="n-team-view">
             <header className="n-team-header">
+              <Avatar name={selectedProject.title} size={32} />
               <strong>{selectedProject.title}</strong>
               <small>{statusLabel(selectedProject.status)}</small>
             </header>
@@ -1520,75 +1577,87 @@ function App() {
         ) : selectedTeam ? (
           <div className="n-team-view">
             <header className="n-team-header">
+              <Avatar name={selectedTeam.title} size={32} />
               <strong>{selectedTeam.title}</strong>
               <small>{selectedTeam.members.length} 位成员</small>
             </header>
             <section>
-              <h3>项目</h3>
-              <Field label="新项目名称">
-                <TextInput
-                  value={projectTitle}
-                  placeholder="项目名称"
-                  onChange={setProjectTitle}
-                />
-              </Field>
-              <div className="n-row">
-                <Button
-                  onClick={() => {
-                    void window.noema
-                      .chooseProjectWorkspace()
-                      .then((picked) => {
-                        if (!picked) return;
-                        setProjectWorkspace(
-                          picked as {
-                            workspacePath: string;
-                            identity: unknown;
-                          },
-                        );
-                      });
-                  }}
-                >
-                  选择工作文件夹
-                </Button>
-                <small className="n-muted">
-                  {projectWorkspace?.workspacePath ?? '未选择工作区'}
-                </small>
-              </div>
-              <div className="n-row">
-                <Button
-                  variant="primary"
-                  disabled={!projectTitle.trim() || !projectWorkspace}
-                  onClick={() => {
-                    if (!projectTitle.trim() || !projectWorkspace) return;
-                    const lead = selectedTeam.members.find(
-                      (member) => member.role === 'lead',
-                    )?.agentId;
-                    void window.noema
-                      .createSocialProject({
-                        title: projectTitle.trim(),
-                        brief: projectTitle.trim(),
-                        teamId: selectedTeam.id,
-                        agentIds: [
-                          'noema',
-                          ...selectedTeam.members
-                            .map((member) => member.agentId)
-                            .filter((agentId) => agentId !== 'noema'),
-                        ],
-                        leadAgentId: lead ?? null,
-                        workspacePath: projectWorkspace.workspacePath,
-                        workspaceIdentity: projectWorkspace.identity,
-                      })
-                      .then((created) => {
-                        setProjectTitle('');
-                        setProjectWorkspace(null);
-                        setSelectedId(String(created.id ?? ''));
-                        refreshState();
-                      });
-                  }}
-                >
+              <div className="n-section-head">
+                <h3>项目</h3>
+                <Button onClick={() => setProjectFormOpen((open) => !open)}>
+                  <Icon name="plus" size={15} />
                   立项
                 </Button>
               </div>
+              {projectFormOpen ? (
+                <>
+                  <Field label="新项目名称">
+                    <TextInput
+                      value={projectTitle}
+                      placeholder="项目名称"
+                      onChange={setProjectTitle}
+                    />
+                  </Field>
+                  <div className="n-row">
+                    <Button
+                      onClick={() => {
+                        void window.noema
+                          .chooseProjectWorkspace()
+                          .then((picked) => {
+                            if (!picked) return;
+                            setProjectWorkspace(
+                              picked as {
+                                workspacePath: string;
+                                identity: unknown;
+                              },
+                            );
+                          });
+                      }}
+                    >
+                      选择工作文件夹
+                    </Button>
+                    <small className="n-muted">
+                      {projectWorkspace?.workspacePath ?? '未选择工作区'}
+                    </small>
+                  </div>
+                  <div className="n-row">
+                    <Button
+                      variant="primary"
+                      disabled={!projectTitle.trim() || !projectWorkspace}
+                      onClick={() => {
+                        if (!projectTitle.trim() || !projectWorkspace) return;
+                        const lead = selectedTeam.members.find(
+                          (member) => member.role === 'lead',
+                        )?.agentId;
+                        void window.noema
+                          .createSocialProject({
+                            title: projectTitle.trim(),
+                            brief: projectTitle.trim(),
+                            teamId: selectedTeam.id,
+                            agentIds: [
+                              'noema',
+                              ...selectedTeam.members
+                                .map((member) => member.agentId)
+                                .filter((agentId) => agentId !== 'noema'),
+                            ],
+                            leadAgentId: lead ?? null,
+                            workspacePath: projectWorkspace.workspacePath,
+                            workspaceIdentity: projectWorkspace.identity,
+                          })
+                          .then((created) => {
+                            setProjectTitle('');
+                            setProjectWorkspace(null);
+                            setProjectFormOpen(false);
+                            setSelectedId(String(created.id ?? ''));
+                            refreshState();
+                          });
+                      }}
+                    >
+                      立项
+                    </Button>
+                  </div>
+                </>
+              ) : null}
               {teamProjects.length ? (
                 <div className="n-list">
                   {teamProjects.map((project) => (
@@ -1605,19 +1674,27 @@ function App() {
               )}
             </section>
             <section>
-              <h3>会议</h3>
-              <div className="n-row">
-                <Field label="议题">
-                  <TextInput
-                    value={meetingTopic}
-                    placeholder="例如：本周方案评审"
-                    onChange={setMeetingTopic}
-                  />
-                </Field>
-                <Button variant="primary" onClick={createMeeting}>
+              <div className="n-section-head">
+                <h3>会议</h3>
+                <Button onClick={() => setMeetingFormOpen((open) => !open)}>
+                  <Icon name="plus" size={15} />
                   发起
                 </Button>
               </div>
+              {meetingFormOpen ? (
+                <div className="n-row">
+                  <Field label="议题">
+                    <TextInput
+                      value={meetingTopic}
+                      placeholder="例如：本周方案评审"
+                      onChange={setMeetingTopic}
+                    />
+                  </Field>
+                  <Button variant="primary" onClick={createMeeting}>
+                    发起
+                  </Button>
+                </div>
+              ) : null}
               {meetings.length ? (
                 <div className="n-list">
                   {meetings.map((meeting) => (
@@ -1828,9 +1905,11 @@ function App() {
               <div className="n-list">
                 {selectedTeam.members.map((member) => (
                   <div className="n-list-row" key={member.agentId}>
+                    <Avatar name={member.name} />
                     <span
                       role="button"
                       tabIndex={0}
+                      className="n-list-body"
                       onClick={() => setSelectedId(`agent:${member.agentId}`)}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter') {
@@ -1838,10 +1917,10 @@ function App() {
                         }
                       }}
                     >
-                      {member.name}
-                      <small className="n-muted">
+                      <span className="n-list-title">{member.name}</span>
+                      <span className="n-list-meta">
                         {member.role === 'lead' ? '负责人' : '成员'}
-                      </small>
+                      </span>
                     </span>
                     <span className="n-row">
                       {member.role !== 'lead' ? (
@@ -1874,54 +1953,64 @@ function App() {
           </div>
         ) : (
           <div className="n-main-placeholder">
-            <EmptyState text="这个表面将在后续阶段接上。" />
-            <footer className="n-main-meta">
-              当前选择：{selectedId} · 模型：{state.selectedModel ?? '未选择'}
-            </footer>
+            <EmptyState text="从左侧选择一个条目继续。" />
           </div>
         )}
       </main>
       {creatingAgent ? (
-        <Dialog title="新建伙伴" onClose={() => setCreatingAgent(false)}>
+        <Dialog
+          title="新建伙伴"
+          onClose={() => setCreatingAgent(false)}
+          footer={
+            <Button
+              variant="primary"
+              disabled={
+                !agentName.trim() ||
+                !agentHeadline.trim() ||
+                !agentDescription.trim()
+              }
+              onClick={() => {
+                void window.noema
+                  .createSocialAgent({
+                    name: agentName.trim(),
+                    headline: agentHeadline.trim(),
+                    description: agentDescription.trim(),
+                    projectWork: true,
+                  })
+                  .then((created) => {
+                    setCreatingAgent(false);
+                    setAgentName('');
+                    setAgentHeadline('');
+                    setAgentDescription('');
+                    setSelectedId(created.room.id);
+                    return window.noema.getSocialState();
+                  })
+                  .then((next) => setState(next as SocialState));
+              }}
+            >
+              创建
+            </Button>
+          }
+        >
           <Field label="名字">
-            <TextInput value={agentName} onChange={setAgentName} />
+            <TextInput
+              value={agentName}
+              placeholder="例如：小周"
+              onChange={setAgentName}
+            />
           </Field>
           <Field label="一句话介绍">
-            <TextInput value={agentHeadline} onChange={setAgentHeadline} />
+            <TextInput
+              value={agentHeadline}
+              placeholder="例如：资料核对"
+              onChange={setAgentHeadline}
+            />
           </Field>
           <Textarea
             value={agentDescription}
             placeholder="他负责什么、怎么工作"
             onChange={setAgentDescription}
           />
-          <Button
-            variant="primary"
-            disabled={
-              !agentName.trim() ||
-              !agentHeadline.trim() ||
-              !agentDescription.trim()
-            }
-            onClick={() => {
-              void window.noema
-                .createSocialAgent({
-                  name: agentName.trim(),
-                  headline: agentHeadline.trim(),
-                  description: agentDescription.trim(),
-                  projectWork: true,
-                })
-                .then((created) => {
-                  setCreatingAgent(false);
-                  setAgentName('');
-                  setAgentHeadline('');
-                  setAgentDescription('');
-                  setSelectedId(created.room.id);
-                  return window.noema.getSocialState();
-                })
-                .then((next) => setState(next as SocialState));
-            }}
-          >
-            创建
-          </Button>
         </Dialog>
       ) : null}
     </div>

@@ -43,6 +43,25 @@ const agents = [
 
 const messages: Array<Record<string, unknown>> = [];
 const approvals: Array<Record<string, unknown>> = [];
+messages.push(
+  {
+    id: 'msg-seed-1',
+    roomId: 'room-noema',
+    role: 'user',
+    content: '把首页验收一下，重点看空态和错误态。',
+    createdAt: new Date().toISOString(),
+    traces: [],
+  },
+  {
+    id: 'msg-seed-2',
+    roomId: 'room-noema',
+    role: 'agent',
+    agentId: 'noema',
+    content: '收到。我先核对尺寸与空态，再看错误提示。',
+    createdAt: new Date().toISOString(),
+    traces: [{ id: 'trace-seed', name: '检查首页', status: 'completed' }],
+  },
+);
 const meetings: Array<Record<string, unknown>> = [];
 const mcpServers: Array<Record<string, unknown>> = [];
 const listingsFixture = [

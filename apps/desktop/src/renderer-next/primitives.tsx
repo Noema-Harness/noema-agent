@@ -76,14 +76,45 @@ export function Select({ value, options, onChange, ariaLabel }: SelectProps) {
 type ListRowProps = {
   title: string;
   meta?: string;
+  avatar?: boolean;
   onClick?: () => void;
 };
 
-export function ListRow({ title, meta, onClick }: ListRowProps) {
+export function Avatar({ name, size }: { name: string; size?: number }) {
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + char.codePointAt(0)!) % 360;
+  return (
+    <span
+      className="n-avatar"
+      style={{
+        background: `hsl(${hash} 26% 90%)`,
+        color: `hsl(${hash} 32% 30%)`,
+        ...(size ? { width: size, height: size, flexBasis: size } : {}),
+      }}
+      aria-hidden="true"
+    >
+      {name.trim().slice(0, 1) || '?'}
+    </span>
+  );
+}
+
+function avatarStyle(name: string) {
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + char.codePointAt(0)!) % 360;
+  return {
+    background: `hsl(${hash} 26% 90%)`,
+    color: `hsl(${hash} 32% 30%)`,
+  };
+}
+
+export function ListRow({ title, meta, avatar = true, onClick }: ListRowProps) {
   return (
     <button type="button" className="n-list-row" onClick={onClick}>
-      <span>{title}</span>
-      {meta ? <small>{meta}</small> : null}
+      {avatar ? <Avatar name={title} /> : null}
+      <span className="n-list-body">
+        <span className="n-list-title">{title}</span>
+        {meta ? <span className="n-list-meta">{meta}</span> : null}
+      </span>
     </button>
   );
 }
@@ -98,7 +129,13 @@ export function TraceRow({ title, status, detail }: TraceRowProps) {
   return (
     <div className="n-trace" data-status={status}>
       <strong>{title}</strong>
-      <small>{status}</small>
+      <small>
+        {status === 'running'
+          ? '进行中'
+          : status === 'failed'
+            ? '失败'
+            : '完成'}
+      </small>
       {detail ? <small>{detail}</small> : null}
     </div>
   );
@@ -155,18 +192,33 @@ export function ErrorState({
 export function Dialog({
   title,
   children,
+  footer,
   onClose,
 }: {
   title: string;
   children: ReactNode;
+  footer?: ReactNode;
   onClose: () => void;
 }) {
   return (
     <div className="n-dialog-backdrop">
       <div className="n-dialog" role="dialog" aria-label={title}>
-        <h2>{title}</h2>
+        <header className="n-dialog-head">
+          <h2>{title}</h2>
+          <button
+            type="button"
+            className="n-dialog-close"
+            aria-label="关闭"
+            onClick={onClose}
+          >
+            ×
+          </button>
+        </header>
         {children}
-        <Button onClick={onClose}>关闭</Button>
+        <div className="n-dialog-actions">
+          <Button onClick={onClose}>取消</Button>
+          {footer}
+        </div>
       </div>
     </div>
   );
@@ -174,11 +226,63 @@ export function Dialog({
 
 type NavItemProps = {
   children: ReactNode;
+  icon?: ReactNode;
   active?: boolean;
   onClick?: () => void;
 };
 
-export function NavItem({ children, active, onClick }: NavItemProps) {
+type IconName = 'chat' | 'team' | 'market' | 'settings' | 'plus' | 'search';
+
+export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
+  const paths: Record<IconName, ReactNode> = {
+    chat: <path d="M4.5 5.5h15v9.5h-9l-6 4.5z" />,
+    team: (
+      <>
+        <circle cx="9" cy="9" r="2.6" />
+        <path d="M4.5 18c.6-3 2.3-4.6 4.5-4.6s3.9 1.6 4.5 4.6" />
+        <circle cx="16" cy="8" r="2" />
+        <path d="M14.5 13.6c2.2-.2 3.8 1.2 4.4 4.4" />
+      </>
+    ),
+    market: (
+      <>
+        <path d="M5 8h14l-1 11H6z" />
+        <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
+      </>
+    ),
+    settings: (
+      <>
+        <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+        <circle cx="16" cy="7" r="2" />
+        <circle cx="8" cy="17" r="2" />
+      </>
+    ),
+    plus: <path d="M12 5v14M5 12h14" />,
+    search: (
+      <>
+        <circle cx="11" cy="11" r="5.5" />
+        <path d="m15.5 15.5 4 4" />
+      </>
+    ),
+  };
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+}
+
+export function NavItem({ children, icon, active, onClick }: NavItemProps) {
   return (
     <button
       type="button"
@@ -186,6 +290,7 @@ export function NavItem({ children, active, onClick }: NavItemProps) {
       data-active={active}
       onClick={onClick}
     >
+      {icon ? <span className="n-nav-icon">{icon}</span> : null}
       {children}
     </button>
   );

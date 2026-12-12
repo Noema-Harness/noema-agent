@@ -79,6 +79,14 @@ const navTeamsScript = `(() => {
 
 const teamListScript = `document.querySelector('.n-list-pane')?.innerText.includes('团队') ?? false`;
 
+const openTeamFormScript = `(() => {
+  const button = [...document.querySelectorAll('.n-pane-header button')].find((candidate) =>
+    candidate.innerText.includes('新建'),
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
 const fillTeamScript = `(() => {
   const input = document.querySelector('input[placeholder="新团队名称"]');
   if (!input) return 'no-input';
@@ -86,7 +94,7 @@ const fillTeamScript = `(() => {
   setter.call(input, '实测团队');
   input.dispatchEvent(new Event('input', { bubbles: true }));
   const button = [...document.querySelectorAll('.n-list-pane button')].find((candidate) =>
-    candidate.innerText.includes('建团队'),
+    candidate.innerText.trim() === '创建',
   );
   if (!button) return 'no-create';
   button.click();
@@ -106,13 +114,22 @@ const enterTeamScript = `(() => {
 
 const teamViewScript = `Boolean(document.querySelector('.n-team-view'))`;
 
+const openMeetingFormScript = `(() => {
+  const button = [...document.querySelectorAll('.n-section-head button')].find((candidate) =>
+    candidate.innerText.includes('发起'),
+  );
+  if (!button) return 'missing';
+  button.click();
+  return 'clicked';
+})()`;
 const createMeetingScript = `(() => {
   const input = document.querySelector('input[placeholder="例如：本周方案评审"]');
   if (!input) return 'no-input';
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
   setter.call(input, '实测会议');
   input.dispatchEvent(new Event('input', { bubbles: true }));
-  const button = [...document.querySelectorAll('.n-team-view button')].find((candidate) =>
+  const row = document.querySelector('.n-team-view section .n-row');
+  const button = row && [...row.querySelectorAll('button')].find((candidate) =>
     candidate.innerText.includes('发起'),
   );
   if (!button) return 'no-create';
@@ -299,8 +316,20 @@ export async function runUiRealHostE2e(
       '伙伴创建',
     );
     await run('view-团队', navTeamsScript, teamListScript, '团队列表');
+    await run(
+      'open-team-form',
+      openTeamFormScript,
+      `Boolean(document.querySelector('input[placeholder="新团队名称"]'))`,
+      '团队表单',
+    );
     await run('create-team', fillTeamScript, teamCreatedScript, '团队创建');
     await run('enter-team', enterTeamScript, teamViewScript, '团队详情');
+    await run(
+      'open-meeting-form',
+      openMeetingFormScript,
+      `Boolean(document.querySelector('input[placeholder="例如：本周方案评审"]'))`,
+      '会议表单',
+    );
     await run('create-meeting', createMeetingScript, meetingScript, '会议创建');
     await run(
       'end-meeting',

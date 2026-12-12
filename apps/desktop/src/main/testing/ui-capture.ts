@@ -106,6 +106,25 @@ export const UI_SURFACES: UiSurface[] = [
     enter: (window) => clickByText(window, item.text),
   })),
   {
+    id: 'agent-dialog',
+    label: '新建伙伴对话框',
+    enter: async (window) => {
+      await clickByText(window, '对话');
+      return (await evaluate(
+        window,
+        `(() => {
+          const button = [...document.querySelectorAll('button')].find((candidate) =>
+            candidate.innerText.includes('新建伙伴'),
+          );
+          if (!button) return false;
+          button.click();
+          return true;
+        })()`,
+      )) as boolean;
+    },
+    settleMs: 500,
+  },
+  {
     id: 'team-detail',
     label: '团队详情',
     enter: async (window) => {
