@@ -81,7 +81,9 @@ async function resetToChat(window: BrowserWindow) {
     document.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
     );
-    const close = document.querySelector('.icon-button[aria-label="关闭对话框"], [aria-label="关闭"]');
+    const close = document.querySelector(
+      '.n-dialog-close, .icon-button[aria-label="关闭对话框"], [aria-label="关闭"]',
+    );
     if (close) close.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     const chat = [...document.querySelectorAll('button, a')].find((element) =>
       (element.textContent ?? '').replace(/\\s+/g, ' ').trim().startsWith('对话'),

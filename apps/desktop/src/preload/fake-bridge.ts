@@ -188,7 +188,10 @@ function roomState(roomId: string) {
       name: agent.name,
       kind: agent.kind,
     })),
-    messages: messages.filter((message) => message.roomId === roomId),
+    messages:
+      fakeState === 'empty'
+        ? []
+        : messages.filter((message) => message.roomId === roomId),
     approvals: approvals.filter((approval) => approval.roomId === roomId),
   };
 }

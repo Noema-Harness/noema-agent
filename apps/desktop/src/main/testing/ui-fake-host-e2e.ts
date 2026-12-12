@@ -202,24 +202,18 @@ const acceptMatterScript = `(() => {
 })()`;
 const matterDoneScript = `document.body.innerText.includes('已完成')`;
 
-const hireScript = `(() => {
-  const buttons = [...document.querySelectorAll('button')].filter((candidate) =>
-    (candidate.textContent ?? '').includes('招入'),
-  );
-  const button = buttons[buttons.length - 1];
-  if (!button) {
-    return 'missing-' + JSON.stringify(
-      [...document.querySelectorAll('*')]
-        .filter(
-          (element) =>
-            element.children.length === 0 &&
-            (element.textContent ?? '').trim() === '招入',
-        )
-        .map((element) => element.tagName + '.' + element.className),
+const hireScript = `(async () => {
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    const button = [...document.querySelectorAll('button')].find((candidate) =>
+      (candidate.textContent ?? '').includes('招入'),
     );
+    if (button) {
+      button.click();
+      return 'clicked';
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  button.click();
-  return 'clicked';
+  return 'missing';
 })()`;
 const navChatScript = `(() => {
   const button = [...document.querySelectorAll('.n-nav button, .n-nav a, .n-nav div')].find((candidate) =>
